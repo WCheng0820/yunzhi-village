@@ -149,7 +149,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 async function initFirebase() {
   const [app, auth, fs] = await Promise.all([
-    import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+    import(/* @vite-ignore */ SDK + 'firebase-app.js'), import(/* @vite-ignore */ SDK + 'firebase-auth.js'),
+    import(/* @vite-ignore */ SDK + 'firebase-firestore.js')]);
   const a = app.initializeApp(firebaseConfig);
   fb = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
   fb.auth.languageCode = lang();

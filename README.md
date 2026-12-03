@@ -45,13 +45,12 @@ No build step. It is plain HTML, CSS and ES modules.
 
 ## Run locally
 
-Any static server works. ES modules don't load from `file://`.
-
 ```bash
-npx serve .
-# or
-python -m http.server 8000
+npm install     # first time only
+npm run dev     # starts Vite on http://localhost:5173 and opens the browser
 ```
+
+Vite reloads the page when you save a file. Stop it with `Ctrl+C`. Any other static server works too (`python -m http.server 5173`), but ES modules don't load from `file://`.
 
 Without Firebase config the game runs fully, but progress is saved only on that device.
 
