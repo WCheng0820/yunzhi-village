@@ -50,7 +50,13 @@ let S = fresh();
 const cv = $('#cv'), g = cv.getContext('2d'), box = $('#stage');
 const bg = document.createElement('canvas'), bx = bg.getContext('2d');
 const DPR = Math.min(2, window.devicePixelRatio || 1);
-let W = 600, H = 420, gT = 300, N = 5, lw = 120, sc = 1, relY = 200, baseY = 380;
+let W = 600, H = 420, gT = 300, N = 5, lw = 120, sc = 1, cs = 1, relY = 200, baseY = 380, skyTop = 100, comboY = 170;
+// keep clouds out from under the status pills, and the combo label under the right-hand buttons
+function measureHud() {
+  const c = cv.getBoundingClientRect(), p = $('.tl').getBoundingClientRect(), j = $('#bottle').getBoundingClientRect();
+  skyTop = Math.min(Math.max(p.bottom - c.top + 34, H * 0.1), relY - 60);
+  comboY = j.bottom - c.top + 10;
+}
 let clouds = [], parts = [], floats = [], fx = [], pend = [], trail = [];
 let L = [0, 1, 2, 3, 4].map(i => ({ req: null, cool: i === 1 || i === 3 ? 0.3 : 3 + i * 1.5 }));
 let combo = 0, spawnT = 0.4, evT = 40, balloon = null, ptr = null, clock = 0, tipT = 0, panelDirty = true, tab = 'today';
@@ -78,8 +84,12 @@ function resize() {
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   bg.width = cv.width; bg.height = cv.height;
   g.setTransform(DPR, 0, 0, DPR, 0, 0); bx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  N = W < 560 ? 4 : 5; lw = W / N; sc = clamp(Math.min(lw / 140, H / 560), 0.6, 1.6);
-  gT = H * 0.72; baseY = H * 0.92; relY = gT - 92 * sc;
+  N = W < 560 ? 4 : 5; lw = W / N;
+  const short = H < 520;
+  sc = clamp(Math.min(lw / 115, H / (short ? 470 : 540)), 0.6, 1.6);
+  cs = clamp(Math.min(W, H) / 520, 0.9, 1.35);
+  gT = H * (short ? 0.76 : 0.72); baseY = H * (short ? 0.95 : 0.92); relY = gT - 92 * sc;
+  measureHud();
   for (const c of clouds) { c.x = clamp(c.x, -80, W + 80); c.y = Math.min(c.y, relY); }
   paintBG();
 }
@@ -168,16 +178,16 @@ function baseWeights() {
 function spawnBase(type, x, y) {
   const left = x == null ? rand() < 0.5 : x < W / 2, dir = left ? 1 : -1;
   clouds.push({ x: x ?? (left ? -40 : W + 40), y, vx: dir * (16 + rand() * 12), vy: 0, dr: dir * (7 + rand() * 9),
-    r: (28 + rand() * 6) * Math.max(0.8, sc), type, w: false, age: 0, ph: rand() * 6, p: puffs() });
+    r: (28 + rand() * 6) * cs, type, w: false, age: 0, ph: rand() * 6, p: puffs() });
 }
 function spawnWeather(type, x, y) {
-  clouds.push({ x, y, vx: 0, vy: 0, dr: 0, r: 40 * Math.max(0.8, sc), type, w: true, age: 0, ph: rand() * 6, p: puffs() });
+  clouds.push({ x, y, vx: 0, vy: 0, dr: 0, r: 40 * cs, type, w: true, age: 0, ph: rand() * 6, p: puffs() });
 }
 function merge(a, b, res) {
   a.dead = b.dead = true;
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
   clouds.push({ x: mx, y: my, vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2, dr: 0, born: true,
-    r: Math.min(52 * sc + 8, Math.max(a.r, b.r) * 1.15), type: res, w: true, age: 0, ph: rand() * 6, p: puffs() });
+    r: Math.min(50 * cs, Math.max(a.r, b.r) * 1.15), type: res, w: true, age: 0, ph: rand() * 6, p: puffs() });
   burst(mx, my, T[res].d, 16);
   fx.push({ k: 'ring', x: mx, y: my, t: 0, max: 0.6, c: T[res].d, r: 60 * sc });
   S.made[res] = (S.made[res] || 0) + 1;
@@ -277,15 +287,15 @@ function update(dt) {
   spawnT -= dt;
   if (spawnT <= 0) {
     spawnT = Math.max(1.3, 3.4 - S.up.spring * 0.33) * (0.7 + rand() * 0.6);
-    const top = Math.max(H * 0.1, 100);
-    if (clouds.filter(c => !c.w).length < 5 + S.up.spring && clouds.length < 14) spawnBase(wpick(baseWeights()), null, top + rand() * Math.max(20, relY - 70 - top));
+    const maxBase = Math.min(5 + S.up.spring, W < 560 ? 6 : 11);
+    if (clouds.filter(c => !c.w).length < maxBase && clouds.length < 14) spawnBase(wpick(baseWeights()), null, skyTop + rand() * Math.max(20, relY - 60 - skyTop));
   }
   const fall = Math.max(4, (13 - S.up.slow * 2.2) * (mod() === 'calm' ? 0.6 : 1));
   for (const c of clouds) {
     c.age += dt;
     if (!c.w) {
       c.vx += (c.dr - c.vx) * Math.min(1, 0.9 * dt); c.vy += -c.vy * Math.min(1, 1.1 * dt);
-      if (c.y > relY - 60) c.vy -= 70 * dt; if (c.y < H * 0.06) c.vy += 70 * dt;
+      if (c.y > relY - 50) c.vy -= 70 * dt; if (c.y < skyTop - 10) c.vy += 110 * dt;
     } else {
       c.vx += -c.vx * Math.min(1, 0.7 * dt); c.vy += (fall - c.vy) * Math.min(1, 0.8 * dt);
       if (c.x < c.r) { c.x = c.r; c.vx = Math.abs(c.vx) * 0.5; }
@@ -409,9 +419,10 @@ function drawLot(i) {
     const wv = Math.sin(clock * 4) * 2;
     inkPath('#d9694f', () => { g.moveTo(24, -h - 32); g.quadraticCurveTo(32, -h - 30 + wv, 38, -h - 28); g.lineTo(24, -h - 22); g.closePath(); });
   }
-  g.fillStyle = 'rgba(59,50,40,.75)'; g.font = '12px "Noto Sans SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
-  g.fillText(t('lot.' + k), 0, 6);
   g.restore();
+  // name tag drawn unscaled so it stays readable on small screens
+  g.fillStyle = 'rgba(59,50,40,.8)'; g.font = (W < 560 ? 11 : 12) + 'px "Noto Sans SC","Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+  g.fillText(t('lot.' + k), cx, Math.min(baseY + 6 * sc, H - 14));
 }
 
 function glyph(type, x, y, size, col) {
@@ -578,7 +589,7 @@ function draw() {
   }
   g.globalAlpha = 1;
   if (combo >= 2) {
-    const cy = W < 640 ? 130 : 172, pulse = 1 + Math.max(0, Math.sin(clock * 6)) * 0.06;
+    const cy = comboY, pulse = 1 + Math.max(0, Math.sin(clock * 6)) * 0.06;
     g.save(); g.translate(W - 16, cy); g.scale(pulse, pulse);
     g.font = (24 * sc + 8) + 'px ' + glyphFont(); g.textAlign = 'right'; g.textBaseline = 'top';
     g.strokeStyle = 'rgba(255,250,240,.9)'; g.lineWidth = 5; g.strokeText(t('combo', { n: combo }), 0, 0);
@@ -594,7 +605,7 @@ function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - 
 function wind(x1, y1, x2, y2, hit) {
   const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy;
   if (L2 < 1) return;
-  const R = 70 + S.up.wind * 12, k = (5.5 + S.up.wind * 0.8) * (mod() === 'monsoon' ? 1.4 : 1);
+  const R = (70 + S.up.wind * 12) * cs, k = (5.5 + S.up.wind * 0.8) * (mod() === 'monsoon' ? 1.4 : 1);
   for (const c of clouds) {
     const u = clamp(((c.x - x1) * dx + (c.y - y1) * dy) / L2, 0, 1);
     const d = Math.hypot(c.x - (x1 + dx * u), c.y - (y1 + dy * u)), reach = R + c.r * 0.5;
@@ -608,14 +619,14 @@ function wind(x1, y1, x2, y2, hit) {
   }
 }
 function tap(p) {
-  if (balloon && Math.hypot(p.x - balloon.x, p.y - balloon.y) < 36) {
+  if (balloon && Math.hypot(p.x - balloon.x, p.y - balloon.y) < 46) {
     const gift = rand() < 0.75 ? { c: 20 + Math.floor(rand() * 40) } : { b: 1 };
     if (gift.c) S.coins += gift.c; if (gift.b) S.bottle += gift.b;
     burst(balloon.x, balloon.y, '#d9694f', 18); floatT(balloon.x, balloon.y - 30, rtxt(gift), '#b0760c', 16);
     toast(t('balloon'), rtxt(gift)); bump('balloon'); balloon = null; mark(); return;
   }
   let best = null, bd = 1e9;
-  for (const c of clouds) if (c.w) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < c.r * 1.1 && d < bd) { best = c; bd = d; } }
+  for (const c of clouds) if (c.w) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < Math.max(c.r * 1.15, 36) && d < bd) { best = c; bd = d; } }
   if (best) release(best);
 }
 cv.addEventListener('pointerdown', e => {
@@ -799,7 +810,9 @@ function renderTop() {
 }
 function renderTip() {
   const el = $('#tip'), k = S.tut < 3 ? 'tip' + S.tut : '';
+  const was = el.hidden;
   el.hidden = !k; if (k && el.textContent !== t(k)) el.textContent = t(k);
+  if (was !== el.hidden || (k && el.dataset.k !== k)) { el.dataset.k = k; measureHud(); }
 }
 
 /* ---------- loop ---------- */
@@ -833,8 +846,10 @@ export const Game = {
   start(saved) {
     S = normalise(saved);
     const ro = new ResizeObserver(resize); ro.observe(box); resize();
+    document.fonts?.ready.then(measureHud);
     rollDay();
-    const y0 = Math.max(H * 0.2, 130);
+    renderTip();
+    const y0 = skyTop + 20;
     spawnBase('water', W * 0.22, y0 + 20); spawnBase('warm', W * 0.62, y0 + 50); spawnBase('water', W * 0.85, y0);
     for (const c of clouds) { c.vx *= 0.2; c.age = 5; }
     setInterval(() => { if (rollDay()) renderPanel(); updCD(); }, 1000);

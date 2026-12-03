@@ -2,7 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#8fc2e3">
 <title>云织村</title>
 <meta name="description" content="Swipe the sky to make wind, bump clouds into weather, and send it to the villagers who wished for it.">
@@ -23,6 +26,7 @@
       <div class="pill coin" id="coinPill"><span class="dot" aria-hidden="true"></span><b id="coins">0</b></div>
       <div class="pill modc" id="modc"></div>
     </div>
+    <div id="tip" class="tip" hidden></div>
   </div>
 
   <nav class="hud tr" aria-label="menu">
@@ -51,7 +55,6 @@
     </button>
   </div>
 
-  <div id="tip" class="tip" hidden></div>
   <div id="modal" class="modal" hidden></div>
 </div>
 
