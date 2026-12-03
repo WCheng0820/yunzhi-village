@@ -61,6 +61,7 @@ setInterval(() => { saveLocal(); if (dirty) { dirty = false; cloudDirty = true; 
 
 /* ---------- beginner's guide ---------- */
 function openGuide() {
+  if (!$('#disc').hidden) return; // finish the discovery card first
   showGuide({ areas: () => Game.areas(), onOpen: () => Game.hold(true), onClose: () => { Game.hold(false); Game.guided(); } });
 }
 $('#guideBtn').addEventListener('click', openGuide);

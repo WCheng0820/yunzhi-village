@@ -266,7 +266,8 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .gdots i.on{width:20px;border-radius:4px;background:var(--leaf)}
 .gbtn{display:flex;align-items:center;gap:8px}
 .gbtn span{flex:1}
-.gbtn .link{background:none;border:0;color:var(--soft);text-decoration:underline;padding:0 4px}
+.gbtn button{flex:none;white-space:nowrap}
+.gbtn .link{width:auto;margin:0;background:none;border:0;color:var(--soft);text-decoration:underline;padding:0 4px}
 .gbtn .pri{min-width:96px}
 /* little demo scenes */
 .gdemo{position:relative;height:86px;margin:6px 0 2px;border-radius:16px;background:linear-gradient(#cfe6f3,#f3ead8 80%,#cfe2b4 80%);overflow:hidden}
