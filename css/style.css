@@ -135,6 +135,10 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .pips{display:flex;gap:3px}
 .pips i{width:14px;height:6px;border-radius:3px;background:var(--paper2);border:1px solid var(--line)}
 .pips i.on{background:var(--leaf);border-color:var(--leaf)}
+.pips i.new{animation:pip .7s var(--ease)}
+.up.just{animation:flash 1s ease-out;border-color:var(--leaf)}
+@keyframes pip{0%{transform:scale(0)}60%{transform:scale(1.6)}100%{transform:scale(1)}}
+@keyframes flash{0%{background:#e7f0dc}100%{background:#fff}}
 .info{font-size:13px;color:var(--soft);margin-top:12px}
 .field{width:100%;min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
 .acct{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}

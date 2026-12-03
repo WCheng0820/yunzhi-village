@@ -262,6 +262,13 @@ function confetti() {
   for (let k = 0; k < 90; k++) parts.push({ x: W * (0.2 + rand() * 0.6), y: H * 0.35, vx: (rand() - 0.5) * 520, vy: -180 - rand() * 380, g: 520,
     t: 0, max: 1.8 + rand(), c: cols[k % cols.length], k: 'conf', sz: 4 + rand() * 4, rot: rand() * 6 });
 }
+let justUp = null;
+function confettiSmall() {
+  if (calm) return;
+  const cols = ['#5f9a4c', '#f2b64a', '#5a9ad6', '#e86f8a'];
+  for (let k = 0; k < 28; k++) parts.push({ x: W * 0.5, y: H * 0.3, vx: (rand() - 0.5) * 360, vy: -120 - rand() * 220, g: 480,
+    t: 0, max: 1.2 + rand() * 0.6, c: cols[k % cols.length], k: 'conf', sz: 4 + rand() * 3, rot: rand() * 6 });
+}
 function flyCoins(x, y, v) {
   const n = clamp(Math.round(v / 4), 3, 10);
   for (let k = 0; k < n; k++) coinsFly.push({ x0: x + (rand() - 0.5) * 30, y0: y + (rand() - 0.5) * 20, t: -k * 0.06, amt: v / n });
@@ -719,9 +726,9 @@ function dexHTML() {
 }
 
 function shopHTML() {
-  const rows = UPG.map(u => { const lv = S.up[u.id], cost = Math.round(u.b * 2.1 ** lv), max = lv >= u.max;
-    return `<div class="up"><div><b>${t('up.' + u.id)}</b> <small>${t('lvOf', { a: lv, b: u.max })}</small><p>${t('upd.' + u.id)}</p>
-      <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div>
+  const rows = UPG.map(u => { const lv = S.up[u.id], cost = Math.round(u.b * 2.1 ** lv), max = lv >= u.max, hot = justUp === u.id;
+    return `<div class="up${hot ? ' just' : ''}"><div><b>${t('up.' + u.id)}</b> <small>${t('lvOf', { a: lv, b: u.max })}</small><p>${t('upd.' + u.id)}</p>
+      <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}${hot && i === lv - 1 ? ' new' : ''}"></i>`).join('')}</div></div>
       <button data-a="buy" data-id="${u.id}" ${max || S.coins < cost ? 'disabled' : ''}>${max ? t('maxed') : t('coinsN', { n: cost })}</button></div>`; }).join('');
   return `<h3>${t('tab.shop')} <small>${t('youHave', { n: S.coins })}</small></h3>${rows}
   <div class="up"><div><b>${t('bottleItem')}</b> <small>×${S.bottle}</small><p>${t('bottleD')}</p></div>
@@ -758,9 +765,18 @@ pane.addEventListener('click', e => {
     toast(t('chestOpen'), chestTxt(d.chest));
   } else if (a === 'buy') {
     const u = UPG.find(x => x.id === b.dataset.id), lv = S.up[u.id], cost = Math.round(u.b * 2.1 ** lv);
-    if (lv < u.max && S.coins >= cost) { S.coins -= cost; S.up[u.id]++; }
-  } else if (a === 'bottle' && S.coins >= BOTTLE_PRICE) { S.coins -= BOTTLE_PRICE; S.bottle++; }
+    if (lv < u.max && S.coins >= cost) {
+      S.coins -= cost; S.up[u.id]++;
+      toast(t('upgraded', { n: t('up.' + u.id), lv: S.up[u.id] }), t('upd.' + u.id));
+      justUp = u.id; confettiSmall();
+    }
+  } else if (a === 'bottle' && S.coins >= BOTTLE_PRICE) {
+    S.coins -= BOTTLE_PRICE; S.bottle++;
+    toast(t('bought'), t('boughtD', { n: S.bottle }));
+  }
+  retrigger($('#coinPill'), 'bump');
   mark(); renderPanel();
+  justUp = null;
 });
 
 function updCD() {
