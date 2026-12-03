@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8fc2e3">
 <title>云织村</title>
 <meta name="description" content="Swipe the sky to make wind, bump clouds into weather, and send it to the villagers who wished for it.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='%236aaee0'%3E%3Ccircle cx='22' cy='36' r='14'/%3E%3Ccircle cx='36' cy='28' r='17'/%3E%3Ccircle cx='48' cy='38' r='12'/%3E%3Crect x='18' y='34' width='34' height='16' rx='8'/%3E%3C/g%3E%3C/svg%3E">
@@ -12,38 +13,72 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="top">
-  <h1 data-i18n="title">云织村</h1>
-  <div class="lvl"><span id="lvTxt">村庄 1 级</span><div class="xp" aria-hidden="true"><i id="xpb"></i></div></div>
-  <div class="coin"><span class="dot" aria-hidden="true"></span><b id="coins">0</b></div>
-  <div class="modc" id="modc"></div>
-  <div class="right">
-    <label class="langsel"><span class="sr" data-i18n="lang">语言</span><select id="langSel"></select></label>
-    <div class="acct"><span id="acctTxt"></span><button id="acctBtn" type="button"></button></div>
-  </div>
-</header>
+<div id="stage" class="stage">
+  <canvas id="cv"></canvas>
 
-<main>
-  <section class="stage">
-    <div class="cv" id="stage">
-      <canvas id="cv"></canvas>
-      <div id="tip" class="tip" hidden></div>
-      <div id="modal" class="modal" hidden></div>
+  <div class="hud tl">
+    <h1 class="logo" data-i18n="title">云织村</h1>
+    <div class="pills">
+      <div class="pill lvl"><span id="lvTxt"></span><div class="xp" aria-hidden="true"><i id="xpb"></i></div></div>
+      <div class="pill coin" id="coinPill"><span class="dot" aria-hidden="true"></span><b id="coins">0</b></div>
+      <div class="pill modc" id="modc"></div>
     </div>
-    <div class="bar">
-      <button id="bottle" class="pri" type="button"></button>
-      <span class="hint" data-i18n="hint"></span>
+  </div>
+
+  <nav class="hud tr" aria-label="menu">
+    <button type="button" class="ib" data-open="today">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11l2 2 4-4M9 17h6"/></svg>
+      <span class="lab" data-i18n="tab.today"></span><span class="badge" id="bdg-today" hidden></span>
+    </button>
+    <button type="button" class="ib" data-open="dex">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c3-1.4 6-1.4 9 1 3-2.4 6-2.4 9-1v14c-3-1.4-6-1.4-9 1-3-2.4-6-2.4-9-1z"/><path d="M12 6v14"/></svg>
+      <span class="lab" data-i18n="tab.dex"></span><span class="badge" id="bdg-dex" hidden></span>
+    </button>
+    <button type="button" class="ib" data-open="shop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+      <span class="lab" data-i18n="tab.shop"></span><span class="badge" id="bdg-shop" hidden></span>
+    </button>
+    <button type="button" class="ib" data-open="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+      <span class="lab" data-i18n="settings"></span><span class="badge" id="bdg-settings" hidden></span>
+    </button>
+  </nav>
+
+  <div class="hud bl">
+    <button type="button" class="ib jar" id="bottle">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v3l2 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9l2-3z"/><path class="arc a1" d="M8.5 17a3.5 3.5 0 0 1 7 0"/><path class="arc a2" d="M10 17a2 2 0 0 1 4 0"/></svg>
+      <span class="lab" data-i18n="bottleItem"></span><span class="badge show" id="bottleN">1</span>
+    </button>
+  </div>
+
+  <div id="tip" class="tip" hidden></div>
+  <div id="modal" class="modal" hidden></div>
+</div>
+
+<div id="sheet" class="sheet-wrap" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panelT">
+    <header class="ph">
+      <h2 id="panelT"></h2>
+      <button type="button" class="x" id="panelX" aria-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div id="pane" class="pane"></div>
+    <div id="settings" class="pane" hidden>
+      <h3 data-i18n="lang"></h3>
+      <select id="langSel" class="field"></select>
+      <h3 data-i18n="account"></h3>
+      <div class="acct"><span id="acctTxt"></span><button id="acctBtn" type="button" class="pri"></button></div>
+      <h3 data-i18n="display"></h3>
+      <button type="button" id="fsBtn" class="wide"></button>
+      <h3 data-i18n="howTo"></h3>
+      <ol class="how">
+        <li data-i18n="how1"></li>
+        <li data-i18n="how2"></li>
+        <li data-i18n="how3"></li>
+        <li data-i18n="how4"></li>
+      </ol>
     </div>
   </section>
-  <aside class="side">
-    <nav class="tabs">
-      <button type="button" data-t="today" class="on" data-i18n="tab.today"></button>
-      <button type="button" data-t="dex" data-i18n="tab.dex"></button>
-      <button type="button" data-t="shop" data-i18n="tab.shop"></button>
-    </nav>
-    <div id="pane" class="pane"></div>
-  </aside>
-</main>
+</div>
 
 <div id="toasts" class="toasts" aria-live="polite"></div>
 

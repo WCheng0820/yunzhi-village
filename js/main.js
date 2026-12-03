@@ -18,7 +18,18 @@ const sel = $('#langSel');
 for (const l of LANGS) sel.add(new Option(l.name, l.id));
 sel.value = lang();
 sel.addEventListener('change', () => setLang(sel.value));
-onLang(() => { renderAcct(); setMode(mode); });
+onLang(() => { renderAcct(); setMode(mode); fsLabel(); });
+
+/* ---------- full screen ---------- */
+const fsBtn = $('#fsBtn');
+function fsLabel() { fsBtn.textContent = t(document.fullscreenElement ? 'fsOff' : 'fsOn'); }
+if (!document.documentElement.requestFullscreen) fsBtn.disabled = true;
+fsBtn.addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+});
+document.addEventListener('fullscreenchange', fsLabel);
+fsLabel();
 
 /* ---------- local save ---------- */
 let local = null;
