@@ -53,7 +53,7 @@ function rng(seed) { let s = 7; for (const ch of seed) s = (s * 31 + ch.charCode
 function wpick(o) { let s = 0; for (const k in o) s += o[k]; let r = rand() * s, last; for (const k in o) { last = k; r -= o[k]; if (r <= 0) return k; } return last; }
 
 const fresh = () => ({ coins: 40, xp: 0, lv: 1, up: { wind: 0, spring: 0, build: 0, slow: 0 }, bottle: 1, found: {}, made: {},
-  lots: [0, 0, 0, 0, 0], daily: null, login: { last: '', streak: 0, claimed: '' }, seen: Date.now(), tut: 0, gold: 0, bestCombo: 0, total: 0, dexSeen: {} });
+  lots: [0, 0, 0, 0, 0], guided: 0, daily: null, login: { last: '', streak: 0, claimed: '' }, seen: Date.now(), tut: 0, gold: 0, bestCombo: 0, total: 0, dexSeen: {} });
 let S = fresh();
 
 /* ---------- canvas & runtime ---------- */
@@ -1303,12 +1303,12 @@ function renderTip() {
 }
 
 /* ---------- loop ---------- */
-let last = performance.now(), lastPanel = 0, paneDown = false;
+let last = performance.now(), lastPanel = 0, paneDown = false, held = false;
 pane.addEventListener('pointerdown', () => { paneDown = true; });
 window.addEventListener('pointerup', () => { paneDown = false; });
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (paused) { // freeze the world, but let the coin flights and sparkles finish
+  if (paused || held) { // freeze the world, but let the coin flights and sparkles finish
     for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.drag) { p.vx *= 0.94; p.vy *= 0.94; } }
     parts = parts.filter(p => p.t < p.max);
   } else update(dt);
@@ -1351,6 +1351,19 @@ export const Game = {
   adopt(d) { S = normalise(d); coinsFly = []; flyingAmt = 0; shownCoins = null; rollDay(); lastTop = ''; renderPanel(); },
   openPanel, closePanel,
   onChange(f) { changed = f; },
+  // the beginner's guide freezes the sky while it talks
+  hold(on) { held = on; ptr = null; trail = []; if (on) closePanel(); },
+  guided() { if (!S.guided) { S.guided = 1; mark(); } },
+  needsGuide: () => !S.guided && !S.total,
+  // screen regions the guide can spotlight, in page pixels
+  areas() {
+    const r = cv.getBoundingClientRect(), top = Math.min(...Array.from({ length: N }, (_, i) => reqY(i))) - 34 * sc;
+    return {
+      sky: { x: r.left + 8, y: r.top + skyTop - 24, w: W - 16, h: relY - skyTop + 10 },
+      houses: { x: r.left + 8, y: r.top + top, w: W - 16, h: Math.min(H, baseY + 26 * sc) - top },
+      play: { x: r.left + 8, y: r.top + skyTop - 24, w: W - 16, h: Math.min(H, baseY + 26 * sc) - skyTop + 16 },
+    };
+  },
   offlineIncome(sinceMs) {
     const min = (Date.now() - sinceMs) / 60000;
     if (!(min > 2)) return;

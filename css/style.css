@@ -32,7 +32,7 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tr{top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
 .bl{top:calc(max(12px,env(safe-area-inset-top)) + 76px);right:max(14px,env(safe-area-inset-right))}
 .logo{font:400 clamp(28px,3.4vw,40px)/1 var(--disp);margin:0;color:#2f3a46;text-shadow:0 2px 0 rgba(255,250,240,.7);pointer-events:none}
-.pills{display:flex;flex-wrap:wrap;gap:6px;max-width:min(520px,calc(100vw - 300px))}
+.pills{display:flex;flex-wrap:wrap;gap:6px;max-width:min(520px,calc(100vw - 370px))}
 .pill{display:flex;align-items:center;gap:8px;background:rgba(255,250,240,.88);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap;box-shadow:0 2px 0 rgba(59,50,40,.08);backdrop-filter:blur(4px)}
 .xp{width:90px;height:9px;border-radius:6px;background:var(--paper2);border:1px solid var(--line);overflow:hidden}
 .xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8fbf6c,#5f9a4c);transition:width .5s var(--ease)}
@@ -245,6 +245,65 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @keyframes toastOut{to{transform:translateX(-120%);opacity:0}}
 .tip{animation:rise .5s var(--ease)}
 
+/* ---------- beginner's guide ---------- */
+.guide{position:fixed;inset:0;z-index:30;animation:fade .3s}
+.guide.closing{animation:fadeOut .25s forwards}
+.ghole{position:absolute;border-radius:22px;box-shadow:0 0 0 200vmax rgba(34,28,22,.58);transition:left .45s var(--ease),top .45s var(--ease),width .45s var(--ease),height .45s var(--ease),border-radius .3s;pointer-events:none}
+.ghole.on{outline:3px dashed rgba(255,250,240,.9);outline-offset:3px;animation:gpulse 1.6s ease-in-out infinite}
+@keyframes gpulse{0%,100%{outline-offset:3px}50%{outline-offset:9px}}
+.gcard{position:absolute;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:16px 18px 14px;box-shadow:0 10px 0 rgba(59,50,40,.12),0 20px 40px rgba(0,0,0,.18);transition:left .45s var(--ease),top .45s var(--ease)}
+.gcard.in>*{animation:gin .4s var(--ease) both}
+.gcard.in.back>*{animation-name:ginb}
+.gcard.in>*:nth-child(2){animation-delay:.04s}.gcard.in>*:nth-child(3){animation-delay:.08s}.gcard.in>*:nth-child(4){animation-delay:.12s}
+@keyframes gin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes ginb{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.gk{font-size:12px;color:var(--roof);font-weight:700;letter-spacing:.04em}
+.gcard h2{font:400 30px/1.15 var(--disp);margin:2px 0 6px}
+.gcard p{margin:6px 0 10px;font-size:15px;line-height:1.6}
+.gdots{display:flex;gap:5px;justify-content:center;margin:4px 0 12px}
+.gdots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:width .3s var(--ease),background .3s}
+.gdots i.past{background:#b9c9a8}
+.gdots i.on{width:20px;border-radius:4px;background:var(--leaf)}
+.gbtn{display:flex;align-items:center;gap:8px}
+.gbtn span{flex:1}
+.gbtn .link{background:none;border:0;color:var(--soft);text-decoration:underline;padding:0 4px}
+.gbtn .pri{min-width:96px}
+/* little demo scenes */
+.gdemo{position:relative;height:86px;margin:6px 0 2px;border-radius:16px;background:linear-gradient(#cfe6f3,#f3ead8 80%,#cfe2b4 80%);overflow:hidden}
+.gdemo .gc{position:absolute;width:68px;height:44px}
+.gdemo .gh{position:absolute;bottom:4px;left:50%;width:48px;height:40px;margin-left:-24px}
+.hello .b1{left:12%;top:8px;animation:float 3s ease-in-out infinite}
+.hello .b2{right:12%;top:14px;animation:float 3.4s ease-in-out infinite reverse}
+.swipe .push{left:46%;top:16px;animation:gpush 2.4s ease-in-out infinite}
+.swipe .finger{position:absolute;left:8%;top:34px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 0 0 4px rgba(255,255,255,.4);animation:gfinger 2.4s ease-in-out infinite}
+.swipe .trail{position:absolute;left:8%;top:42px;height:5px;width:0;border-radius:3px;background:rgba(255,255,255,.8);animation:gtrail 2.4s ease-in-out infinite}
+@keyframes gfinger{0%{transform:translateX(0);opacity:0}10%{opacity:1}55%{transform:translateX(150px);opacity:1}70%,100%{transform:translateX(150px);opacity:0}}
+@keyframes gtrail{0%{width:0;opacity:1}55%{width:150px;opacity:1}80%,100%{width:150px;opacity:0}}
+@keyframes gpush{0%,35%{transform:none}70%,90%{transform:translateX(70px) rotate(4deg)}100%{transform:none;opacity:0}}
+.merge .l{left:8%;top:18px;animation:gml 2.6s ease-in infinite}
+.merge .r{right:8%;top:18px;animation:gmr 2.6s ease-in infinite}
+.merge .res{left:50%;top:14px;margin-left:-34px;opacity:0;animation:gmres 2.6s var(--ease) infinite}
+.merge .poof{position:absolute;left:50%;top:40px;width:10px;height:10px;margin:-5px;border-radius:50%;border:3px solid #8ea7c2;opacity:0;animation:gpoof 2.6s ease-out infinite}
+@keyframes gml{0%{transform:none;opacity:1}45%{transform:translateX(calc(min(380px,100vw) * .26));opacity:1}50%,100%{opacity:0}}
+@keyframes gmr{0%{transform:none;opacity:1}45%{transform:translateX(calc(min(380px,100vw) * -.26));opacity:1}50%,100%{opacity:0}}
+@keyframes gmres{0%,46%{opacity:0;transform:scale(.3)}62%{opacity:1;transform:scale(1.2)}75%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes gpoof{0%,45%{opacity:0;transform:scale(.5)}50%{opacity:1}75%,100%{opacity:0;transform:scale(7)}}
+.wish .bub{position:absolute;left:50%;top:4px;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fffaf0;border:1.3px solid rgba(70,55,40,.5);display:grid;place-items:center;font:400 20px/1 var(--disp);color:#26384e;animation:float 2s ease-in-out infinite}
+.wish .bub svg{position:absolute;inset:-5px;width:50px;height:50px;transform:rotate(-90deg)}
+.wish .ring{fill:none;stroke:#5f7a98;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:120;animation:gring 4s linear infinite}
+@keyframes gring{0%{stroke-dashoffset:0;stroke:#5f7a98}70%{stroke:#5f7a98}75%,85%,95%{stroke:#c0392b}80%,90%,100%{stroke:#5f7a98}100%{stroke-dashoffset:120}}
+.wish .gh{bottom:2px}
+.drop .fall{left:50%;top:-4px;margin-left:-34px;animation:gfall 2.8s ease-in infinite}
+.drop .drops{position:absolute;left:50%;top:30px;width:30px;height:24px;margin-left:-15px;background:repeating-linear-gradient(100deg,transparent 0 5px,rgba(95,122,152,.7) 5px 6.5px);opacity:0;animation:gdrops 2.8s linear infinite}
+.drop .coin{position:absolute;left:50%;top:26px;margin-left:24px;font:700 15px/1 system-ui,sans-serif;color:#b0760c;opacity:0;animation:gcoin 2.8s ease-out infinite}
+@keyframes gfall{0%{transform:none;opacity:1}45%{transform:translateY(14px);opacity:1}60%,100%{transform:translateY(16px);opacity:0}}
+@keyframes gdrops{0%,42%{opacity:0;transform:none}50%{opacity:1}68%{opacity:1;transform:translateY(8px)}75%,100%{opacity:0}}
+@keyframes gcoin{0%,62%{opacity:0;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+.gloom .prey{left:58%;top:22px;animation:gprey 3s ease-in infinite}
+.gloom .eat{left:10%;top:14px;width:84px;height:54px;animation:geat 3s ease-in-out infinite}
+@keyframes gprey{0%,30%{transform:none;opacity:1}55%{transform:translateX(-40px) scale(.4);opacity:0}100%{opacity:0}}
+@keyframes geat{0%{transform:none}40%{transform:translateX(30px)}55%{transform:translateX(34px) scale(1.15)}75%{transform:translateX(30px) scale(1.1)}100%{transform:none}}
+
 /* ---------- small screens ---------- */
 @media(max-width:640px){
   .ib{width:50px;height:50px;min-height:50px}
@@ -276,7 +335,9 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .bl{top:calc(max(8px,env(safe-area-inset-top)) + 54px)}
   .jar{width:46px;height:46px;min-height:46px}
   .pill{font-size:12px;padding:2px 10px}
-  .tip{font-size:13px;padding:6px 12px;max-width:min(420px,calc(100vw - 300px))}
+  .tip{font-size:13px;padding:6px 12px;max-width:min(420px,calc(100vw - 340px))}
+  .pills{max-width:calc(100vw - 340px)}
+  .gcard{padding:10px 14px 10px}.gcard h2{font-size:24px}.gcard p{font-size:14px;margin:4px 0 6px}.gdemo{height:64px}.gdemo .gc{width:56px;height:36px}.gdemo .gh{width:40px;height:33px;margin-left:-20px}
   .ph{padding-top:8px;padding-bottom:6px}
   .ph h2{font-size:26px}
 }

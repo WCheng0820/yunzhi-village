@@ -4,9 +4,9 @@
 >
 > 在天空里画风，把云撞成天气，再把天气送给许愿的村民。
 
-An original watercolour picture-book game for the browser. Mostly relaxed, now and then a little tense. Plain HTML, CSS and ES modules, with no build step.
+A watercolour picture-book game for the browser. Mostly relaxed, now and then a little tense. Works on phones, tablets and computers.
 
-🎮 **Play:** `https://wcheng0820.github.io/yunzhi-village/` (once GitHub Pages is turned on, see [Deploy](#-deploy-to-github-pages))
+🎮 **Play:** <https://wcheng0820.github.io/yunzhi-village/>
 
 ---
 
@@ -14,10 +14,13 @@ An original watercolour picture-book game for the browser. Mostly relaxed, now a
 
 | | |
 | --- | --- |
-| 🌬️ **Swipe** | Draw across the sky to blow the clouds near your finger |
+| 🌬️ **Swipe** | Draw across the sky to blow the clouds near your finger or mouse. Faster swipes make stronger wind |
 | 💥 **Bump** | Push two clouds into each other to brew weather: 💧 水汽 + 🔥 暖流 = 🌧️ 细雨 |
-| 👆 **Tap** | Weather clouds sink slowly. Blow one over the house that wants it, or tap it to drop it right away |
-| 🏡 **Deliver** | A granted wish pays 🪙 coins and grows the house. Wishes in a row build a 🔥 combo |
+| 👀 **Read the wishes** | The bubble over a house shows the weather it wants. The ring is a timer, and it flashes red when time is nearly up |
+| 👆 **Deliver** | Weather clouds sink slowly. Blow one over the house that wants it (a green dashed line means you're on target), or tap it to drop it right away |
+| 🪙 **Earn** | The right weather pays coins and XP and grows the house. Wishes in a row build a 🔥 combo. The wrong weather breaks it |
+
+🧭 New here? A step-by-step guide opens the first time you play. Tap the ❓ **Guide** button any time to see it again.
 
 <details>
 <summary>📖 <b>All weather recipes</b> (spoilers!)</summary>
@@ -43,25 +46,50 @@ Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, �
 
 ---
 
-## ✨ What keeps players coming back
+## 🎛️ The buttons
 
-| | System | What it does |
+| Button | What it opens |
+| --- | --- |
+| 📋 **Today** | Daily tasks, check-in streak and the reward chest |
+| 📖 **Weather book** | Every weather you've made, with recipes |
+| 🏠 **Workshop** | Upgrades and rainbow jars |
+| ❓ **Guide** | The beginner's guide, again |
+| ⚙️ **Settings** | Language, account, music and sound, full screen, how to play |
+| 🌈 **Rainbow jar** | Tap to summon a rainbow cloud right away |
+
+A red number on a button means something is waiting for you: a reward to claim, a new weather to look at, or an upgrade you can afford.
+
+---
+
+## ✨ What's in the village
+
+| | Feature | What it does |
 | --- | --- | --- |
 | 🌗 | **Day & night** | A village day lasts about 10 minutes: 🌄 dawn → ☀️ day → 🌇 dusk → 🌙 night, with moon, stars, fireflies and lit windows |
-| 🍂 | **Four seasons** | 🌸 Spring → 🌻 Summer → 🍁 Autumn → ⛄ Winter, turning every 2 real days and repainting the land |
-| 🌦️ | **Living weather** | Random background weather that follows the season: ☁️ overcast, 🌦️ drizzle, ⛈️ storms with thunder and gusts, 🌨️ snow, 🌫️ mist, 💨 wind |
-| 🎯 | **It all matters** | Season, time of day and weather change which clouds drift in and what villagers wish for: 🌅 rosy glow at dusk, 🌠 meteors at night |
-| 📅 | **Daily sky** | Each day gets a modifier (monsoon, rainbow festival, cold snap…) that changes spawns and rewards |
+| 🍂 | **Four seasons** | 🌸 Spring → 🌻 Summer → 🍁 Autumn → ⛄ Winter, changing every 2 days and repainting the land |
+| 🌦️ | **Living weather** | The background weather changes with the season: ☁️ overcast, 🌦️ drizzle, ⛈️ storms with thunder and gusts, 🌨️ snow, 🌫️ mist, 💨 wind |
+| 🎯 | **It all matters** | Season, time of day and weather change which clouds drift in and what villagers wish for. Look for 🌅 rosy glows at dusk and 🌠 meteors at night |
+| 📅 | **Daily sky** | Every day has its own twist (monsoon, rainbow festival, cold snap…) that changes clouds and rewards |
 | ✅ | **Daily tasks** | 3 random tasks a day, one free swap, and a 🎁 chest when all 3 are claimed |
-| 🔥 | **Check-in streak** | 7 days of rising rewards; missing a day restarts it |
-| 📖 | **Weather book** | 12 weathers and 6 base clouds to collect, each with an animated discovery card |
-| ⏱️ | **Rising pressure** | The higher the village, the shorter each wish's timer and the more houses wish at once |
-| 🌀 | **Turbulence** | From Lv 3, a swirl flings nearby clouds about. Watch for the warning ring! |
-| 😠 | **Gloom cloud** | From Lv 5, a grumpy cloud drifts in and swallows other clouds. Blow clouds away, or tap it 3 times to chase it off for 🪙 |
-| 🛠️ | **Workshop** | 4 upgrades plus 🌈 rainbow jars |
-| 💤 | **Offline income** | The village keeps earning for up to 8 hours |
-| 🎈 | **Events** | Hot-air balloons drift by with gifts. Tap them! |
-| 🎵 | **Sound** | A generative music-box soundtrack, rain and wind ambience, and effects, all synthesized with the Web Audio API (no audio files). Toggle music, effects and volume in ⚙️ Settings |
+| 🔥 | **Check-in streak** | 7 days of rising rewards. Missing a day starts the streak again |
+| 📖 | **Weather book** | 12 weathers and 6 base clouds to collect. Each new one pops up with an animated card and a coin reward |
+| ⏱️ | **Rising pressure** | The higher your village, the shorter each wish's timer and the more houses wish at once |
+| 🌀 | **Turbulence** | From Lv 3, a swirl flings nearby clouds about. Watch for the red warning ring! |
+| 😠 | **Gloom cloud** | From Lv 5, a grumpy cloud drifts in and swallows other clouds. Blow clouds away from it, or tap it 3 times to chase it off for 🪙 |
+| 🛠️ | **Workshop** | Stronger wind, more clouds, richer houses, slower falling weather, and 🌈 rainbow jars |
+| 💤 | **Offline income** | Your village keeps earning for up to 8 hours while you're away |
+| 🎈 | **Hot-air balloons** | They drift by now and then. Tap one for a gift! |
+| 🎵 | **Music & sound** | A gentle music-box soundtrack, rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
+
+---
+
+## 💡 Tips
+
+- 🎯 Watch the timers. Help the house whose ring is flashing red first.
+- 🔥 Keep your combo going: each wish in a row pays more.
+- 🌙 At night stardust clouds show up more often, and villagers want meteor showers and moonbows.
+- 😠 Don't let the gloom cloud get near your best weather cloud. Three quick taps send it away.
+- 🌈 Save a rainbow jar for when a rainbow wish is about to run out.
 
 ---
 
@@ -69,73 +97,15 @@ Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, �
 
 🇨🇳 简体中文 · 🇹🇼 繁體中文 · 🇬🇧 English · 🇯🇵 日本語 · 🇰🇷 한국어 · 🇲🇾 Bahasa Melayu
 
-The game picks one from the browser language, and players can switch in ⚙️ Settings.
-
-<details>
-<summary>➕ <b>Adding a language</b></summary>
-
-1. Copy the `en` block in [js/i18n.js](js/i18n.js) and translate it.
-2. Add it to `LANGS`.
-3. If it needs a different brush font for the cloud glyphs, add a rule in [css/style.css](css/style.css) and in `glyphFont()` in [js/game.js](js/game.js).
-
-</details>
+The game picks one from your browser language. You can switch any time in ⚙️ Settings.
 
 ---
 
-## 🚀 Run locally
+## 💾 Saving & accounts
 
-```bash
-npm install     # first time only
-npm run dev     # starts Vite on http://localhost:5173 and opens the browser
-```
-
-- 🔁 Vite reloads the page when you save a file. Stop it with `Ctrl+C`.
-- 🐍 Any static server works too (`python -m http.server 5173`), but ES modules don't load from `file://`.
-- 💾 Without Firebase config the game runs fully, but progress is saved only on that device.
-
-## 🗂️ Project layout
-
-```
-index.html            🏠 page shell
-css/style.css         🎨 watercolour picture-book styling
-js/i18n.js            🌏 translations and language switching
-js/game.js            ☁️ simulation, sky, canvas painting, panels
-js/audio.js           🎵 generative music and sound effects
-js/main.js            🔑 boot, local save, Firebase login and cloud save
-js/firebase-config.js ⚙️ your Firebase web config
-firestore.rules       🔒 Firestore security rules
-```
-
----
-
-## 🔐 Set up login and cloud saves (Firebase)
-
-<details>
-<summary>Step-by-step setup</summary>
-
-1. 🆕 Create a project at <https://console.firebase.google.com>.
-2. 🔑 **Build → Authentication → Get started → Sign-in method**, then enable:
-   - **Google**
-   - **Email/Password**. Username accounts use it behind the scenes: `name` is stored as `name@players.yunzhi-village.game`.
-3. 🗄️ **Build → Firestore Database → Create database** in production mode. Then open **Rules** and paste the contents of [firestore.rules](firestore.rules).
-4. 🌐 **Project settings → Your apps → Add app → Web**. Copy the config values into [js/firebase-config.js](js/firebase-config.js).
-5. ✅ **Authentication → Settings → Authorized domains**: add the domain you deploy to, for example `wcheng0820.github.io`. `localhost` is already there.
-
-</details>
-
-> 💡 The web config is not secret, and committing it is normal. Access is controlled by the Firestore rules, which let each player read and write only `saves/{their uid}`.
-
-## 🌍 Deploy to GitHub Pages
-
-1. ⬆️ Push to `main`.
-2. ⚙️ In the repo, open **Settings → Pages → Build and deployment**, set Source to *Deploy from a branch*, and choose `main` with folder `/ (root)`.
-3. 🎉 The game goes live at `https://wcheng0820.github.io/yunzhi-village/`. Add that domain to Firebase's authorized domains (step 5 above).
-
----
-
-## 📝 Notes
-
-- 👤 Usernames: 3–16 letters, digits or `_`. Passwords: at least 6 characters.
-- ⚠️ Username accounts have no password reset, because there is no real e-mail behind them. Players who want recovery should sign in with Google.
-- 🚪 Signing out uploads the save, then clears the device copy so the next person starts fresh.
-- ♿ With the system's "reduce motion" setting on, lightning doesn't flash the screen and there are fewer falling particles.
+- 🏡 **Play as a guest:** progress is saved on this device only.
+- 🔑 **Sign in with Google or a username:** your village follows you to any phone or computer.
+- 👤 Usernames are 3–16 letters, digits or `_`. Passwords need at least 6 characters.
+- ⚠️ Username accounts can't reset a forgotten password. If you want to be able to recover your account, sign in with Google.
+- 🚪 Signing out saves your village to your account, then clears it from the device so the next person starts fresh.
+- ♿ If your device's "reduce motion" setting is on, lightning won't flash the screen and fewer things fall from the sky.

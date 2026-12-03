@@ -2,6 +2,7 @@
 import { applyStatic, LANGS, lang, setLang, t, onLang } from './i18n.js';
 import { Game } from './game.js';
 import { sound, sfx } from './audio.js';
+import { showGuide } from './guide.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const $ = s => document.querySelector(s);
@@ -57,6 +58,19 @@ let dirty = false, cloudDirty = false;
 Game.onChange(() => { dirty = true; });
 function saveLocal() { const s = Game.state(); s.seen = Date.now(); store.set(SAVE, JSON.stringify(s)); }
 setInterval(() => { saveLocal(); if (dirty) { dirty = false; cloudDirty = true; } }, 3000);
+
+/* ---------- beginner's guide ---------- */
+function openGuide() {
+  showGuide({ areas: () => Game.areas(), onOpen: () => Game.hold(true), onClose: () => { Game.hold(false); Game.guided(); } });
+}
+$('#guideBtn').addEventListener('click', openGuide);
+$('#guideBtn2').addEventListener('click', openGuide);
+// new players get the tour once nothing else (sign-in, welcome-back card) is on screen
+const guideFrom = Date.now() + 1500; // give the sign-in check a moment to decide whether to show its dialog
+const guideWait = setInterval(() => {
+  if (!Game.needsGuide()) { clearInterval(guideWait); return; }
+  if (Date.now() > guideFrom && $('#auth').hidden && $('#modal').hidden && $('#disc').hidden) { clearInterval(guideWait); setTimeout(openGuide, 400); }
+}, 500);
 
 let offlineDone = false;
 function offlineOnce(since) { if (offlineDone) return; offlineDone = true; if (since) Game.offlineIncome(since); }
