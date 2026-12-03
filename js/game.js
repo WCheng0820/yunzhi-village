@@ -192,7 +192,7 @@ function merge(a, b, res) {
   fx.push({ k: 'ring', x: mx, y: my, t: 0, max: 0.6, c: T[res].d, r: 60 * sc });
   S.made[res] = (S.made[res] || 0) + 1;
   bump('merge'); bump('make', 1, res);
-  if (!S.found[res]) { S.found[res] = 1; toast(t('newW', { w: wn(res) }), recipe(res) + ' = ' + wn(res)); }
+  if (!S.found[res]) { S.found[res] = 1; discover(res, false); }
   if (S.tut === 0) S.tut = 1;
   mark();
 }
@@ -239,7 +239,8 @@ function gainXP(x) {
     const b = S.lv * 15; S.coins += b;
     banner = { txt: t('lvUp', { n: S.lv }), t: 0, max: 2.4 };
     confetti();
-    toast(t('lvUp', { n: S.lv }), S.lv === 2 ? t('unlockCold') : S.lv === 4 ? t('unlockSpark') : t('lvUpD', { n: b }));
+    toast(t('lvUp', { n: S.lv }), t('lvUpD', { n: b }));
+    for (const base of BASES) if (T[base].lv === S.lv) discover(base, true);
   }
 }
 function newReq(i) {
@@ -262,6 +263,38 @@ function confetti() {
   for (let k = 0; k < 90; k++) parts.push({ x: W * (0.2 + rand() * 0.6), y: H * 0.35, vx: (rand() - 0.5) * 520, vy: -180 - rand() * 380, g: 520,
     t: 0, max: 1.8 + rand(), c: cols[k % cols.length], k: 'conf', sz: 4 + rand() * 4, rot: rand() * 6 });
 }
+/* ---------- discovery card: pauses the game ---------- */
+let paused = false;
+const discQ = [];
+function discover(type, isBase) { discQ.push({ type, isBase }); if (!paused) nextDisc(); }
+function nextDisc() {
+  const el = $('#disc'), d = discQ.shift();
+  if (!d) { paused = false; el.hidden = true; return; }
+  paused = true; ptr = null; trail = [];
+  const k = T[d.type], reward = d.isBase ? 20 : k.v * 2;
+  const rec = d.isBase ? null : Object.keys(RCP).find(x => RCP[x] === d.type).split('+');
+  const ing = (w, cls) => `<span class="ing ${cls}">${cloudSVG(w, true)}<small>${wn(w)}</small></span>`;
+  const stars = [1, 2, 3, 4, 5, 6].map(i => `<i class="sp s${i}"></i>`).join('');
+  el.innerHTML = `<div class="dcard" role="dialog" aria-modal="true" aria-labelledby="discT" style="--c:${k.c};--d:${k.d}">
+    <div class="dkick">${t(d.isBase ? 'discBase' : 'discNew')}</div>
+    <div class="dhero"><div class="rays"></div>${cloudSVG(d.type, true)}${stars}</div>
+    <h2 id="discT">${wn(d.type)}</h2>
+    ${rec ? `<div class="drec">${ing(rec[0], 'a')}<b class="plus">+</b>${ing(rec[1], 'b')}<b class="eq">=</b>${ing(d.type, 'r')}</div>`
+      : `<div class="drec"><small>${t('lockLv', { n: k.lv })}</small></div>`}
+    <p class="ddesc">${t('desc.' + d.type)}</p>
+    <div class="drew">${t('discReward', { n: reward })}</div>
+    <button class="pri wide" type="button">${t('discGo')}</button></div>`;
+  el.classList.remove('closing'); el.hidden = false;
+  if (!calm) for (let k2 = 0; k2 < 40; k2++) parts.push({ x: W / 2, y: H / 2, vx: (rand() - 0.5) * 600, vy: (rand() - 0.5) * 600, t: 0, max: 0.9, c: k.d, k: 'dot', sz: 2 + rand() * 3, drag: 1 });
+  const b = el.querySelector('button');
+  setTimeout(() => b.focus({ preventScroll: true }), 300);
+  b.addEventListener('click', () => {
+    S.coins += reward; S.total += reward; flyCoins(W / 2, H / 2, reward); mark();
+    el.classList.add('closing');
+    setTimeout(nextDisc, 240);
+  }, { once: true });
+}
+
 let justUp = null;
 function confettiSmall() {
   if (calm) return;
@@ -307,7 +340,8 @@ function update(dt) {
       c.vx += -c.vx * Math.min(1, 0.7 * dt); c.vy += (fall - c.vy) * Math.min(1, 0.8 * dt);
       if (c.x < c.r) { c.x = c.r; c.vx = Math.abs(c.vx) * 0.5; }
       if (c.x > W - c.r) { c.x = W - c.r; c.vx = -Math.abs(c.vx) * 0.5; }
-      if (c.y < c.r) { c.y = c.r; c.vy = Math.abs(c.vy); }
+      const ceil = Math.max(c.r, skyTop - 30);
+      if (c.y < ceil) { c.y = ceil; c.vy = Math.abs(c.vy) * 0.5; }
     }
     c.x += c.vx * dt; c.y += c.vy * dt;
     if (c.w && c.y >= relY) release(c);
@@ -837,7 +871,11 @@ pane.addEventListener('pointerdown', () => { paneDown = true; });
 window.addEventListener('pointerup', () => { paneDown = false; });
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  update(dt); draw();
+  if (paused) { // freeze the world, but let the coin flights and sparkles finish
+    for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.drag) { p.vx *= 0.94; p.vy *= 0.94; } }
+    parts = parts.filter(p => p.t < p.max);
+  } else update(dt);
+  draw();
   if (panelDirty && openTab && !paneDown && now - lastPanel > 400) { lastPanel = now; renderPanel(); }
   renderTop(); renderTip();
   requestAnimationFrame(frame);

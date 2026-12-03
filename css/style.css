@@ -146,6 +146,43 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .how{margin:0;padding-left:1.3em;color:var(--ink)}
 .how li{margin-bottom:8px}
 
+/* ---------- discovery card ---------- */
+.disc{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(40,52,64,.45);padding:16px;animation:fade .3s}
+.disc[hidden]{display:none}
+.disc.closing{animation:fadeOut .24s forwards}
+.disc.closing .dcard{animation:cardOut .24s ease-in forwards}
+.dcard{position:relative;width:min(380px,100%);max-height:100%;overflow:auto;text-align:center;background:var(--paper);border:1.5px solid var(--line);border-radius:28px;padding:20px 24px;box-shadow:0 10px 0 rgba(59,50,40,.14);animation:cardIn .7s var(--ease)}
+.dkick{font:400 24px/1.1 var(--disp);color:var(--roof);animation:rise .5s .15s both}
+.dhero{position:relative;height:150px;display:grid;place-items:center}
+.dhero>svg{position:relative;width:180px;height:116px;animation:heroIn .9s .1s var(--ease) both,float 3s 1s ease-in-out infinite}
+.rays{position:absolute;left:50%;top:50%;width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;background:repeating-conic-gradient(color-mix(in srgb,var(--c) 55%,transparent) 0 9deg,transparent 9deg 30deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);animation:spinr 14s linear infinite,fade .8s}
+.sp{position:absolute;width:12px;height:12px;background:#f2cf5b;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:tw 1.6s ease-in-out infinite}
+.s1{left:18%;top:20%}.s2{right:16%;top:14%;animation-delay:.3s}.s3{left:12%;bottom:18%;animation-delay:.6s;width:9px;height:9px}
+.s4{right:12%;bottom:22%;animation-delay:.9s}.s5{left:42%;top:4%;animation-delay:1.2s;width:8px;height:8px}.s6{right:36%;bottom:4%;animation-delay:.45s;width:8px;height:8px}
+.dcard h2{font:400 46px/1.05 var(--disp);margin:0 0 6px;animation:rise .5s .3s both}
+.drec{display:flex;align-items:flex-end;justify-content:center;gap:4px;margin:4px 0 10px;min-height:56px}
+.drec>small{color:var(--soft);align-self:center}
+.ing{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--soft);line-height:1.2}
+.ing svg{width:60px;height:39px}
+.ing.a{animation:fromL .6s .5s var(--ease) both}
+.ing.b{animation:fromR .6s .5s var(--ease) both}
+.ing.r{animation:pop .6s 1.05s var(--ease) both}
+.ing.r small{color:var(--ink);font-weight:700}
+.plus,.eq{font:700 20px/1 system-ui,sans-serif;color:var(--soft);margin-bottom:22px}
+.plus{animation:pop .4s .75s var(--ease) both}
+.eq{animation:pop .4s .9s var(--ease) both}
+.ddesc{margin:0 0 12px;animation:rise .5s 1.15s both}
+.drew{display:inline-block;background:#fff4d6;border:1.5px solid var(--gold);border-radius:999px;padding:4px 14px;font-weight:700;color:#8a5a08;margin-bottom:14px;animation:pop .5s 1.3s var(--ease) both}
+.dcard button{animation:rise .5s 1.4s both}
+@keyframes cardIn{0%{transform:scale(.2) rotate(-10deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes cardOut{to{transform:scale(.6) translateY(30px);opacity:0}}
+@keyframes heroIn{0%{transform:scale(0) translateY(40px)}100%{transform:none}}
+@keyframes fromL{from{transform:translateX(-70px) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes fromR{from{transform:translateX(70px) rotate(10deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes spinr{to{transform:rotate(360deg)}}
+@keyframes tw{0%,100%{transform:scale(.35) rotate(0);opacity:.3}50%{transform:scale(1.1) rotate(45deg);opacity:1}}
+@media(max-height:520px){.dhero{height:96px}.dhero>svg{width:120px;height:78px}.rays{width:160px;height:160px;margin:-80px 0 0 -80px}.dcard{padding:12px 20px}.dcard h2{font-size:34px}.ddesc{margin-bottom:8px;font-size:14px}.drew{margin-bottom:8px}}
+
 /* ---------- toasts ---------- */
 .toasts{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:16px;flex-direction:column-reverse;display:flex;flex-direction:column;gap:8px;z-index:30;pointer-events:none;width:min(360px,calc(100% - 32px))}
 .toast{background:var(--card);border:1.5px solid var(--line);border-left:6px solid var(--gold);border-radius:14px;padding:8px 14px;box-shadow:0 4px 0 rgba(59,50,40,.08);animation:toastIn .45s var(--ease)}
