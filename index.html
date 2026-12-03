@@ -70,6 +70,13 @@
       <select id="langSel" class="field"></select>
       <h3 data-i18n="account"></h3>
       <div class="acct"><span id="acctTxt"></span><button id="acctBtn" type="button" class="pri"></button></div>
+      <h3 data-i18n="sound"></h3>
+      <div class="tgl"><span id="musicL" data-i18n="music"></span>
+        <button type="button" class="sw" id="musicBtn" role="switch" aria-labelledby="musicL"><i></i></button></div>
+      <div class="tgl"><span id="sfxL" data-i18n="sfx"></span>
+        <button type="button" class="sw" id="sfxBtn" role="switch" aria-labelledby="sfxL"><i></i></button></div>
+      <div class="tgl vol"><label for="volR" data-i18n="volume"></label>
+        <input type="range" id="volR" min="0" max="100" step="5"></div>
       <h3 data-i18n="display"></h3>
       <button type="button" id="fsBtn" class="wide"></button>
       <h3 data-i18n="howTo"></h3>

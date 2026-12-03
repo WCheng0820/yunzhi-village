@@ -1,5 +1,6 @@
 // Cloudweave Village: game state, simulation, canvas painting and side panel.
 import { t, lang, onLang } from './i18n.js';
+import { sfx } from './audio.js';
 
 const $ = s => document.querySelector(s);
 const rand = Math.random;
@@ -20,11 +21,20 @@ const T = {
   storm:   { c: '#6f7889', l: '#a3aab6', d: '#454d5c', tc: '#f7dc6f', v: 16, lv: 4 },
   hail:    { c: '#a9c4da', l: '#d8e6f0', d: '#7393ae', tc: '#1f4566', v: 20, lv: 4 },
   aurora:  { c: '#86d8b6', l: '#c7f0de', d: '#45a983', tc: '#145c43', v: 40, lv: 4 },
+  dust:    { c: '#d9b77e', l: '#f1dfbd', d: '#b08a4e', tc: '#6b4a1c', lv: 6 },
+  glow:    { c: '#f7a8a0', l: '#ffd9cf', d: '#d9736a', tc: '#8a2f3a', v: 30, lv: 6 },
+  heat:    { c: '#f08a4b', l: '#fbc49a', d: '#c85d22', tc: '#5c2406', v: 18, lv: 6 },
+  star:    { c: '#7d7fc4', l: '#c3c4ee', d: '#4f519a', tc: '#fff4c2', lv: 8 },
+  meteor:  { c: '#5f6ab0', l: '#a7aee0', d: '#3b4486', tc: '#ffe58a', v: 45, lv: 8 },
+  moonbow: { c: '#cfd6f5', l: '#f4f6ff', d: '#8f9ad6', tc: '#4b3f9a', v: 90, lv: 8 },
 };
-const BASES = ['water', 'warm', 'cold', 'spark'];
-const WEA = ['rain', 'sun', 'rainbow', 'snow', 'fog', 'storm', 'hail', 'aurora'];
+const BASES = ['water', 'warm', 'cold', 'spark', 'dust', 'star'];
+const WEA = ['rain', 'sun', 'rainbow', 'snow', 'fog', 'storm', 'hail', 'aurora', 'glow', 'heat', 'meteor', 'moonbow'];
 const RCP = { 'warm+water': 'rain', 'cold+water': 'snow', 'warm+warm': 'sun', 'cold+warm': 'fog',
-  'spark+water': 'storm', 'rain+sun': 'rainbow', 'snow+spark': 'hail', 'cold+spark': 'aurora' };
+  'spark+water': 'storm', 'rain+sun': 'rainbow', 'snow+spark': 'hail', 'cold+spark': 'aurora',
+  'dust+sun': 'glow', 'dust+warm': 'heat', 'star+water': 'meteor', 'rainbow+star': 'moonbow' };
+const SLOW_W = ['rainbow', 'aurora', 'hail', 'meteor', 'moonbow']; // multi-step weathers get extra time
+const STARRY = ['star', 'meteor', 'moonbow'];
 const pair = (a, b) => [a, b].sort().join('+');
 const wn = k => t('w.' + k);
 const recipe = w => Object.keys(RCP).find(k => RCP[k] === w).split('+').map(wn).join(' + ');
@@ -133,7 +143,8 @@ function mkQuest(k, tier, r) {
   const q = { k, tier, n: QN[k][tier], p: 0, done: false, got: false };
   if (k === 'make') {
     const av = unlockedW(); q.w = av[Math.floor(r() * av.length)];
-    if (q.w === 'rainbow' || q.w === 'aurora') q.n = Math.max(1, q.n - 1);
+    if (SLOW_W.includes(q.w)) q.n = Math.max(1, q.n - 1);
+    if (q.w === 'moonbow') q.n = Math.min(q.n, 2);
   }
   return q;
 }
@@ -166,7 +177,7 @@ const rtxt = r => [r.c ? t('coinsN', { n: r.c }) : '', r.b ? t('bottleN', { n: r
 const PUFF = [[-0.62, 0.12, 0.55], [-0.25, -0.22, 0.7], [0.22, -0.18, 0.66], [0.62, 0.1, 0.52], [0, 0.18, 0.62]];
 const puffs = () => PUFF.map(p => [p[0] + (rand() - 0.5) * 0.12, p[1] + (rand() - 0.5) * 0.12, p[2] * (0.92 + rand() * 0.16)]);
 function baseWeights() {
-  const w = { water: 1.2, warm: 1, cold: 0.8, spark: 0.6 }, m = mod();
+  const w = { water: 1.2, warm: 1, cold: 0.8, spark: 0.6, dust: 0.7, star: 0.5 }, m = mod();
   if (m === 'warm') w.warm = 2; if (m === 'cold') w.cold = 2; if (m === 'storm') w.spark = 1.8;
   for (const l of L) if (l.req) { // nudge towards what villagers want
     const k = Object.keys(RCP).find(k => RCP[k] === l.req.type);
@@ -188,7 +199,7 @@ function merge(a, b, res) {
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
   clouds.push({ x: mx, y: my, vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2, dr: 0, born: true,
     r: Math.min(50 * cs, Math.max(a.r, b.r) * 1.15), type: res, w: true, age: 0, ph: rand() * 6, p: puffs() });
-  burst(mx, my, T[res].d, 16);
+  burst(mx, my, T[res].d, 16); sfx('merge', { tier: Math.round(T[res].v / 10) });
   fx.push({ k: 'ring', x: mx, y: my, t: 0, max: 0.6, c: T[res].d, r: 60 * sc });
   S.made[res] = (S.made[res] || 0) + 1;
   bump('merge'); bump('make', 1, res);
@@ -203,7 +214,7 @@ function release(c) {
   for (let k = 0; k < 28; k++) parts.push({ x: c.x + (rand() - 0.5) * c.r * 1.6, y: c.y + c.r * 0.3, vx: (rand() - 0.5) * (snow ? 30 : 10),
     vy: snow ? 90 + rand() * 50 : 230 + rand() * 90, t: 0, max: 0.7 + rand() * 0.3, c: T[c.type].d, k: snow ? 'dot' : 'line', sz: 2 + rand() * 2 });
   if (c.type === 'storm') fx.push({ k: 'bolt', x: c.x, y: c.y, i, t: 0, max: 0.35 });
-  pend.push({ i, type: c.type, t: 0.6 });
+  pend.push({ i, type: c.type, t: 0.6 }); sfx('drop');
 }
 function resolve(p) {
   const l = L[p.i], x = lotX(p.i), y = reqY(p.i);
@@ -216,7 +227,7 @@ function resolve(p) {
     if (m === 'rainbow' && p.type === 'rainbow') mul = 3;
     if (m === 'storm' && (p.type === 'storm' || p.type === 'hail')) mul = 2;
     const v = Math.round(T[p.type].v * (1 + lotLv(p.i) * 0.1) * (1 + S.up.build * 0.1) * mul * (1 + Math.min(combo, 10) * 0.1) * (goldOn() ? 2 : 1));
-    combo++; S.bestCombo = Math.max(S.bestCombo, combo);
+    combo++; S.bestCombo = Math.max(S.bestCombo, combo); sfx('deliver', { combo });
     S.coins += v; S.total += v; S.lots[p.i]++;
     gainXP(T[p.type].v);
     floatT(x, y - 8, '+' + v, '#b0760c', 22); floatT(x, y + 18, t('th.' + p.type), '#3b3228', 14);
@@ -226,9 +237,9 @@ function resolve(p) {
     fx.push({ k: 'ring', x, y: baseY, t: 0, max: 0.7, c: '#f2cf5b', r: 70 * sc, flat: true });
     if (p.type === 'rainbow') fx.push({ k: 'bow', x, y: baseY, t: 0, max: 2.4 });
     bump('fulfill'); bump('coins', v); bump('combo', combo);
-    l.req = null; l.cool = 2 + rand() * 4;
+    l.req = null; l.cool = (2 + rand() * 4) * coolMul();
     if (S.tut === 1) { S.tut = 2; tipT = 7; }
-  } else if (l.req) { floatT(x, y, t('wrong'), '#9a4a3a', 14); combo = 0; l.shake = 1; }
+  } else if (l.req) { floatT(x, y, t('wrong'), '#9a4a3a', 14); combo = 0; l.shake = 1; sfx('wrong'); }
   else floatT(x, y, t('notNeed'), '#6b5f52', 14);
   mark();
 }
@@ -237,19 +248,24 @@ function gainXP(x) {
   while (S.xp >= need(S.lv)) {
     S.xp -= need(S.lv); S.lv++;
     const b = S.lv * 15; S.coins += b;
-    banner = { txt: t('lvUp', { n: S.lv }), t: 0, max: 2.4 };
+    banner = { txt: t('lvUp', { n: S.lv }), t: 0, max: 2.4 }; sfx('level');
     confetti();
     toast(t('lvUp', { n: S.lv }), t('lvUpD', { n: b }));
     for (const base of BASES) if (T[base].lv === S.lv) discover(base, true);
   }
 }
 function newReq(i) {
-  const w = { rain: 3, sun: 3, rainbow: 1, snow: 2, fog: 1.6, storm: 1.4, hail: 1, aurora: 0.6 };
+  const w = { rain: 3, sun: 3, rainbow: 1, snow: 2, fog: 1.6, storm: 1.4, hail: 1, aurora: 0.6, glow: 1.2, heat: 1.4, meteor: 0.8, moonbow: 0.3 };
   if (mod() === 'rainbow') w.rainbow = 3;
   for (const k in w) if (T[k].lv > S.lv) delete w[k];
-  const type = wpick(w), dur = 32 + rand() * 18 + (['rainbow', 'aurora', 'hail'].includes(type) ? 15 : 0);
+  const type = wpick(w);
+  // higher village level: wishes run out faster (down to 55% of the time)
+  const dur = (32 + rand() * 18 + (SLOW_W.includes(type) ? 15 : 0) + (type === 'moonbow' ? 10 : 0)) * Math.max(0.55, 1 - (S.lv - 1) * 0.045);
   L[i].req = { type, t: dur, max: dur, age: 0 };
 }
+// how many houses may be wishing at the same time
+const maxActive = () => Math.min(N, 1 + Math.ceil(S.lv / 2));
+const coolMul = () => Math.max(0.5, 1 - S.lv * 0.04);
 
 /* ---------- effects ---------- */
 function burst(x, y, c, n) {
@@ -285,6 +301,7 @@ function nextDisc() {
     <div class="drew">${t('discReward', { n: reward })}</div>
     <button class="pri wide" type="button">${t('discGo')}</button></div>`;
   el.classList.remove('closing'); el.hidden = false;
+  setTimeout(() => sfx('disc'), 120);
   if (!calm) for (let k2 = 0; k2 < 40; k2++) parts.push({ x: W / 2, y: H / 2, vx: (rand() - 0.5) * 600, vy: (rand() - 0.5) * 600, t: 0, max: 0.9, c: k.d, k: 'dot', sz: 2 + rand() * 3, drag: 1 });
   const b = el.querySelector('button');
   setTimeout(() => b.focus({ preventScroll: true }), 300);
@@ -319,6 +336,97 @@ function toast(title, sub) {
   $('#toasts').append(el);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 3400);
   while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
+}
+
+/* ---------- weather mischief: turbulence (lv3+) and gloom clouds (lv5+) ---------- */
+let misT = 45, turb = null, gloom = null;
+const GLOOM_PAY = 15;
+function spawnTurb() {
+  const top = skyTop + 20, bot = Math.max(top + 10, relY - 70);
+  turb = { x: W * (0.2 + rand() * 0.6), y: top + rand() * (bot - top), r: 120 * cs, t: 0, phase: 'warn', dir: rand() < 0.5 ? 1 : -1, vx: (rand() - 0.5) * 50 };
+  toast(t('turbWarn'), t('turbWarnD')); sfx('turb');
+}
+function spawnGloom() {
+  const left = rand() < 0.5, top = skyTop + 20, bot = Math.max(top + 10, relY - 90);
+  gloom = { x: left ? -70 : W + 70, y: top + rand() * (bot - top), vx: (left ? 1 : -1) * 26, vy: 0, dir: left ? 1 : -1,
+    r: 46 * cs, hp: 3, t: 0, life: 28 + rand() * 8, hit: 0, ph: rand() * 6, p: puffs(), inside: false };
+  toast(t('gloomWarn'), t('gloomWarnD')); sfx('gloom');
+}
+function mischief(dt) {
+  if (S.lv >= 3 && !turb && !gloom && (misT -= dt) <= 0) {
+    misT = Math.max(22, 55 - S.lv * 3) + rand() * 20;
+    if (S.lv >= 5 && rand() < 0.45) spawnGloom(); else spawnTurb();
+  }
+  if (turb) {
+    const u = turb;
+    u.t += dt;
+    if (u.phase === 'warn') { if (u.t >= 1.4) { u.phase = 'blow'; u.t = 0; } }
+    else {
+      u.x = clamp(u.x + u.vx * dt, u.r * 0.4, W - u.r * 0.4);
+      const ramp = Math.min(1, u.t * 3, (2.5 - u.t) * 3);
+      for (const c of clouds) {
+        const dx = c.x - u.x, dy = c.y - u.y, d = Math.hypot(dx, dy) || 1;
+        if (d > u.r + c.r * 0.5) continue;
+        const f = (1 - d / (u.r + c.r * 0.5)) * ramp;
+        c.vx += (-dy / d * u.dir * 520 + dx / d * 160 + (rand() - 0.5) * 900) * f * dt;
+        c.vy += (dx / d * u.dir * 520 + dy / d * 160 + (rand() - 0.5) * 900) * f * dt;
+        const sp = Math.hypot(c.vx, c.vy); if (sp > 340) { c.vx *= 340 / sp; c.vy *= 340 / sp; }
+      }
+      if (!calm && rand() < 0.4) { const a = rand() * 6.283, rr = u.r * (0.3 + rand() * 0.6);
+        parts.push({ x: u.x + Math.cos(a) * rr, y: u.y + Math.sin(a) * rr, vx: -Math.sin(a) * u.dir * 160, vy: Math.cos(a) * u.dir * 160, t: 0, max: 0.8,
+          k: 'leaf', c: rand() < 0.5 ? '#8fbf6c' : '#c9b48a', sz: 3.5, rot: rand() * 6, drag: 1 }); }
+      if (u.t >= 2.5) turb = null;
+    }
+  }
+  if (gloom) {
+    const q = gloom;
+    q.t += dt; q.hit = Math.max(0, q.hit - dt * 3);
+    const leaving = q.t > q.life;
+    // lazily drift towards the nearest cloud so it is a real threat
+    let near = null, nd = 1e9;
+    if (!leaving) for (const c of clouds) { const d = Math.hypot(c.x - q.x, c.y - q.y); if (d < nd) { nd = d; near = c; } }
+    const want = leaving ? q.dir * 70 : q.dir * 22 + (near ? (near.x - q.x) / (nd || 1) * 18 : 0);
+    if (q.stun > 0) q.stun -= dt;
+    else {
+      q.vx += (want - q.vx) * Math.min(1, 0.6 * dt);
+      q.vy += ((near && !leaving ? (near.y - q.y) / (nd || 1) * 14 : 0) - q.vy) * Math.min(1, 0.6 * dt);
+    }
+    q.x += q.vx * dt; q.y += q.vy * dt;
+    const top = skyTop, bot = relY - 50;
+    if (q.y < top) { q.y = top; q.vy = Math.abs(q.vy) * 0.5; }
+    if (q.y > bot) { q.y = bot; q.vy = -Math.abs(q.vy) * 0.5; }
+    if (!leaving) {
+      if (q.x > q.r && q.x < W - q.r) q.inside = true;
+      if (q.inside) {
+        if (q.x < q.r) { q.x = q.r; q.vx = Math.abs(q.vx); q.dir = 1; }
+        if (q.x > W - q.r) { q.x = W - q.r; q.vx = -Math.abs(q.vx); q.dir = -1; }
+      }
+      for (const c of clouds) {
+        if (c.dead || Math.hypot(c.x - q.x, c.y - q.y) >= (q.r + c.r) * 0.7) continue;
+        c.dead = true;
+        for (let k = 0; k < 14; k++) { const a = rand() * 6.283, s = 30 + rand() * 60;
+          parts.push({ x: c.x, y: c.y, vx: Math.cos(a) * s + (q.x - c.x), vy: Math.sin(a) * s + (q.y - c.y), t: 0, max: 0.6, c: '#4a4458', k: 'dot', sz: 2 + rand() * 2.5, drag: 1 }); }
+        floatT(c.x, c.y - c.r, t('eaten'), '#4a4458', 14); sfx('eat');
+        q.r = Math.min(70 * cs, q.r + 4 * cs); q.hit = 0.6;
+      }
+    } else if (q.x < -q.r * 2 || q.x > W + q.r * 2) gloom = null;
+  }
+}
+function hitGloom(p) {
+  const q = gloom;
+  if (!q || Math.hypot(p.x - q.x, p.y - q.y) > q.r * 1.1 + 12) return false;
+  q.hp--; q.hit = 1; q.r = Math.max(28 * cs, q.r * 0.86);
+  q.vx *= 0.2; q.vy *= 0.2; q.stun = 0.8; // a tap stops it for a moment so the next tap lands
+  burst(q.x, q.y, '#6e6780', 12);
+  sfx(q.hp <= 0 ? 'gloomGone' : 'gloomHit', { hp: q.hp });
+  if (q.hp <= 0) {
+    burst(q.x, q.y, '#f2cf5b', 20); burst(q.x, q.y, '#6e6780', 26);
+    fx.push({ k: 'ring', x: q.x, y: q.y, t: 0, max: 0.6, c: '#f2cf5b', r: 80 * sc });
+    S.coins += GLOOM_PAY; S.total += GLOOM_PAY; flyCoins(q.x, q.y, GLOOM_PAY);
+    toast(t('gloomGone'), t('coinsN', { n: GLOOM_PAY }));
+    gloom = null; mark();
+  }
+  return true;
 }
 
 /* ---------- update ---------- */
@@ -360,14 +468,19 @@ function update(dt) {
     if (vn < 0) { a.vx += nx * vn * 0.9; a.vy += ny * vn * 0.9; b.vx -= nx * vn * 0.9; b.vy -= ny * vn * 0.9; }
   }
   clouds = clouds.filter(c => !c.dead);
+  let active = 0;
+  for (let i = 0; i < N; i++) if (L[i].req) active++;
   for (let i = 0; i < N; i++) {
     const l = L[i];
     if (l.bounce) l.bounce = Math.max(0, l.bounce - dt * 1.4);
     if (l.shake) l.shake = Math.max(0, l.shake - dt * 2.2);
     if (l.req) l.req.age += dt;
-    if (!l.req) { l.cool -= dt; if (l.cool <= 0) newReq(i); }
-    else if ((l.req.t -= dt) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); combo = 0; l.req = null; l.cool = 3 + rand() * 4; }
+    if (!l.req) {
+      l.cool -= dt;
+      if (l.cool <= 0) { if (active < maxActive()) { newReq(i); active++; } else l.cool = 1 + rand() * 2; }
+    } else if ((l.req.t -= dt) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
   }
+  mischief(dt);
   for (const p of pend) if ((p.t -= dt) <= 0) resolve(p);
   pend = pend.filter(p => p.t > 0);
   for (const p of parts) {
@@ -390,7 +503,7 @@ function update(dt) {
     const tg = coinTarget();
     for (const c of coinsFly) {
       c.t += dt; c.tx = tg.x; c.ty = tg.y;
-      if (c.t >= 0.75 && !c.done) { c.done = true; flyingAmt = Math.max(0, flyingAmt - c.amt); retrigger($('#coinPill'), 'bump'); }
+      if (c.t >= 0.75 && !c.done) { c.done = true; flyingAmt = Math.max(0, flyingAmt - c.amt); retrigger($('#coinPill'), 'bump'); sfx('coin'); }
     }
     coinsFly = coinsFly.filter(c => !c.done);
   }
@@ -510,6 +623,20 @@ function drawCloud(c) {
   if (c.type === 'rainbow') {
     ['#e8584a', '#f2b64a', '#7cc06a', '#5a9ad6'].forEach((col, j) => { g.strokeStyle = col; g.lineWidth = 2.4; g.beginPath(); g.arc(0, c.r * 0.55, c.r * 0.9 - j * 3, 3.6, 5.8); g.stroke(); });
   }
+  if (STARRY.includes(c.type)) { // twinkling stars inside the cloud
+    g.fillStyle = c.type === 'moonbow' ? '#fff8d6' : '#fff4c2';
+    for (let j = 0; j < 5; j++) {
+      const tw = Math.max(0, Math.sin(clock * 3 + c.ph + j * 1.9)), s = 1.2 + tw * 2.4;
+      const sx = Math.cos(j * 2.4 + c.ph) * c.r * 0.7, sy = Math.sin(j * 1.7 + c.ph) * c.r * 0.35 - c.r * 0.1;
+      g.globalAlpha = (0.3 + tw * 0.7) * al;
+      g.beginPath(); g.moveTo(sx, sy - s * 2); g.lineTo(sx + s * 0.5, sy); g.lineTo(sx, sy + s * 2); g.lineTo(sx - s * 0.5, sy); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(sx - s * 2, sy); g.lineTo(sx, sy + s * 0.5); g.lineTo(sx + s * 2, sy); g.lineTo(sx, sy - s * 0.5); g.closePath(); g.fill();
+    }
+    g.globalAlpha = al;
+  }
+  if (c.type === 'moonbow') {
+    ['#c9b8f0', '#b8d4f5', '#c8f0e0', '#f5ecc0'].forEach((col, j) => { g.strokeStyle = col; g.lineWidth = 2.4; g.beginPath(); g.arc(0, c.r * 0.55, c.r * 0.9 - j * 3, 3.6, 5.8); g.stroke(); });
+  }
   if (c.w) {
     g.strokeStyle = k.d; g.globalAlpha = 0.45; g.lineWidth = 1.5;
     for (let j = -1; j <= 1; j++) { const o = (clock * 30 + j * 13) % 14; g.beginPath(); g.moveTo(j * c.r * 0.4, c.r * 0.5 + o); g.lineTo(j * c.r * 0.4 - 1, c.r * 0.5 + o + 5); g.stroke(); }
@@ -517,6 +644,53 @@ function drawCloud(c) {
   }
   glyph(c.type, 0, c.r * 0.06, c.r * 0.72, k.tc);
   g.restore();
+}
+
+function drawTurb(u) {
+  const warn = u.phase === 'warn', p = warn ? u.t / 1.4 : 1;
+  const a = warn ? 0.25 + 0.35 * Math.abs(Math.sin(u.t * 9)) : Math.min(1, u.t * 3, (2.5 - u.t) * 3);
+  g.save(); g.translate(u.x, u.y); g.lineCap = 'round';
+  if (warn) {
+    g.setLineDash([8, 8]); g.strokeStyle = 'rgba(150,70,60,' + a + ')'; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(0, 0, u.r * (0.4 + 0.6 * p), 0, 6.283); g.stroke(); g.setLineDash([]);
+    g.font = '700 ' + Math.round(26 * cs) + 'px "Noto Sans SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(150,70,60,' + a + ')'; g.fillText('!', 0, 0);
+  } else {
+    g.rotate(clock * 5 * u.dir);
+    for (let j = 0; j < 4; j++) {
+      const rr = u.r * (0.25 + j * 0.2);
+      g.strokeStyle = 'rgba(90,110,140,' + (0.42 - j * 0.07) * a + ')'; g.lineWidth = 5 - j;
+      g.beginPath(); g.arc(0, 0, rr, j * 1.6, j * 1.6 + 2.4); g.stroke();
+      g.beginPath(); g.arc(0, 0, rr, j * 1.6 + 3.14, j * 1.6 + 4.9); g.stroke();
+    }
+  }
+  g.restore();
+}
+function drawGloom(q) {
+  const fade = Math.min(1, q.t / 0.8), bob = Math.sin(clock * 1.6 + q.ph) * 3, sh = q.hit * Math.sin(clock * 50) * 5;
+  g.save(); g.translate(q.x + sh, q.y + bob); g.globalAlpha = fade;
+  const br = 1 + Math.sin(clock * 2.6 + q.ph) * 0.04; g.scale(br, 2 - br);
+  g.fillStyle = 'rgba(40,30,50,.12)'; g.beginPath(); g.ellipse(0, q.r * 0.8, q.r * 1.25, q.r * 0.22, 0, 0, 6.283); g.fill();
+  for (const p of q.p) {
+    const px = p[0] * q.r, py = p[1] * q.r, rr = p[2] * q.r;
+    const gr = g.createRadialGradient(px - rr * 0.25, py - rr * 0.3, rr * 0.1, px, py, rr);
+    gr.addColorStop(0, '#6e6780'); gr.addColorStop(0.72, '#4a4458ee'); gr.addColorStop(0.94, '#4a445899'); gr.addColorStop(1, '#4a445800');
+    g.fillStyle = gr; g.beginPath(); g.arc(px, py, rr, 0, 6.283); g.fill();
+  }
+  g.globalAlpha = fade * 0.5; g.strokeStyle = '#2c2836'; g.lineWidth = 1.8;
+  for (const p of q.p) { g.beginPath(); g.arc(p[0] * q.r, p[1] * q.r, p[2] * q.r * 0.93, 3.4, 6.0); g.stroke(); }
+  g.globalAlpha = fade;
+  // angry face
+  const e = q.r * 0.28, ey = -q.r * 0.02, blink = Math.sin(clock * 0.9 + q.ph) > 0.97 ? 0.15 : 1;
+  g.fillStyle = '#fff2c8';
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * e, ey, q.r * 0.09, q.r * 0.11 * blink, 0, 0, 6.283); g.fill(); }
+  g.strokeStyle = '#1f1a26'; g.lineWidth = Math.max(2, q.r * 0.06); g.lineCap = 'round';
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * (e + q.r * 0.14), ey - q.r * 0.2); g.lineTo(s * (e - q.r * 0.12), ey - q.r * 0.1); g.stroke(); }
+  g.beginPath(); g.arc(0, ey + q.r * 0.34, q.r * 0.16, 3.6, 5.8); g.stroke();
+  // taps left
+  for (let k = 0; k < 3; k++) { g.fillStyle = k < q.hp ? '#e8584a' : 'rgba(255,255,255,.35)'; g.beginPath(); g.arc((k - 1) * 10, -q.r * 0.82, 3.5, 0, 6.283); g.fill(); }
+  g.restore();
+  if (!calm && rand() < 0.15) parts.push({ x: q.x + (rand() - 0.5) * q.r, y: q.y + q.r * 0.4, vx: 0, vy: 160, t: 0, max: 0.5, c: '#5a5468', k: 'line', sz: 2 });
 }
 
 function drawBalloon(b) {
@@ -586,8 +760,10 @@ function draw() {
     g.globalAlpha = 1;
   }
   for (let i = 0; i < N; i++) drawBubble(i);
-  for (const c of clouds) if (!c.w) drawCloud(c);
-  for (const c of clouds) if (c.w) drawCloud(c);
+  if (turb) drawTurb(turb);
+  for (const c of clouds) if (!c.w && !c.dead) drawCloud(c);
+  for (const c of clouds) if (c.w && !c.dead) drawCloud(c);
+  if (gloom) drawGloom(gloom);
   if (balloon) drawBalloon(balloon);
   for (const f of fx) if (f.k === 'bolt') {
     g.strokeStyle = 'rgba(255,230,120,' + (1 - f.t / f.max) + ')'; g.lineWidth = 3; g.beginPath();
@@ -658,14 +834,20 @@ function wind(x1, y1, x2, y2, hit) {
     const sp = Math.hypot(c.vx, c.vy); if (sp > 320) { c.vx *= 320 / sp; c.vy *= 320 / sp; }
     hit.add(c);
   }
+  if (gloom) { // heavy: wind only nudges it
+    const q = gloom, u = clamp(((q.x - x1) * dx + (q.y - y1) * dy) / L2, 0, 1);
+    const d = Math.hypot(q.x - (x1 + dx * u), q.y - (y1 + dy * u)), reach = R + q.r * 0.5;
+    if (d < reach) { const w = (1 - d / reach) * 0.35; q.vx += dx * k * w; q.vy += dy * k * w; }
+  }
 }
 function tap(p) {
   if (balloon && Math.hypot(p.x - balloon.x, p.y - balloon.y) < 46) {
     const gift = rand() < 0.75 ? { c: 20 + Math.floor(rand() * 40) } : { b: 1 };
     if (gift.c) S.coins += gift.c; if (gift.b) S.bottle += gift.b;
     burst(balloon.x, balloon.y, '#d9694f', 18); floatT(balloon.x, balloon.y - 30, rtxt(gift), '#b0760c', 16);
-    toast(t('balloon'), rtxt(gift)); bump('balloon'); balloon = null; mark(); return;
+    toast(t('balloon'), rtxt(gift)); sfx('balloon'); bump('balloon'); balloon = null; mark(); return;
   }
+  if (hitGloom(p)) return;
   let best = null, bd = 1e9;
   for (const c of clouds) if (c.w) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < Math.max(c.r * 1.15, 36) && d < bd) { best = c; bd = d; } }
   if (best) release(best);
@@ -680,6 +862,7 @@ cv.addEventListener('pointermove', e => {
   const p = pos(e);
   ptr.moved += Math.hypot(p.x - ptr.x, p.y - ptr.y);
   wind(ptr.x, ptr.y, p.x, p.y, ptr.hit);
+  sfx('wind', { d: Math.hypot(p.x - ptr.x, p.y - ptr.y) });
   ptr.x = p.x; ptr.y = p.y; trail.push({ ...p, t: performance.now() });
 });
 const endPtr = e => {
@@ -693,7 +876,7 @@ cv.addEventListener('pointercancel', () => { ptr = null; });
 
 $('#bottle').addEventListener('click', () => {
   if (S.bottle <= 0) { toast(t('noBottle')); return; }
-  S.bottle--; spawnWeather('rainbow', W / 2, Math.max(H * 0.18, 130)); clouds[clouds.length - 1].born = true;
+  S.bottle--; sfx('jar'); spawnWeather('rainbow', W / 2, Math.max(H * 0.18, 130)); clouds[clouds.length - 1].born = true;
   burst(W / 2, Math.max(H * 0.18, 130), '#d68fb0', 24); retrigger($('#bottle'), 'shake'); mark();
 });
 
@@ -703,7 +886,7 @@ let openTab = null;
 function panelTitle() { return t(openTab === 'settings' ? 'settings' : 'tab.' + openTab); }
 function openPanel(name) {
   if (openTab === name) { closePanel(); return; }
-  openTab = name; tab = name;
+  openTab = name; tab = name; sfx('open');
   sheet.hidden = false; sheet.classList.remove('closing');
   for (const b of document.querySelectorAll('[data-open]')) b.classList.toggle('on', b.dataset.open === name);
   $('#panelT').textContent = panelTitle();
@@ -753,7 +936,7 @@ function dexHTML() {
   const base = BASES.map(b => { const on = T[b].lv <= S.lv;
     return `<div class="dc${on ? '' : ' unk'}">${cloudSVG(b, on)}<b>${on ? wn(b) : t('unknown')}</b><small>${on ? '' : t('lockLv', { n: T[b].lv })}</small></div>`; }).join('');
   const wea = WEA.map(w => { const k = !!S.found[w];
-    const hint = k ? recipe(w) + '<br>' + t('made', { n: S.made[w] || 0 }) : T[w].lv > S.lv ? t('lockLv', { n: T[w].lv }) : w === 'rainbow' ? t('tryWeather') : t('tryMix');
+    const hint = k ? recipe(w) + '<br>' + t('made', { n: S.made[w] || 0 }) : T[w].lv > S.lv ? t('lockLv', { n: T[w].lv }) : w === 'rainbow' || w === 'moonbow' ? t('tryWeather') : t('tryMix');
     return `<div class="dc${k ? '' : ' unk'}${k && !S.dexSeen[w] ? ' new' : ''}">${cloudSVG(w, k)}<b>${k ? wn(w) : t('unknown')}</b><small>${hint}</small></div>`; }).join('');
   return `<h3>${t('weathers')} <small>${t('found', { n, m: WEA.length })}</small></h3><div class="dex">${wea}</div>
   <h3>${t('baseClouds')}</h3><div class="dex">${base}</div>`;
@@ -784,9 +967,9 @@ pane.addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
   const a = b.dataset.a, d = S.daily, i = +b.dataset.i;
   if (a === 'login' && S.login.claimed !== d.date) {
-    const r = LOGIN[(S.login.streak - 1) % 7]; S.coins += r.c || 0; S.bottle += r.b || 0; S.login.claimed = d.date; toast(t('claimLogin'), rtxt(r));
+    const r = LOGIN[(S.login.streak - 1) % 7]; S.coins += r.c || 0; S.bottle += r.b || 0; S.login.claimed = d.date; toast(t('claimLogin'), rtxt(r)); sfx('claim');
   } else if (a === 'claim' && d.q[i].done && !d.q[i].got) {
-    const q = d.q[i]; q.got = true; S.coins += QR[q.tier]; if (q.tier === 2) S.bottle++;
+    const q = d.q[i]; q.got = true; sfx('claim'); S.coins += QR[q.tier]; if (q.tier === 2) S.bottle++;
     retrigger($('#coinPill'), 'bump');
   } else if (a === 'reroll' && d.rr > 0) {
     const used = d.q.map(q => q.k), keys = Object.keys(QN).filter(k => !used.includes(k));
@@ -796,17 +979,17 @@ pane.addEventListener('click', e => {
     if (r < 0.5) { const c = 80 + Math.floor(rand() * 100); S.coins += c; d.chest = { c }; }
     else if (r < 0.8) { S.bottle += 2; d.chest = { b: 2 }; }
     else { S.gold = Date.now() + 90000; d.chest = { g: 1 }; }
-    toast(t('chestOpen'), chestTxt(d.chest));
+    toast(t('chestOpen'), chestTxt(d.chest)); sfx('level');
   } else if (a === 'buy') {
     const u = UPG.find(x => x.id === b.dataset.id), lv = S.up[u.id], cost = Math.round(u.b * 2.1 ** lv);
     if (lv < u.max && S.coins >= cost) {
       S.coins -= cost; S.up[u.id]++;
-      toast(t('upgraded', { n: t('up.' + u.id), lv: S.up[u.id] }), t('upd.' + u.id));
+      toast(t('upgraded', { n: t('up.' + u.id), lv: S.up[u.id] }), t('upd.' + u.id)); sfx('buy');
       justUp = u.id; confettiSmall();
     }
   } else if (a === 'bottle' && S.coins >= BOTTLE_PRICE) {
     S.coins -= BOTTLE_PRICE; S.bottle++;
-    toast(t('bought'), t('boughtD', { n: S.bottle }));
+    toast(t('bought'), t('boughtD', { n: S.bottle })); sfx('buy');
   }
   retrigger($('#coinPill'), 'bump');
   mark(); renderPanel();
@@ -908,8 +1091,7 @@ export const Game = {
     for (const c of clouds) { c.vx *= 0.2; c.age = 5; }
     setInterval(() => { if (rollDay()) renderPanel(); updCD(); }, 1000);
     onLang(() => { paintBG(); lastTop = ''; renderPanel(); });
-    window.claude?.hot?.snapshot?.(() => S);
-    requestAnimationFrame(frame);
+    window.claude?.hot?.snapshot?.(() => S);    requestAnimationFrame(frame);
   },
   state: () => S,
   adopt(d) { S = normalise(d); coinsFly = []; flyingAmt = 0; shownCoins = null; rollDay(); lastTop = ''; renderPanel(); },

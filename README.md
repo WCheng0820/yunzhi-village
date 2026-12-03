@@ -18,10 +18,13 @@ An original watercolour web game. Swipe across the sky to make wind, bump clouds
 | Daily sky | Each day gets a seeded modifier (monsoon, rainbow festival, cold snap…) that changes spawns and rewards |
 | Daily tasks | 3 random tasks a day, one free swap, and a chest when all 3 are claimed |
 | Check-in | 7-day streak with rising rewards; missing a day restarts it |
-| Weather book | 8 weathers to discover, some unlocked by village level |
+| Weather book | 12 weathers and 6 base clouds to discover. New clouds arrive at village levels 2, 4, 6 (沙尘 dust) and 8 (星尘 stardust) |
+| Rising pressure | The higher the village, the shorter each wish's timer and the more houses wish at once |
+| Weather mischief | From level 3, turbulence flings clouds about. From level 5, a gloom cloud drifts in and swallows clouds: blow clouds away from it, or tap it 3 times to chase it off for coins |
 | Workshop | 4 upgrades plus rainbow jars |
 | Offline income | The village keeps earning for up to 8 hours |
 | Events | Hot-air balloons drift by with gifts |
+| Sound | A generative music-box soundtrack and effects, all synthesized with the Web Audio API (no audio files). Music, effects and volume can be set in Settings |
 
 ## Languages
 

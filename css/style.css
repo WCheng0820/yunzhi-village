@@ -143,6 +143,14 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .field{width:100%;min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
 .acct{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
 .acct span{color:var(--soft);font-size:14px}
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:6px 8px 6px 14px;margin-bottom:8px;min-height:52px}
+.sw{position:relative;flex:none;width:60px;height:34px;min-height:34px;padding:0;border-radius:20px;background:#e3d8c4;border-color:#cdbb9c}
+.sw:hover:not(:disabled){background:#d9ccb4}
+.sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(59,50,40,.3);transition:transform .25s var(--ease)}
+.sw[aria-checked=true]{background:var(--leaf);border-color:#4c8239}
+.sw[aria-checked=true]:hover:not(:disabled){background:#579146}
+.sw[aria-checked=true] i{transform:translateX(26px)}
+.tgl.vol input{flex:1;max-width:220px;accent-color:var(--leaf);height:30px}
 .how{margin:0;padding-left:1.3em;color:var(--ink)}
 .how li{margin-bottom:8px}
 

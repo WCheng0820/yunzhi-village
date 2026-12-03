@@ -1,6 +1,7 @@
 // Boot: language, local save, Firebase sign-in (Google or username) and cloud save.
 import { applyStatic, LANGS, lang, setLang, t, onLang } from './i18n.js';
 import { Game } from './game.js';
+import { sound, sfx } from './audio.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const $ = s => document.querySelector(s);
@@ -19,6 +20,22 @@ for (const l of LANGS) sel.add(new Option(l.name, l.id));
 sel.value = lang();
 sel.addEventListener('change', () => setLang(sel.value));
 onLang(() => { renderAcct(); setMode(mode); fsLabel(); });
+
+/* ---------- sound ---------- */
+const musicBtn = $('#musicBtn'), sfxBtn = $('#sfxBtn'), volR = $('#volR');
+function soundUI() {
+  musicBtn.setAttribute('aria-checked', String(sound.music));
+  sfxBtn.setAttribute('aria-checked', String(sound.sfx));
+  volR.value = Math.round(sound.vol * 100);
+}
+musicBtn.addEventListener('click', () => { sound.unlock(); sound.setMusic(!sound.music); soundUI(); });
+sfxBtn.addEventListener('click', () => { sound.unlock(); sound.setSfx(!sound.sfx); soundUI(); if (sound.sfx) sfx('open'); });
+volR.addEventListener('input', () => { sound.setVol(volR.value / 100); });
+volR.addEventListener('change', () => sfx('coin'));
+// audio may only start after the player touches the page
+const wake = () => sound.unlock();
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, wake, { capture: true, passive: true });
+soundUI();
 
 /* ---------- full screen ---------- */
 const fsBtn = $('#fsBtn');
