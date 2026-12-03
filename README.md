@@ -15,6 +15,7 @@ An original watercolour web game. Swipe across the sky to make wind, bump clouds
 
 | System | What it does |
 | --- | --- |
+| Living sky | A village day lasts about 10 minutes (dawn, day, dusk, night with moon, stars and fireflies). Seasons turn every 2 real days and repaint the land. Random background weather (overcast, drizzle, storm with thunder and gusts, snow, mist, wind) follows the season. All of them shift which clouds appear and what villagers wish for |
 | Daily sky | Each day gets a seeded modifier (monsoon, rainbow festival, cold snap…) that changes spawns and rewards |
 | Daily tasks | 3 random tasks a day, one free swap, and a chest when all 3 are claimed |
 | Check-in | 7-day streak with rising rewards; missing a day restarts it |

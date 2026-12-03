@@ -1,6 +1,6 @@
 // Cloudweave Village: game state, simulation, canvas painting and side panel.
 import { t, lang, onLang } from './i18n.js';
-import { sfx } from './audio.js';
+import { sfx, sound } from './audio.js';
 
 const $ = s => document.querySelector(s);
 const rand = Math.random;
@@ -57,7 +57,9 @@ const fresh = () => ({ coins: 40, xp: 0, lv: 1, up: { wind: 0, spring: 0, build:
 let S = fresh();
 
 /* ---------- canvas & runtime ---------- */
-const cv = $('#cv'), g = cv.getContext('2d'), box = $('#stage');
+const cv = $('#cv'), mainG = cv.getContext('2d'), box = $('#stage');
+let g = mainG; // painting target: the screen, or the world layer that gets tinted at dusk and night
+const wl = document.createElement('canvas'), wg = wl.getContext('2d');
 const bg = document.createElement('canvas'), bx = bg.getContext('2d');
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 let W = 600, H = 420, gT = 300, N = 5, lw = 120, sc = 1, cs = 1, relY = 200, baseY = 380, skyTop = 100, comboY = 170;
@@ -92,8 +94,8 @@ function glyphFont() {
 function resize() {
   W = box.clientWidth; H = box.clientHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  bg.width = cv.width; bg.height = cv.height;
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); bx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  bg.width = wl.width = cv.width; bg.height = wl.height = cv.height;
+  mainG.setTransform(DPR, 0, 0, DPR, 0, 0); bx.setTransform(DPR, 0, 0, DPR, 0, 0); wg.setTransform(DPR, 0, 0, DPR, 0, 0);
   N = W < 560 ? 4 : 5; lw = W / N;
   const short = H < 520;
   sc = clamp(Math.min(lw / 115, H / (short ? 470 : 540)), 0.6, 1.6);
@@ -101,6 +103,9 @@ function resize() {
   gT = H * (short ? 0.76 : 0.72); baseY = H * (short ? 0.95 : 0.92); relY = gT - 92 * sc;
   measureHud();
   for (const c of clouds) { c.x = clamp(c.x, -80, W + 80); c.y = Math.min(c.y, relY); }
+  const r = rng('stars');
+  stars = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: r() * W, y: r() * gT * 0.62, s: 0.6 + r() * 1.4, ph: r() * 6 }));
+  wisps = Array.from({ length: 7 }, (_, i) => ({ x: r() * W, y: H * 0.08 + r() * gT * 0.45, rx: (110 + r() * 150) * cs, ry: (26 + r() * 26) * cs, v: (5 + r() * 9) * (i % 2 ? 1 : -1) }));
   paintBG();
 }
 
@@ -110,10 +115,20 @@ function ridge(c, base, amp, ph, col) {
   c.lineTo(W, H); c.closePath(); c.fillStyle = col; c.fill();
 }
 
+const PAL = {
+  spring: { sky: ['#8fc2e3', '#c7e2ef', '#f3ead8'], hills: ['rgba(146,176,170,.45)', 'rgba(146,176,170,.35)', 'rgba(132,180,104,.6)'],
+    g0: 'rgba(160,201,122,.9)', g1: 'rgba(126,176,96,.95)', top: 'rgba(150,196,112,.9)', grass: 'rgba(80,120,64,.22)', dots: ['#f4b6c8', '#fff4f6', '#f7d06a'] },
+  summer: { sky: ['#6fb3e6', '#b8e0f2', '#f6ecd2'], hills: ['rgba(120,170,150,.5)', 'rgba(110,165,140,.4)', 'rgba(104,170,84,.7)'],
+    g0: 'rgba(130,190,96,.95)', g1: 'rgba(92,156,72,.95)', top: 'rgba(120,184,90,.95)', grass: 'rgba(60,110,50,.28)', dots: ['#f2d24a', '#e8584a', '#fff6d0'] },
+  autumn: { sky: ['#9cc0d8', '#d6e2e6', '#f4e2c4'], hills: ['rgba(176,160,130,.45)', 'rgba(190,150,110,.4)', 'rgba(200,150,80,.6)'],
+    g0: 'rgba(214,180,104,.92)', g1: 'rgba(184,140,74,.95)', top: 'rgba(206,166,88,.92)', grass: 'rgba(120,80,40,.25)', dots: ['#d9694f', '#e89a3c', '#b5562f'] },
+  winter: { sky: ['#a9c6dc', '#d9e6ee', '#f2f2ee'], hills: ['rgba(170,190,205,.5)', 'rgba(190,205,218,.5)', 'rgba(225,233,240,.85)'],
+    g0: 'rgba(236,242,246,.97)', g1: 'rgba(214,224,232,.98)', top: 'rgba(244,248,250,.98)', grass: 'rgba(130,150,170,.18)', dots: ['#ffffff', '#e6eef5', '#c9d8e4'] },
+};
 function paintBG() {
-  const c = bx, r = rng('wash');
+  const c = bx, r = rng('wash'), P = PAL[season()];
   let gr = c.createLinearGradient(0, 0, 0, gT);
-  gr.addColorStop(0, '#8fc2e3'); gr.addColorStop(0.6, '#c7e2ef'); gr.addColorStop(1, '#f3ead8');
+  gr.addColorStop(0, P.sky[0]); gr.addColorStop(0.6, P.sky[1]); gr.addColorStop(1, P.sky[2]);
   c.fillStyle = gr; c.fillRect(0, 0, W, H);
   for (let i = 0; i < 26; i++) { // watercolour blooms
     const x = r() * W, y = r() * gT * 0.9, rr = 40 + r() * 120;
@@ -121,19 +136,22 @@ function paintBG() {
     b.addColorStop(0, r() < 0.7 ? 'rgba(120,175,215,.16)' : 'rgba(255,220,190,.18)'); b.addColorStop(1, 'rgba(120,175,215,0)');
     c.fillStyle = b; c.fillRect(x - rr, y - rr, rr * 2, rr * 2);
   }
-  const sx = W * 0.84, sy = H * 0.14, sr = Math.min(W, H) * 0.2;
-  gr = c.createRadialGradient(sx, sy, 0, sx, sy, sr);
-  gr.addColorStop(0, 'rgba(255,226,160,.75)'); gr.addColorStop(0.35, 'rgba(255,214,150,.35)'); gr.addColorStop(1, 'rgba(255,214,150,0)');
-  c.fillStyle = gr; c.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
-  ridge(c, gT - 10, 70 * sc, 1.3, 'rgba(146,176,170,.45)');
-  ridge(c, gT - 4, 60 * sc, 2.9, 'rgba(146,176,170,.35)');
-  ridge(c, gT + 10, 38 * sc, 4.2, 'rgba(132,180,104,.6)');
+  ridge(c, gT - 10, 70 * sc, 1.3, P.hills[0]);
+  if (season() === 'winter') ridge(c, gT - 8, 70 * sc * 0.92, 1.3, 'rgba(250,252,255,.55)'); // snowy caps
+  ridge(c, gT - 4, 60 * sc, 2.9, P.hills[1]);
+  ridge(c, gT + 10, 38 * sc, 4.2, P.hills[2]);
   gr = c.createLinearGradient(0, gT, 0, H);
-  gr.addColorStop(0, 'rgba(160,201,122,.9)'); gr.addColorStop(1, 'rgba(126,176,96,.95)');
+  gr.addColorStop(0, P.g0); gr.addColorStop(1, P.g1);
   c.fillStyle = gr; c.fillRect(0, gT + 22 * sc, W, H);
-  ridge(c, gT + 26 * sc, 10 * sc, 0.7, 'rgba(150,196,112,.9)');
-  c.strokeStyle = 'rgba(80,120,64,.22)'; c.lineWidth = 1.2;
+  ridge(c, gT + 26 * sc, 10 * sc, 0.7, P.top);
+  c.strokeStyle = P.grass; c.lineWidth = 1.2;
   for (let i = 0; i < 60; i++) { const x = r() * W, y = gT + 30 * sc + r() * (H - gT); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 2, y - 5, x + 1, y - 9); c.stroke(); }
+  for (let i = 0; i < 70; i++) { // blossoms, summer flowers, fallen leaves or snow drifts
+    const x = r() * W, y = gT + 34 * sc + r() * (H - gT - 40 * sc), s = (1.6 + r() * 2.4) * sc;
+    c.fillStyle = P.dots[i % 3]; c.globalAlpha = 0.75;
+    c.beginPath(); c.ellipse(x, y, s * (season() === 'winter' ? 3 : 1.3), s, r() * 3, 0, 6.283); c.fill();
+  }
+  c.globalAlpha = 1;
   c.fillStyle = 'rgba(90,70,50,.035)';
   for (let i = 0; i < 1800; i++) c.fillRect(r() * W, r() * H, 1, 1);
 }
@@ -184,6 +202,7 @@ function baseWeights() {
     for (const b of k.split('+')) if (w[b] != null) w[b] += 0.3;
   }
   for (const b of BASES) if (T[b].lv > S.lv) delete w[b];
+  envBase(w);
   return w;
 }
 function spawnBase(type, x, y) {
@@ -258,6 +277,7 @@ function newReq(i) {
   const w = { rain: 3, sun: 3, rainbow: 1, snow: 2, fog: 1.6, storm: 1.4, hail: 1, aurora: 0.6, glow: 1.2, heat: 1.4, meteor: 0.8, moonbow: 0.3 };
   if (mod() === 'rainbow') w.rainbow = 3;
   for (const k in w) if (T[k].lv > S.lv) delete w[k];
+  envWish(w);
   const type = wpick(w);
   // higher village level: wishes run out faster (down to 55% of the time)
   const dur = (32 + rand() * 18 + (SLOW_W.includes(type) ? 15 : 0) + (type === 'moonbow' ? 10 : 0)) * Math.max(0.55, 1 - (S.lv - 1) * 0.045);
@@ -429,9 +449,113 @@ function hitGloom(p) {
   return true;
 }
 
+/* ---------- sky: seasons, time of day and background weather ---------- */
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+const SEASON_DAYS = 2; // each season lasts two real days
+const dayNum = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const seasonIdx = () => Math.floor(dayNum() / SEASON_DAYS) % 4;
+const season = () => SEASONS[seasonIdx()];
+const seasonLeft = () => SEASON_DAYS - dayNum() % SEASON_DAYS;
+const CYCLE = 600; // one village day lasts ten minutes, on the same clock for every device
+const dayP = () => (Date.now() / 1000 % CYCLE) / CYCLE;
+// [position in the day, light colour, how dark]
+const SKYK = [[0, [255, 214, 196], 0.35], [0.06, [255, 255, 255], 0], [0.52, [255, 255, 255], 0], [0.6, [255, 190, 145], 0.15],
+  [0.66, [165, 148, 205], 0.6], [0.72, [100, 112, 176], 1], [0.94, [100, 112, 176], 1], [1, [255, 214, 196], 0.35]];
+function skyAt(p) {
+  for (let i = 1; i < SKYK.length; i++) if (p <= SKYK[i][0]) {
+    const a = SKYK[i - 1], b = SKYK[i], f = (p - a[0]) / (b[0] - a[0] || 1);
+    return { c: a[1].map((v, j) => v + (b[1][j] - v) * f), n: a[2] + (b[2] - a[2]) * f };
+  }
+  return { c: [255, 255, 255], n: 0 };
+}
+const tod = (p = dayP()) => p < 0.06 || p >= 0.95 ? 'dawn' : p < 0.55 ? 'day' : p < 0.68 ? 'dusk' : 'night';
+const night = () => skyAt(dayP()).n;
+
+const AMB_W = {
+  spring: { clear: 3, cloudy: 2, drizzle: 3, windy: 1.5, fog: 1, storm: 0.5 },
+  summer: { clear: 4, cloudy: 1.5, storm: 2, drizzle: 1, windy: 1 },
+  autumn: { clear: 3, cloudy: 2, windy: 3, fog: 2, drizzle: 1, storm: 0.5 },
+  winter: { clear: 2.5, cloudy: 2.5, snow: 3.5, fog: 1.5, windy: 1 } };
+const AMB_T = { clear: {}, cloudy: { cloudy: 1 }, drizzle: { cloudy: 0.6, rain: 0.5 }, storm: { cloudy: 1, rain: 1, storm: 1, wind: 0.7 },
+  snow: { cloudy: 0.5, snow: 1 }, fog: { fog: 1, cloudy: 0.3 }, windy: { wind: 1 } };
+const AI = { cloudy: 0, rain: 0, storm: 0, snow: 0, fog: 0, wind: 0 }; // eased intensities
+let amb = 'clear', ambT = 0, windDir = 1, ambP = [], flash = 0, boltX = 0, thunderT = 6, gustT = 3, curSeason = -1, envT = 0;
+let stars = [], wisps = [];
+function rollAmb(first) {
+  const w = { ...AMB_W[season()] };
+  if (!first) delete w[amb]; else w.clear = (w.clear || 0) + 2;
+  amb = wpick(w); ambT = 50 + rand() * 60; windDir = rand() < 0.5 ? 1 : -1;
+  if (amb === 'storm') toast(t('stormWarn'), t('stormWarnD'));
+}
+function updateSky(dt) {
+  const si = seasonIdx();
+  if (si !== curSeason) {
+    const first = curSeason < 0; curSeason = si; paintBG(); rollAmb(true);
+    if (!first) toast(t('seasonNew', { s: t('sea.' + season()) }), t('seasonD.' + season()));
+    if (first) for (const k in AI) AI[k] = AMB_T[amb][k] || 0;
+    mark();
+  }
+  if ((ambT -= dt) <= 0) rollAmb();
+  const tg = AMB_T[amb];
+  for (const k in AI) AI[k] += ((tg[k] || 0) - AI[k]) * Math.min(1, dt * 0.35);
+  for (const w of wisps) { w.x += w.v * (1 + AI.wind * 2) * dt; if (w.x > W + w.rx) w.x = -w.rx; if (w.x < -w.rx) w.x = W + w.rx; }
+  // wind and storm gusts push the clouds a little
+  if (AI.wind > 0.05) for (const c of clouds) c.vx += windDir * AI.wind * (c.w ? 6 : 14) * dt;
+  if (AI.storm > 0.5 && (gustT -= dt) <= 0) {
+    gustT = 3 + rand() * 4;
+    for (const c of clouds) c.vx += windDir * (30 + rand() * 40) * AI.storm;
+  }
+  if (AI.storm > 0.6 && (thunderT -= dt) <= 0) {
+    thunderT = 5 + rand() * 8; boltX = W * (0.1 + rand() * 0.8); flash = calm ? 0 : 1;
+    setTimeout(() => sfx('thunder'), 200 + rand() * 600);
+  }
+  flash = Math.max(0, flash - dt * 2.6);
+  // falling things
+  const k = calm ? 0.35 : 1, s = season(), n = night(), sx = windDir * (40 + AI.wind * 160);
+  const add = (rate, f) => { let m = rate * dt; while (m > 0) { if (m >= 1 || rand() < m) f(); m -= 1; } };
+  if (ambP.length < 420) {
+    add(AI.rain * W * 0.7 * k, () => ambP.push({ k: 'r', x: rand() * (W + 300) - 150, y: -10, vx: sx, vy: 650 + rand() * 250, end: gT + rand() * (H - gT) }));
+    add(AI.snow * W * 0.09 * k, () => ambP.push({ k: 's', x: rand() * (W + 200) - 100, y: -6, vx: sx * 0.3, vy: 28 + rand() * 30, ph: rand() * 6, sz: 1.4 + rand() * 2.2, end: gT + rand() * (H - gT) }));
+    if (s === 'spring') add((0.35 + AI.wind) * W / 700 * k, () => ambP.push({ k: 'p', x: rand() * W, y: -8, vx: sx * 0.5 + 10, vy: 26 + rand() * 20, rot: rand() * 6, ph: rand() * 6, c: rand() < 0.6 ? '#f4b6c8' : '#fbe1ea', end: gT + rand() * (H - gT) }));
+    if (s === 'autumn') add((0.4 + AI.wind * 1.5) * W / 700 * k, () => ambP.push({ k: 'p', x: rand() * W, y: -8, vx: sx * 0.6, vy: 34 + rand() * 24, rot: rand() * 6, ph: rand() * 6, c: ['#d9694f', '#e89a3c', '#c4813a'][Math.floor(rand() * 3)], big: 1, end: gT + rand() * (H - gT) }));
+    const flies = ambP.filter(p => p.k === 'f').length, want = (s === 'summer' ? 16 : s === 'spring' ? 7 : 0) * Math.max(0, n - 0.4) / 0.6;
+    if (flies < want && rand() < dt * 4) ambP.push({ k: 'f', x: rand() * W, y: gT - 30 + rand() * (H - gT), vx: 0, vy: 0, ph: rand() * 6, t: 0, life: 6 + rand() * 6 });
+  }
+  for (const p of ambP) {
+    if (p.k === 'f') { p.t += dt; p.vx += (rand() - 0.5) * 60 * dt; p.vy += (rand() - 0.5) * 60 * dt; p.vx *= 0.98; p.vy *= 0.98; }
+    if (p.k === 's' || p.k === 'p') p.x += Math.sin(clock * 1.6 + p.ph) * (p.k === 'p' ? 30 : 14) * dt;
+    if (p.rot != null) p.rot += dt * 2.5;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+  ambP = ambP.filter(p => p.k === 'f' ? p.t < p.life : p.y < p.end && p.x > -200 && p.x < W + 200);
+  if ((envT -= dt) <= 0) { envT = 0.5; sound.setEnv({ rain: AI.rain, wind: Math.max(AI.wind, AI.storm * 0.8), night: n > 0.6 }); }
+}
+// how each season, time of day and sky nudges which clouds appear and what villagers wish for
+function envBase(w) {
+  const s = season();
+  if (s === 'spring' && w.water != null) w.water += 0.6;
+  if (s === 'summer') { if (w.warm != null) w.warm += 0.6; if (w.spark != null) w.spark += 0.3; }
+  if (s === 'autumn') { if (w.dust != null) w.dust += 0.5; if (w.cold != null) w.cold += 0.2; }
+  if (s === 'winter' && w.cold != null) w.cold += 0.8;
+  if (w.star != null && night() > 0.5) w.star *= 2.5;
+  if (AI.rain > 0.3 && w.water != null) w.water += 0.5;
+  if (AI.snow > 0.3 && w.cold != null) w.cold += 0.6;
+  if (AI.storm > 0.3 && w.spark != null) w.spark += 0.5;
+}
+function envWish(w) {
+  const s = season(), td = tod(), add = (k, v) => { if (w[k] != null) w[k] += v; };
+  if (s === 'spring') { add('rain', 1.5); add('rainbow', 0.5); }
+  if (s === 'summer') { add('sun', 1.5); add('storm', 1); add('heat', 0.8); }
+  if (s === 'autumn') { add('fog', 1.2); add('glow', 1); }
+  if (s === 'winter') { add('snow', 2); add('hail', 0.6); }
+  if (td === 'night') { if (w.sun != null) w.sun *= 0.3; if (w.meteor != null) w.meteor *= 2; if (w.moonbow != null) w.moonbow *= 2; }
+  if (td === 'dusk' && w.glow != null) w.glow *= 2.5;
+}
+
 /* ---------- update ---------- */
 function update(dt) {
   clock += dt;
+  updateSky(dt);
   spawnT -= dt;
   if (spawnT <= 0) {
     spawnT = Math.max(1.3, 3.4 - S.up.spring * 0.33) * (0.7 + rand() * 0.6);
@@ -491,7 +615,7 @@ function update(dt) {
   }
   parts = parts.filter(p => p.t < p.max && p.y < H + 20);
   // birds
-  if ((birdT -= dt) <= 0 && !calm) {
+  if ((birdT -= dt) <= 0 && !calm && night() < 0.4 && AI.rain < 0.4 && AI.snow < 0.4) {
     birdT = 22 + rand() * 30;
     const y = Math.max(100, H * (0.12 + rand() * 0.14)), vx = 55 + rand() * 35, n = 3 + Math.floor(rand() * 4);
     for (let k = 0; k < n; k++) birds.push({ x: -30 - k * 26, y: y + (k % 2 ? 14 : -6) * (k / 2 + 1) * 0.6, vx, ph: rand() * 6, s: 0.8 + rand() * 0.4 });
@@ -705,11 +829,98 @@ function drawBalloon(b) {
   g.restore();
 }
 
-function drawSunRays() {
-  const sx = W * 0.84, sy = H * 0.14, R = Math.min(W, H) * 0.32;
-  g.save(); g.translate(sx, sy); g.rotate(clock * 0.04); g.fillStyle = 'rgba(255,232,170,.08)';
-  for (let k = 0; k < 12; k++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(R, -R * 0.07); g.lineTo(R, R * 0.07); g.closePath(); g.fill(); }
+// sun rises at dawn and sets at dusk; the moon crosses the night
+function arcPos(s) {
+  const hz = gT - 30 * sc, top = H * 0.1;
+  return { x: W * (0.06 + 0.88 * s), y: hz - Math.sin(Math.PI * s) * (hz - top) };
+}
+function drawSun(p) {
+  const s = (p + 0.02) / 0.68; if (s <= 0 || s >= 1) return;
+  const { x, y } = arcPos(s), vis = Math.min(1, Math.sin(Math.PI * s) * 4) * (1 - AI.cloudy * 0.85);
+  if (vis <= 0.02) return;
+  const R = Math.min(W, H) * 0.2, low = 1 - Math.sin(Math.PI * s);
+  const gr = g.createRadialGradient(x, y, 0, x, y, R);
+  gr.addColorStop(0, `rgba(255,${226 - low * 50},${160 - low * 60},${0.8 * vis})`); gr.addColorStop(0.35, `rgba(255,214,150,${0.35 * vis})`); gr.addColorStop(1, 'rgba(255,214,150,0)');
+  g.fillStyle = gr; g.fillRect(x - R, y - R, R * 2, R * 2);
+  if (calm) return;
+  const RR = Math.min(W, H) * 0.32;
+  g.save(); g.translate(x, y); g.rotate(clock * 0.04); g.fillStyle = `rgba(255,232,170,${0.08 * vis})`;
+  for (let k = 0; k < 12; k++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(RR, -RR * 0.07); g.lineTo(RR, RR * 0.07); g.closePath(); g.fill(); }
   g.restore();
+}
+function drawNightSky(p, n) {
+  const clear = 1 - AI.cloudy * 0.9;
+  if (n > 0.25 && clear > 0.05) {
+    const a = (n - 0.25) / 0.75 * clear;
+    g.fillStyle = '#fffbe8';
+    for (const st of stars) {
+      g.globalAlpha = a * (0.45 + 0.55 * Math.abs(Math.sin(clock * 1.3 + st.ph)));
+      g.beginPath(); g.arc(st.x, st.y, st.s, 0, 6.283); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  const s = ((p - 0.64 + 1) % 1) / 0.4; if (s <= 0 || s >= 1) return;
+  const { x, y } = arcPos(s), a = Math.min(1, Math.sin(Math.PI * s) * 4) * (1 - AI.cloudy * 0.8), r = 17 * cs;
+  if (a <= 0.02) return;
+  const gr = g.createRadialGradient(x, y, r * 0.5, x, y, r * 5);
+  gr.addColorStop(0, `rgba(255,248,215,${0.35 * a})`); gr.addColorStop(1, 'rgba(255,248,215,0)');
+  g.fillStyle = gr; g.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+  g.globalAlpha = a; g.fillStyle = '#fbf4d8'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+  g.fillStyle = 'rgba(200,190,160,.45)';
+  for (const [dx, dy, rr] of [[-0.3, -0.2, 0.22], [0.25, 0.25, 0.16], [0.1, -0.4, 0.1]]) { g.beginPath(); g.arc(x + dx * r, y + dy * r, rr * r, 0, 6.283); g.fill(); }
+  g.globalAlpha = 1;
+}
+function drawWisps() {
+  const a = AI.cloudy * 0.5; if (a < 0.02) return;
+  const dark = AI.storm, col = `rgba(${200 - dark * 70},${206 - dark * 66},${216 - dark * 56},`;
+  for (const w of wisps) {
+    g.fillStyle = col + a + ')';
+    g.beginPath(); g.ellipse(w.x, w.y, w.rx, w.ry, 0, 0, 6.283); g.fill();
+    g.beginPath(); g.ellipse(w.x - w.rx * 0.45, w.y + w.ry * 0.3, w.rx * 0.6, w.ry * 0.8, 0, 0, 6.283); g.fill();
+    g.beginPath(); g.ellipse(w.x + w.rx * 0.5, w.y + w.ry * 0.2, w.rx * 0.55, w.ry * 0.9, 0, 0, 6.283); g.fill();
+  }
+}
+// light colour for the whole scene: time of day times grey weather
+function lightNow() {
+  const sk = skyAt(dayP()), grey = 1 - AI.cloudy * 0.14 - AI.storm * 0.22;
+  const m = sk.c.map((v, j) => Math.min(1, v / 255 * grey * (j === 2 ? 1.03 : 1)));
+  return { m, n: sk.n, warm: clamp((sk.c[0] - sk.c[2]) / 110, 0, 1) * (1 - sk.n) };
+}
+function drawAmbFront() {
+  if (AI.fog > 0.02) { // drifting mist bands
+    for (let j = 0; j < 4; j++) {
+      const y = gT - 70 * sc + j * 48 * sc, off = ((clock * (6 + j * 3) * (j % 2 ? 1 : -1)) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2;
+      g.fillStyle = `rgba(238,241,243,${AI.fog * 0.26})`;
+      for (const dx of [0, -W * 0.7, W * 0.7]) { g.beginPath(); g.ellipse(off + dx, y, W * 0.42, 34 * sc, 0, 0, 6.283); g.fill(); }
+    }
+  }
+  g.lineCap = 'round';
+  for (const p of ambP) {
+    if (p.k === 'r') {
+      g.strokeStyle = 'rgba(170,190,215,.55)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.022, p.y - p.vy * 0.022); g.stroke();
+    } else if (p.k === 's') {
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(p.x, p.y, p.sz, 0, 6.283); g.fill();
+    } else if (p.k === 'p') {
+      g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c;
+      g.beginPath(); g.ellipse(0, 0, p.big ? 5 : 3.5, p.big ? 2.6 : 2.2, 0, 0, 6.283); g.fill(); g.restore();
+    } else if (p.k === 'f') {
+      const a = Math.min(1, p.t, p.life - p.t) * (0.5 + 0.5 * Math.sin(clock * 3 + p.ph));
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, 9);
+      gr.addColorStop(0, `rgba(230,255,140,${a})`); gr.addColorStop(1, 'rgba(230,255,140,0)');
+      g.fillStyle = gr; g.fillRect(p.x - 9, p.y - 9, 18, 18); g.restore();
+    }
+  }
+  if (flash > 0) {
+    if (flash > 0.55) {
+      g.strokeStyle = `rgba(255,250,210,${flash})`; g.lineWidth = 2.5; g.beginPath();
+      let x = boltX, y = H * 0.05; g.moveTo(x, y);
+      while (y < gT - 40 * sc) { y += 26; x += Math.sin(y * 5.1 + boltX) * 16; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.fillStyle = `rgba(255,255,255,${flash * 0.32})`; g.fillRect(0, 0, W, H);
+  }
 }
 function drawBirds() {
   g.strokeStyle = 'rgba(59,50,40,.6)'; g.lineWidth = 1.6; g.lineCap = 'round';
@@ -743,8 +954,18 @@ function drawBanner() {
 }
 
 function draw() {
+  const p = dayP(), lt = lightNow(), m = lt.m, mn = Math.min(...m);
   g.drawImage(bg, 0, 0, W, H);
-  if (!calm) drawSunRays();
+  if (mn < 0.995) { // dusk, night or grey weather over the painted sky
+    g.save(); g.globalCompositeOperation = 'multiply';
+    g.fillStyle = `rgb(${m.map(v => Math.round(v * 255)).join(',')})`; g.fillRect(0, 0, W, H); g.restore();
+  }
+  if (lt.warm > 0.02) { // glowing horizon at dawn and dusk
+    const gr = g.createLinearGradient(0, gT * 0.25, 0, gT + 20 * sc);
+    gr.addColorStop(0, 'rgba(255,150,110,0)'); gr.addColorStop(1, `rgba(255,150,110,${0.4 * lt.warm * (1 - AI.cloudy * 0.6)})`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, gT + 20 * sc);
+  }
+  drawSun(p); drawNightSky(p, lt.n); drawWisps();
   drawBirds();
   for (const c of clouds) if (c.w) { // aim guide
     const i = clamp(Math.floor(c.x / lw), 0, N - 1), ok = L[i].req && L[i].req.type === c.type;
@@ -752,6 +973,9 @@ function draw() {
     g.beginPath(); g.moveTo(c.x, c.y + c.r * 0.8); g.lineTo(lotX(i), reqY(i) - 26 * sc); g.stroke(); g.restore();
     if (ok) { g.fillStyle = 'rgba(140,200,110,.22)'; g.beginPath(); g.ellipse(lotX(i), baseY, 60 * sc, 12 * sc, 0, 0, 6.283); g.fill(); }
   }
+  // the village and its clouds go on their own layer so dusk and night can tint them too
+  const tint = mn < 0.97;
+  if (tint) { g = wg; wg.save(); wg.setTransform(1, 0, 0, 1, 0, 0); wg.clearRect(0, 0, wl.width, wl.height); wg.restore(); }
   for (let i = 0; i < N; i++) drawLot(i);
   for (const f of fx) if (f.k === 'bow') {
     const a = Math.min(1, (f.max - f.t) * 1.5) * Math.min(1, f.t * 3);
@@ -759,12 +983,30 @@ function draw() {
       g.strokeStyle = col; g.globalAlpha = a * 0.55; g.lineWidth = 5 * sc; g.beginPath(); g.arc(f.x, f.y, (70 - j * 5) * sc, 3.3, 6.12); g.stroke(); });
     g.globalAlpha = 1;
   }
-  for (let i = 0; i < N; i++) drawBubble(i);
   if (turb) drawTurb(turb);
   for (const c of clouds) if (!c.w && !c.dead) drawCloud(c);
   for (const c of clouds) if (c.w && !c.dead) drawCloud(c);
   if (gloom) drawGloom(gloom);
   if (balloon) drawBalloon(balloon);
+  if (tint) {
+    const a = (1 - mn) * 0.82, k = m.map(v => Math.round(200 * (v - mn) / (1 - mn)));
+    wg.save(); wg.globalCompositeOperation = 'source-atop';
+    wg.fillStyle = `rgba(${k.join(',')},${a})`; wg.fillRect(0, 0, W, H); wg.restore();
+    g = mainG; g.drawImage(wl, 0, 0, W, H);
+  }
+  if (lt.n > 0.3) { // lamps in the windows
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const a = (lt.n - 0.3) / 0.7 * 0.38;
+    for (let i = 0; i < N; i++) {
+      const x = lotX(i), y = baseY - HH[i % 5](lotLv(i)) * sc * 0.42, r = 38 * sc;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(255,196,110,${a})`); gr.addColorStop(1, 'rgba(255,196,110,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.restore();
+  }
+  drawAmbFront();
+  for (let i = 0; i < N; i++) drawBubble(i);
   for (const f of fx) if (f.k === 'bolt') {
     g.strokeStyle = 'rgba(255,230,120,' + (1 - f.t / f.max) + ')'; g.lineWidth = 3; g.beginPath();
     let x = f.x, y = f.y; g.moveTo(x, y);
@@ -919,7 +1161,10 @@ function todayHTML() {
   const chest = d.chest ? `<div class="chest">${t('chestDone', { r: chestTxt(d.chest) })}</div>`
     : got === 3 ? `<div class="chest ready"><button class="pri" data-a="chest">${t('chestOpen')}</button></div>`
     : `<div class="chest">${t('chestWait', { n: got })}</div>`;
+  const se = season();
   return `<div class="mod"><span>${t('modLabel')}</span><b>${t('mod.' + m)}</b><p>${t('modd.' + m)}</p></div>
+  <div class="mod sea" data-s="${se}"><span>${t('seasonLbl')}</span><b>${t('sea.' + se)}</b> <small>${t('seasonLeft', { n: seasonLeft() })}</small>
+    <p>${t('seasonD.' + se)}</p><p>${t('dayCycle')}</p></div>
   <h3>${t('streak')} <small>${t('streakN', { n: S.login.streak })}</small></h3>
   <div class="week">${LOGIN.map((r, i) => `<div class="day${i < idx || (i === idx && claimed) ? ' got' : ''}${i === idx ? ' now' : ''}"><small>${t('day', { n: i + 1 })}</small><span>${rtxt(r)}</span></div>`).join('')}</div>
   <button class="${claimed ? '' : 'pri '}wide" data-a="login" ${claimed ? 'disabled' : ''}>${claimed ? t('claimedLogin') : t('claimLogin')}</button>
@@ -1002,7 +1247,7 @@ function updCD() {
   el.textContent = t('reset', { t: pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60) });
 }
 
-let lastTop = '';
+let lastTop = '', lastEnv = '';
 const badgePrev = {};
 function setBadge(id, n, live) {
   const el = $('#' + id); if (!el) return;
@@ -1031,6 +1276,15 @@ function renderTop() {
     $('#coins').textContent = shownCoins;
   }
   badges();
+  const envKey = [season(), tod(), amb, lang()].join('|');
+  if (envKey !== lastEnv) {
+    const el = $('#envc'), first = !lastEnv;
+    lastEnv = envKey; el.textContent = '';
+    el.dataset.s = season();
+    const b = document.createElement('b'); b.textContent = t('sea.' + season());
+    el.append(b, ' · ' + t('tod.' + tod()) + ' · ' + t('amb.' + amb));
+    if (!first) retrigger(el, 'bump');
+  }
   const m = mod(), key = [S.lv, S.xp, m, goldOn(), lang()].join('|');
   if (key === lastTop) return; lastTop = key;
   $('#lvTxt').textContent = t('lvl', { n: S.lv });

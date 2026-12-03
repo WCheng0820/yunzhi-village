@@ -43,6 +43,17 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .coin.bump .dot{animation:spin .45s ease-out}
 .modc b{color:var(--roof)}
 .modc:empty{display:none}
+.env{gap:0}
+.env b{font-weight:700;margin-right:4px}
+.env[data-s=spring] b{color:#c9577a}.env[data-s=summer] b{color:#3f8f3a}.env[data-s=autumn] b{color:#b5562f}.env[data-s=winter] b{color:#3f7fb8}
+.env.bump{animation:bump .45s var(--ease)}
+.mod.sea{background:linear-gradient(135deg,#e2f0d8,#f8ecd6)}
+.mod.sea[data-s=summer]{background:linear-gradient(135deg,#d6efe0,#fdf0c8)}
+.mod.sea[data-s=autumn]{background:linear-gradient(135deg,#f6e2c6,#f2d2b8)}
+.mod.sea[data-s=winter]{background:linear-gradient(135deg,#e4eef6,#f4f6f8)}
+.mod.sea b{display:inline-block;margin-right:6px}
+.mod.sea small{color:var(--soft);font-size:13px}
+.mod.sea p+p{margin-top:6px;color:var(--soft);font-size:13px}
 
 /* round menu buttons */
 .ib{position:relative;width:62px;min-height:62px;height:62px;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,250,240,.92);border:1.5px solid var(--line);box-shadow:0 3px 0 rgba(59,50,40,.12);backdrop-filter:blur(4px)}

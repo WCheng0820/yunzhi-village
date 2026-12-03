@@ -27,8 +27,20 @@ function init() {
   sfxBus.connect(master); sfxBus.connect(sfxWet); sfxWet.connect(echo);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // looping weather beds: rain hiss and a wind that breathes
+  const bed = (type, f, q) => {
+    const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain();
+    src.buffer = noiseBuf; src.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; gn.gain.value = 0;
+    src.connect(fl); fl.connect(gn); gn.connect(sfxBus); src.start();
+    return { gn, fl };
+  };
+  rainBed = bed('bandpass', 2400, 0.6);
+  windBed = bed('bandpass', 420, 0.9);
+  const lfo = ctx.createOscillator(), lg = ctx.createGain();
+  lfo.frequency.value = 0.13; lg.gain.value = 220; lfo.connect(lg); lg.connect(windBed.fl.frequency); lfo.start();
   return ctx;
 }
+let rainBed = null, windBed = null, nightMood = false;
 
 /* ---------- building blocks ---------- */
 function tone(f, t0, dur, o = {}) {
@@ -89,9 +101,10 @@ function bar(t0, ch) {
     tone(mtof(m), t0, EIGHTH * 8 + 0.4, { type: 'triangle', gain: 0.012, attack: 1.1, detune: dt, bus: musicBus, lp: 1100 });
 }
 function melodyNote(t0, ch, beat) {
-  const busy = phrase % 4 === 3 ? 0.18 : 0.42; // every fourth phrase breathes
+  const busy = (phrase % 4 === 3 ? 0.18 : 0.42) * (nightMood ? 0.6 : 1); // every fourth phrase breathes; nights are sparser
   if (Math.random() > (beat % 4 === 0 ? busy + 0.3 : beat % 2 === 0 ? busy : busy * 0.5)) return;
-  const pool = Math.random() < 0.65 ? ch.tones.map(m => m + 12) : PENTA;
+  const oct = nightMood ? 0 : 12;
+  const pool = Math.random() < 0.65 ? ch.tones.map(m => m + oct) : PENTA.map(m => m + oct - 12);
   const near = pool.filter(m => Math.abs(m - lastNote) <= 5);
   const m = (near.length ? near : pool)[Math.floor(Math.random() * (near.length || pool.length))];
   lastNote = m;
@@ -150,6 +163,10 @@ const FX = {
   claim() { const t = ctx.currentTime; arp([84, 88, 91, 96], t, 0.06, 0.06, 0.6, 'triangle'); },
   jar() { const t = ctx.currentTime; arp([72, 76, 79, 83, 86, 88, 91], t, 0.04, 0.045, 0.9); noise(t, 0.6, { f0: 5000, type: 'highpass', gain: 0.025 }); },
   open() { const t = ctx.currentTime; tone(880, t, 0.07, { gain: 0.04 }); tone(1320, t + 0.03, 0.08, { gain: 0.025 }); },
+  thunder() { const t = ctx.currentTime;
+    noise(t, 2.8, { type: 'lowpass', f0: 260, f1: 60, q: 0.7, gain: 0.32, attack: 0.04 });
+    noise(t + 0.25, 2.2, { type: 'lowpass', f0: 160, f1: 50, q: 0.7, gain: 0.22, attack: 0.3 });
+    tone(48, t, 2.4, { gain: 0.08, attack: 0.1 }); },
 };
 
 /* ---------- public ---------- */
@@ -175,6 +192,13 @@ export const sound = {
     if (on) startMusic(); else setTimeout(() => { if (!pref.music) stopMusic(); }, 900);
   },
   setSfx(on) { pref.sfx = on; save(); if (ctx) sfxBus.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.05); },
+  // weather beds and night music follow the sky
+  setEnv({ rain = 0, wind = 0, night = false }) {
+    nightMood = night;
+    if (!ctx || !rainBed) return;
+    rainBed.gn.gain.setTargetAtTime(rain * 0.07, ctx.currentTime, 0.8);
+    windBed.gn.gain.setTargetAtTime(wind * 0.06, ctx.currentTime, 0.8);
+  },
   setVol(v) { pref.vol = v; save(); if (ctx) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
 };
 
