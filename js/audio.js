@@ -1,8 +1,11 @@
 // Sound: a gentle generative music box for the background and synthesized effects.
 // Everything is made with the Web Audio API, so there are no audio files to load or license.
 const KEY = 'yunzhi-audio';
-const pref = { music: true, sfx: true, vol: 0.7 };
+const pref = { music: true, sfx: true, vol: 0.85 };
+// phones and tablets have tiny speakers, so they get more lift after the compressor
+const PHONE = window.matchMedia('(pointer: coarse)').matches;
 try { Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* keep defaults */ }
+if (pref.vol === 0.7) pref.vol = 0.85; // the old default was too quiet on phones
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch { /* private mode */ } };
 
 let ctx = null, master, musicBus, sfxBus, echo, noiseBuf, timer = null, unlocked = false;
@@ -13,7 +16,14 @@ function init() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
-  master = ctx.createGain(); master.gain.value = pref.vol; master.connect(ctx.destination);
+  // master → compressor (evens out soft and loud) → make-up gain → limiter (no clipping) → speakers
+  master = ctx.createGain(); master.gain.value = pref.vol;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.25;
+  const lift = ctx.createGain(); lift.gain.value = PHONE ? 2 : 0.6; // the compressor already adds its own make-up gain
+  const limit = ctx.createDynamicsCompressor();
+  limit.threshold.value = -2; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.1;
+  master.connect(comp); comp.connect(lift); lift.connect(limit); limit.connect(ctx.destination);
   // soft feedback echo: the "wet paper" wash behind every sound
   echo = ctx.createDelay(1); echo.delayTime.value = 0.34;
   const fb = ctx.createGain(); fb.gain.value = 0.38;
@@ -75,6 +85,7 @@ function noise(t0, dur, o = {}) {
 // music-box pluck: a sine with a faint bell overtone
 function pluck(m, t0, g = 0.06, bus) {
   tone(mtof(m), t0, 1.4, { gain: g, bus });
+  tone(mtof(m) * 2, t0, 0.9, { type: 'triangle', gain: g * 0.3, bus }); // octave overtone: carries on small speakers
   tone(mtof(m) * 4, t0, 0.35, { gain: g * 0.12, bus });
 }
 const arp = (notes, t0, gap, g, dur = 0.6, type = 'sine') => notes.forEach((m, i) => tone(mtof(m), t0 + i * gap, dur, { gain: g, type }));
@@ -97,8 +108,10 @@ let nextT = 0, step = 0, lastNote = 79, phrase = 0;
 
 function bar(t0, ch) {
   tone(mtof(ch.root), t0, EIGHTH * 8, { gain: 0.07, attack: 0.05, bus: musicBus, lp: 400 });
+  // the same bass note two octaves up, so phone speakers that can't play deep notes still hear the bass line
+  tone(mtof(ch.root + 24), t0, EIGHTH * 5, { type: 'triangle', gain: 0.03, attack: 0.03, bus: musicBus, lp: 900 });
   for (const m of ch.pad) for (const dt of [-6, 6])
-    tone(mtof(m), t0, EIGHTH * 8 + 0.4, { type: 'triangle', gain: 0.012, attack: 1.1, detune: dt, bus: musicBus, lp: 1100 });
+    tone(mtof(m), t0, EIGHTH * 8 + 0.4, { type: 'triangle', gain: 0.014, attack: 1.1, detune: dt, bus: musicBus, lp: 1600 });
 }
 function melodyNote(t0, ch, beat) {
   const busy = (phrase % 4 === 3 ? 0.18 : 0.42) * (nightMood ? 0.6 : 1); // every fourth phrase breathes; nights are sparser
@@ -110,8 +123,45 @@ function melodyNote(t0, ch, beat) {
   lastNote = m;
   pluck(m, t0 + (Math.random() - 0.5) * 0.012, beat % 4 === 0 ? 0.055 : 0.04, musicBus);
 }
+// gloom theme: A harmonic minor, quicker, with a drone, a heartbeat drum and a 3+3+2 pulse
+const GLOOM_CH = [
+  { root: 33, pad: [57, 60, 64] },  // Am
+  { root: 29, pad: [57, 60, 65] },  // F
+  { root: 38, pad: [57, 62, 65] },  // Dm
+  { root: 40, pad: [56, 59, 64] },  // E, with the G sharp that pulls back to A
+];
+const GLOOM_SCALE = [57, 59, 60, 62, 64, 65, 68, 69];
+const G_EIGHTH = 0.3;
+let gloomMood = false, gstep = 0, gLast = 64;
+function gloomBar(t0, ch, b) {
+  const len = G_EIGHTH * 8;
+  tone(mtof(ch.root), t0, len + 0.2, { type: 'sawtooth', gain: 0.045, attack: 0.08, bus: musicBus, lp: 520 });
+  tone(mtof(ch.root + 12), t0, len + 0.2, { type: 'triangle', gain: 0.03, attack: 0.08, bus: musicBus, lp: 500 });
+  for (const m of ch.pad) tone(mtof(m), t0, len + 0.3, { type: 'triangle', gain: 0.011, attack: 0.5, detune: -8, bus: musicBus, lp: 800 });
+  if (b === 3) tone(mtof(80), t0, len, { type: 'sawtooth', gain: 0.01, attack: 0.6, bus: musicBus, lp: 1500 }); // thin high G sharp
+}
+function gloomBeat(t0, ch, beat) {
+  if (beat === 0 || beat === 3 || beat === 6) { // heartbeat drum
+    tone(70, t0, 0.32, { to: 38, glide: 0.25, gain: beat === 0 ? 0.16 : 0.11, bus: musicBus });
+    tone(180, t0, 0.12, { type: 'triangle', to: 100, glide: 0.1, gain: beat === 0 ? 0.07 : 0.05, bus: musicBus }); // knock you can hear on a phone
+    noise(t0, 0.08, { type: 'lowpass', f0: 600, gain: 0.05, attack: 0.003, bus: musicBus });
+  }
+  tone(mtof(ch.root + 24), t0, 0.18, { type: 'triangle', gain: beat % 2 ? 0.018 : 0.03, bus: musicBus, lp: 700 }); // ticking ostinato
+  if ((beat === 2 || beat === 5 || beat === 7) && Math.random() < 0.55) {
+    const near = GLOOM_SCALE.filter(m => Math.abs(m - gLast) <= 3 && m !== gLast);
+    gLast = near[Math.floor(Math.random() * near.length)] || 64;
+    tone(mtof(gLast + 12), t0, 0.9, { type: 'triangle', gain: 0.035, attack: 0.02, bus: musicBus, lp: 1800 });
+  }
+}
 function schedule() {
   while (nextT < ctx.currentTime + 0.4) {
+    if (gloomMood) {
+      const b = Math.floor(gstep / 8) % GLOOM_CH.length, beat = gstep % 8;
+      if (beat === 0) gloomBar(nextT, GLOOM_CH[b], b);
+      gloomBeat(nextT, GLOOM_CH[b], beat);
+      nextT += G_EIGHTH; gstep++;
+      continue;
+    }
     const b = Math.floor(step / 8) % CHORDS.length, beat = step % 8, ch = CHORDS[b];
     if (beat === 0) { bar(nextT, ch); if (b === 0) phrase++; }
     melodyNote(nextT, ch, beat);
@@ -188,10 +238,26 @@ export const sound = {
   setMusic(on) {
     pref.music = on; save();
     if (!ctx) return;
+    musicBus.gain.cancelScheduledValues(ctx.currentTime);
     musicBus.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.25);
     if (on) startMusic(); else setTimeout(() => { if (!pref.music) stopMusic(); }, 900);
   },
   setSfx(on) { pref.sfx = on; save(); if (ctx) sfxBus.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.05); },
+  // a gloom cloud on screen swaps the music box for its own tense theme
+  setGloom(on) {
+    if (on === gloomMood) return;
+    gloomMood = on;
+    if (on) gstep = 0;
+    else {
+      step = Math.ceil(step / 8) * 8; // come back in on a fresh bar
+      // a bright A major chord: the sky clears
+      if (ctx && pref.music && unlocked) { const t = ctx.currentTime + 0.05; for (const m of [57, 61, 64, 69]) tone(mtof(m + 12), t, 2.2, { type: 'triangle', gain: 0.03, attack: 0.04, bus: musicBus }); }
+    }
+    if (ctx && pref.music) { // quick dip so the change of mood is clear
+      const g = musicBus.gain, t = ctx.currentTime;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.25, t + 0.15); g.linearRampToValueAtTime(0.9, t + 0.9);
+    }
+  },
   // weather beds and night music follow the sky
   setEnv({ rain = 0, wind = 0, night = false }) {
     nightMood = night;

@@ -432,6 +432,8 @@ function mischief(dt) {
     } else if (q.x < -q.r * 2 || q.x > W + q.r * 2) gloom = null;
   }
 }
+let gloomTune = false; // keep the gloom theme in step with whether a gloom cloud is about
+function syncGloomTune() { if (!!gloom !== gloomTune) { gloomTune = !!gloom; sound.setGloom(gloomTune); } }
 function hitGloom(p) {
   const q = gloom;
   if (!q || Math.hypot(p.x - q.x, p.y - q.y) > q.r * 1.1 + 12) return false;
@@ -604,7 +606,7 @@ function update(dt) {
       if (l.cool <= 0) { if (active < maxActive()) { newReq(i); active++; } else l.cool = 1 + rand() * 2; }
     } else if ((l.req.t -= dt) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
   }
-  mischief(dt);
+  mischief(dt); syncGloomTune();
   for (const p of pend) if ((p.t -= dt) <= 0) resolve(p);
   pend = pend.filter(p => p.t > 0);
   for (const p of parts) {
