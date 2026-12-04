@@ -2195,6 +2195,10 @@ const achPay = (a, k) => a.pay || (a.n.length === 1 ? ACH_ONE : ACH_PAY[k]);
 const reached = a => a.n.filter(n => a.v() >= n).length;
 const claimed = a => (S.ach && S.ach[a.id]) || 0;
 const achReady = () => ACH.filter(a => reached(a) > claimed(a)).length;
+// how rare each title is (1 fresh … 5 mythic): the harder the goal, the more the title shines
+const RAR = { seasons: 1, found: 1, storm: 2, zip: 2, combo: 2, collect: 2, wish: 3, gloom: 3, balloon: 3, rush: 3, master: 4, rich: 4, grand: 5 };
+const RAR_ICON = { 4: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  5: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>' };
 const titleOk = id => { const a = ACH.find(x => x.id === id); return !!a && claimed(a) >= a.n.length; };
 const fmt = n => (n >= 1e6 ? n / 1e6 + 'M' : n >= 1e4 ? n / 1e3 + 'k' : String(n));
 // a tier coming within reach gets a notice right away; the reward waits in the achievements panel
@@ -2214,11 +2218,11 @@ function achDecoHTML(a) {
   return `<small class="arew${got ? ' got' : ''}">${t(got ? 'achDecoGot' : 'achDeco', { d: t('dn.' + o.id), t: t('achTier' + o.ach[1]) })}</small>`;
 }
 function achHTML() {
-  const titles = ACH.filter(a => titleOk(a.id));
+  const titles = ACH.filter(a => titleOk(a.id)).sort((a, b) => RAR[a.id] - RAR[b.id]);
   const tl = `<div class="ttls"><h3>${t('achTitle')}</h3><div class="tchips">
     <button type="button" data-a="title" data-id=""${S.title ? '' : ' class="on"'}>${t('achNoTitle')}</button>
-    ${titles.map(a => `<button type="button" data-a="title" data-id="${a.id}"${S.title === a.id ? ' class="on"' : ''}>${t('an.' + a.id)}</button>`).join('')}</div>
-    ${titles.length ? '' : `<small>${t('achTitleHint')}</small>`}</div>`;
+    ${titles.map(a => `<button type="button" data-a="title" data-id="${a.id}" data-r="${RAR[a.id]}"${S.title === a.id ? ' class="on"' : ''}><span>${t('an.' + a.id)}</span><small>${t('rar' + RAR[a.id])}</small></button>`).join('')}</div>
+    <small>${t(titles.length ? 'achTitleRar' : 'achTitleHint')}</small></div>`;
   const rows = ACH.map(a => {
     const v = a.v(), r = reached(a), c = claimed(a), m = a.n.length, all = c >= m;
     const next = a.n[Math.min(c, m - 1)], pct = all ? 100 : Math.min(100, v / next * 100); // toward the next tier not yet claimed
@@ -2353,8 +2357,14 @@ function renderTop() {
   }
   const m = mod(), key = [S.lv, S.xp, m, goldOn(), lang(), S.title].join('|');
   if (key === lastTop) return; lastTop = key;
-  const lv = $('#lvTxt'); lv.textContent = t('lvl', { n: S.lv });
-  if (S.title && titleOk(S.title)) { const tt = document.createElement('em'); tt.className = 'ttl'; tt.textContent = t('an.' + S.title); lv.append(' · ', tt); }
+  $('#lvTxt').textContent = t('lvl', { n: S.lv });
+  const tb = $('#tbadge'), tid = S.title && titleOk(S.title) ? S.title : '';
+  tb.hidden = !tid; tb.querySelector('em').textContent = tid ? t('an.' + tid) : '';
+  if (tid !== (tb.dataset.id || '')) { // a new title swoops in
+    tb.dataset.id = tid; tb.dataset.r = tid ? RAR[tid] : '';
+    tb.querySelector('.tico').innerHTML = RAR_ICON[RAR[tid]] || '';
+    if (tid) retrigger(tb, 'tin');
+  }
   $('#xpb').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
   $('#coins').textContent = shownCoins;
   const mc = $('#modc'); mc.textContent = '';

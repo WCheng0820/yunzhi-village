@@ -243,7 +243,70 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .anum{font-size:11px !important}
 .ac button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:2px;font-weight:700}
 .adone{flex:none;font-style:normal;font-size:12px;color:var(--gold);font-weight:700}
-.ttl{font-style:normal;color:var(--gold);font-weight:700}
+/* title chips carry a small rarity tag */
+.tchips button[data-r]{display:inline-flex;align-items:center;gap:6px}
+.tchips button small{display:inline-block;margin:0;font-size:10px;line-height:1.5;padding:0 6px;border-radius:999px;color:#fff;font-weight:700;background:var(--rc)}
+.tchips button[data-r="1"]{--rc:#6aa84f}.tchips button[data-r="2"]{--rc:#4a8fd0}.tchips button[data-r="3"]{--rc:#9a62d6}.tchips button[data-r="4"]{--rc:#d39a1c}
+.tchips button[data-r="5"] small{background:linear-gradient(90deg,#e0567a,#f29a3a,#d9b52c,#58b368,#4a90d9,#8a5ad6)}
+.tchips button[data-r]:not(.on){border-color:color-mix(in srgb,var(--rc,#c9a) 55%,var(--line))}
+
+/* ---------- the worn title: a ribbon under the logo, flashier the harder it was to earn ---------- */
+.tbadge{--a:#4a8a3e;--b:#e2f7c0;--ts:5s;--glow:transparent;--spc:#fff;
+  position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:5px;max-width:min(520px,100%);padding:3px 14px;border-radius:14px;
+  border:1.5px solid #bcd9a8;background:linear-gradient(135deg,#eef8e4,#fffaf0);box-shadow:0 2px 0 rgba(59,50,40,.08);
+  font-size:15px;font-weight:700;line-height:1.3;pointer-events:none}
+.tbadge[hidden]{display:none}
+.tbadge em{font-style:normal;white-space:normal;overflow-wrap:anywhere;color:var(--a)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .tbadge em{color:transparent;-webkit-background-clip:text;background-clip:text;background-size:300% 100%;
+    background-image:linear-gradient(100deg,var(--a) 0 40%,var(--b) 50%,var(--a) 60% 100%);animation:tshine var(--ts) ease-in-out infinite}
+}
+.tbadge .tico{display:none;flex:none;width:17px;height:17px}
+.tbadge .sp{display:none;position:absolute;width:10px;height:10px;pointer-events:none;opacity:0;background:var(--spc);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:twinkle 2.2s ease-in-out infinite}
+.tbadge .s1{left:-5px;top:-5px}.tbadge .s2{right:-5px;bottom:-4px;animation-delay:.7s}
+.tbadge .s3{left:38%;top:-7px;animation-delay:1.3s;width:8px;height:8px}.tbadge .s4{right:24%;bottom:-6px;animation-delay:1.8s;width:8px;height:8px}
+/* a soft halo that breathes, behind the ribbon */
+.tbadge::after{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;box-shadow:0 0 14px 3px var(--glow);opacity:.35;animation:tglow 2.4s ease-in-out infinite;pointer-events:none}
+/* 2 · rare: cool blue silver with a quicker shine */
+.tbadge[data-r="2"]{--a:#2f6aa3;--b:#f2faff;--ts:3.2s;--glow:rgba(90,160,225,.45);border-color:#9cc4e4;background:linear-gradient(135deg,#e6f2fb,#fffaf0)}
+/* 3 · epic: violet and rose flowing through the letters, two stars twinkling at the ends */
+.tbadge[data-r="3"]{--glow:rgba(165,100,235,.6);--spc:#c77de0;border-color:#c6a8ea;background:linear-gradient(135deg,#f3ebff,#ffeef6)}
+.tbadge[data-r="3"] em{background-size:200% 100%;background-image:linear-gradient(90deg,#7446c2,#c9508f,#8a5ad6,#7446c2);animation:tflow 3s linear infinite}
+.tbadge[data-r="3"] .s1,.tbadge[data-r="3"] .s2{display:block}
+/* 4 · legendary: molten gold, a light sweeping across the ribbon, a star and rising sparks */
+.tbadge[data-r="4"]{--glow:rgba(240,180,40,.75);--spc:#ffd75e;border:2px solid #d9a733;
+  background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.85) 50%,transparent 58%) 0 0/300% 100% no-repeat,linear-gradient(135deg,#fff4cc,#fde2a0);
+  animation:tsweep 3.4s ease-in-out infinite}
+.tbadge[data-r="4"] em{background-size:250% 100%;background-image:linear-gradient(90deg,#8c5c04,#d89a1c,#b5760a,#e9b53a,#8c5c04);animation:tflow 2.6s linear infinite}
+.tbadge[data-r="4"] .tico{display:block;fill:#f2c94c;stroke:#a8700c;stroke-width:1.4;stroke-linejoin:round;animation:tspin 4s ease-in-out infinite}
+.tbadge[data-r="4"] .sp{display:block;animation-name:spark}
+/* 5 · mythic: a rainbow running through the letters and around the border, a bobbing crown, sparks all round */
+.tbadge[data-r="5"]{--glow:rgba(255,160,210,.8);--spc:#fff6c2;border:2px solid transparent;
+  background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%) 0 0/300% 100% padding-box no-repeat,
+    linear-gradient(135deg,#fff7fb,#f2f6ff) padding-box,
+    linear-gradient(90deg,#e0567a,#f29a3a,#e8c440,#58b368,#4a90d9,#8a5ad6,#e0567a) 0 0/300% 100% border-box;
+  animation:tmyth 3s linear infinite}
+.tbadge[data-r="5"] em{background-size:300% 100%;background-image:linear-gradient(90deg,#d6406c,#e8862a,#c9a414,#3f9c52,#3a7fc8,#7d48cc,#d6406c);animation:tflow 3s linear infinite}
+.tbadge[data-r="5"] .tico{display:block;fill:#ffd75e;stroke:#b57a0a;stroke-width:1.4;stroke-linejoin:round;animation:tbob 1.6s ease-in-out infinite}
+.tbadge[data-r="5"] .sp{display:block;animation-name:spark;animation-duration:1.8s}
+.tbadge[data-r="5"] .s2{--spc:#ffb3d6}.tbadge[data-r="5"] .s3{--spc:#b7e3ff}.tbadge[data-r="5"] .s4{--spc:#c8f5b0}
+.tbadge[data-r="5"]::after{opacity:.6;animation:tglow 1.8s ease-in-out infinite,thue 6s linear infinite}
+/* a new title swoops in */
+.tbadge.tin{animation:tin .7s var(--ease) both}
+.tbadge[data-r="4"].tin{animation:tin .7s var(--ease) both,tsweep 3.4s ease-in-out .7s infinite}
+.tbadge[data-r="5"].tin{animation:tin .7s var(--ease) both,tmyth 3s linear .7s infinite}
+@keyframes tshine{0%{background-position:110% 0}55%,100%{background-position:-10% 0}}
+@keyframes tflow{from{background-position:0 0}to{background-position:-200% 0}}
+@keyframes tglow{0%,100%{opacity:.2}50%{opacity:.85}}
+@keyframes thue{to{filter:hue-rotate(360deg)}}
+@keyframes tsweep{0%{background-position:110% 0,0 0}60%,100%{background-position:-10% 0,0 0}}
+@keyframes tmyth{0%{background-position:110% 0,0 0,0 0}60%{background-position:-10% 0,0 0,-120% 0}100%{background-position:-10% 0,0 0,-200% 0}}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(90deg)}}
+@keyframes spark{0%{opacity:0;transform:translateY(4px) scale(.2) rotate(0)}40%{opacity:1;transform:translateY(-2px) scale(1) rotate(90deg)}100%{opacity:0;transform:translateY(-10px) scale(.3) rotate(180deg)}}
+@keyframes tspin{0%,70%,100%{transform:rotate(0) scale(1)}85%{transform:rotate(72deg) scale(1.2)}}
+@keyframes tbob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-2px) rotate(6deg)}}
+@keyframes tin{0%{opacity:0;transform:translateY(-8px) scale(.6);filter:blur(3px)}60%{opacity:1;transform:scale(1.08);filter:none}100%{transform:none}}
 /* ---------- workshop ---------- */
 .shoph{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;font-size:14px;color:var(--soft)}
 .shoph .have{display:inline-flex;align-items:center;gap:6px;font:700 20px/1 system-ui,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px}
@@ -538,6 +601,8 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .pills{max-width:calc(100vw - 80px)} /* never under the bottle and full-screen buttons on the right */
   .tl{top:max(56px,calc(env(safe-area-inset-top) + 50px));gap:4px} /* just below the menu buttons */
   .pill{font-size:13px;padding:3px 10px}
+  .tbadge{font-size:13.5px;padding:2px 11px;max-width:calc(100vw - 80px)}
+  .tbadge .tico{width:15px;height:15px}
   .coin{font-size:15px}
   .xp{width:60px}
   .jar{width:50px;height:50px;min-height:50px}
