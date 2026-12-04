@@ -235,8 +235,9 @@ const FX = {
     for (const f of [55, 58.3]) tone(f, t, 1.6, { type: 'sawtooth', gain: 0.05, attack: 0.3, lp: 320 });
     tone(mtof(63), t + 0.3, 0.5, { type: 'triangle', gain: 0.05, lp: 1200 }); tone(mtof(60), t + 0.6, 0.8, { type: 'triangle', gain: 0.05, lp: 1200 }); },
   eat() { const t = ctx.currentTime; tone(340, t, 0.3, { to: 70, glide: 0.25, gain: 0.16 }); tone(90, t + 0.05, 0.3, { type: 'sawtooth', gain: 0.03, lp: 250 }); },
-  gloomHit(o) { const t = ctx.currentTime, h = (o && o.hp) || 0;
-    tone(140 + (3 - h) * 30, t, 0.18, { to: 60, gain: 0.18 }); noise(t, 0.12, { f0: 500, gain: 0.08 }); },
+  gloomHit(o) { const t = ctx.currentTime, h = (o && o.hp) || 0, mx = (o && o.max) || 3;
+    // the thump climbs towards the last tap, however many it takes
+    tone(140 + (1 - h / mx) * 90, t, 0.18, { to: 60, gain: 0.18 }); noise(t, 0.12, { f0: 500, gain: 0.08 }); },
   gloomGone() { const t = ctx.currentTime; noise(t, 0.5, { f0: 400, f1: 4000, gain: 0.06 }); arp([79, 83, 86, 91, 95], t + 0.1, 0.06, 0.06, 0.8, 'triangle'); },
   balloon() { const t = ctx.currentTime; noise(t, 0.08, { f0: 2000, type: 'highpass', gain: 0.18, attack: 0.002 }); arp([88, 91, 96], t + 0.06, 0.07, 0.06, 0.6); },
   buy() { const t = ctx.currentTime; noise(t, 0.1, { f0: 5000, type: 'highpass', gain: 0.06, attack: 0.002 }); arp([91, 96], t + 0.04, 0.09, 0.07, 0.6, 'triangle'); },

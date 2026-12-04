@@ -75,7 +75,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | 📖 | **Weather book** | 12 weathers and 6 base clouds to collect. Each new one pops up with an animated card and a coin reward |
 | ⏱️ | **Rising pressure** | The higher your village, the shorter each wish's timer and the more houses wish at once |
 | 🌀 | **Turbulence** | From Lv 3, a swirl flings nearby clouds about. Watch for the red warning ring! |
-| 😠 | **Gloom cloud** | From Lv 5, a grumpy cloud drifts in and swallows other clouds. Blow clouds away from it, or tap it 3 times to chase it off for 🪙 |
+| 😠 | **Gloom cloud** | From Lv 5, a grumpy cloud drifts in and swallows other clouds. Blow clouds away from it, or tap it to chase it off for 🪙. It starts at 3 taps and grows bigger and tougher as your village levels up |
 | 🛠️ | **Workshop** | Stronger wind, more clouds, richer houses, slower falling weather, and 🌈 rainbow jars |
 | 💤 | **Offline income** | Your village keeps earning for up to 8 hours while you're away |
 | 🎈 | **Hot-air balloons** | They drift by now and then. Tap one for a gift! |
@@ -88,7 +88,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 - 🎯 Watch the timers. Help the house whose ring is flashing red first.
 - 🔥 Keep your combo going: each wish in a row pays more.
 - 🌙 At night stardust clouds show up more often, and villagers want meteor showers and moonbows.
-- 😠 Don't let the gloom cloud get near your best weather cloud. Three quick taps send it away.
+- 😠 Don't let the gloom cloud get near your best weather cloud. Quick taps send it away (watch the red dots above its head for how many are left).
 - 🌈 Save a rainbow jar for when a rainbow wish is about to run out.
 
 ---

@@ -389,27 +389,52 @@ function toast(title, sub) {
 }
 
 /* ---------- weather mischief: turbulence (lv3+) and gloom clouds (lv5+) ---------- */
-let misT = 45, turb = null, gloom = null;
+let misT = 45, turbs = [], gloom = null;
 const GLOOM_PAY = 15;
+// how many gusts at once: one at first, up to two from lv5 and three from lv9
+const turbMax = () => (S.lv >= 9 ? 3 : S.lv >= 5 ? 2 : 1);
 function spawnTurb() {
-  const top = skyTop + 20, bot = Math.max(top + 10, relY - 70);
-  turb = { x: W * (0.2 + rand() * 0.6), y: top + rand() * (bot - top), r: 120 * cs, t: 0, phase: 'warn', dir: rand() < 0.5 ? 1 : -1, vx: (rand() - 0.5) * 50 };
+  const top = skyTop + 20, bot = Math.max(top + 10, relY - 70), r = 120 * cs, max = turbMax();
+  const n = max === 1 ? 1 : rand() < 0.7 ? max : max - 1;
+  for (let k = 0; k < n; k++) {
+    // spread them out so each gust hits a different part of the sky
+    let best = null, bd = -1;
+    for (let a = 0; a < 24; a++) {
+      const x = W * (0.12 + rand() * 0.76), y = top + rand() * (bot - top);
+      const d = Math.min(1e9, ...turbs.map(u => Math.hypot(u.x - x, (u.y - y) * 1.5)));
+      if (d > bd) { bd = d; best = { x, y }; }
+      if (d > r * 1.8) break;
+    }
+    // later gusts start a moment after the first, so the warnings pop up one by one
+    turbs.push({ ...best, r, t: -k * 0.45, phase: 'warn', dir: rand() < 0.5 ? 1 : -1, vx: (rand() - 0.5) * 50 });
+  }
   toast(t('turbWarn'), t('turbWarnD')); sfx('turb');
 }
+// the higher the village, the harder the sky: mischief comes sooner, gloom clouds are likelier, faster, stay longer,
+// and from lv8 they can bring turbulence along
+const lvOver = n => Math.max(0, S.lv - n);
+const misGap = () => Math.max(12, 55 - S.lv * 3.5) + rand() * Math.max(8, 20 - lvOver(5) * 1.5); // lv5 ≈ 38–58 s, lv10 ≈ 20–33 s, lv13+ ≈ 12–20 s
+const gloomOdds = () => Math.min(0.75, 0.45 + lvOver(5) * 0.05);                                // lv5 45% → lv11+ 75%
+const comboOdds = () => (S.lv >= 8 ? Math.min(0.5, 0.2 + lvOver(8) * 0.06) : 0);                 // gloom + turbulence together
+// bigger and tougher with the village: 3 taps at lv5–7, 4 at lv8–10, 5 at lv11–13 … up to 7
+const gloomHp = () => Math.min(7, 3 + Math.floor(lvOver(5) / 3));
+const gloomSize = () => 1 + Math.min(0.45, lvOver(5) * 0.05); // up to 45% larger
 function spawnGloom() {
-  const left = rand() < 0.5, top = skyTop + 20, bot = Math.max(top + 10, relY - 90);
-  gloom = { x: left ? -70 : W + 70, y: top + rand() * (bot - top), vx: (left ? 1 : -1) * 26, vy: 0, dir: left ? 1 : -1,
-    r: 46 * cs, hp: 3, t: 0, life: 28 + rand() * 8, hit: 0, ph: rand() * 6, p: puffs(), inside: false };
-  toast(t('gloomWarn'), t('gloomWarnD')); sfx('gloom');
+  const left = rand() < 0.5, top = skyTop + 20, bot = Math.max(top + 10, relY - 90), sp = 1 + Math.min(0.6, lvOver(5) * 0.08);
+  const hp = gloomHp(), big = gloomSize();
+  gloom = { x: left ? -70 * big : W + 70 * big, y: top + rand() * (bot - top), vx: (left ? 1 : -1) * 26 * sp, vy: 0, dir: left ? 1 : -1, sp, big,
+    r: 46 * cs * big, hp, max: hp, t: 0, life: 28 + rand() * 8 + Math.min(10, lvOver(5) * 1.2), hit: 0, ph: rand() * 6, p: puffs(), inside: false };
+  toast(t('gloomWarn'), t('gloomWarnD', { n: hp })); sfx('gloom');
 }
 function mischief(dt) {
-  if (S.lv >= 3 && !turb && !gloom && (misT -= dt) <= 0) {
-    misT = Math.max(22, 55 - S.lv * 3) + rand() * 20;
-    if (S.lv >= 5 && rand() < 0.45) spawnGloom(); else spawnTurb();
+  if (S.lv >= 3 && !turbs.length && !gloom && (misT -= dt) <= 0) {
+    misT = misGap();
+    if (S.lv >= 5 && rand() < gloomOdds()) { spawnGloom(); if (rand() < comboOdds()) spawnTurb(); }
+    else spawnTurb();
   }
-  if (turb) {
-    const u = turb;
+  for (const u of turbs) {
     u.t += dt;
+    if (u.t < 0) continue; // not started yet
     if (u.phase === 'warn') { if (u.t >= 1.4) { u.phase = 'blow'; u.t = 0; } }
     else {
       u.x = clamp(u.x + u.vx * dt, u.r * 0.4, W - u.r * 0.4);
@@ -425,9 +450,10 @@ function mischief(dt) {
       if (!calm && rand() < 0.4) { const a = rand() * 6.283, rr = u.r * (0.3 + rand() * 0.6);
         parts.push({ x: u.x + Math.cos(a) * rr, y: u.y + Math.sin(a) * rr, vx: -Math.sin(a) * u.dir * 160, vy: Math.cos(a) * u.dir * 160, t: 0, max: 0.8,
           k: 'leaf', c: rand() < 0.5 ? '#8fbf6c' : '#c9b48a', sz: 3.5, rot: rand() * 6, drag: 1 }); }
-      if (u.t >= 2.5) turb = null;
+      if (u.t >= 2.5) u.done = true;
     }
   }
+  if (turbs.length) turbs = turbs.filter(u => !u.done);
   if (gloom) {
     const q = gloom;
     q.t += dt; q.hit = Math.max(0, q.hit - dt * 3);
@@ -435,11 +461,11 @@ function mischief(dt) {
     // lazily drift towards the nearest cloud so it is a real threat
     let near = null, nd = 1e9;
     if (!leaving) for (const c of clouds) { const d = Math.hypot(c.x - q.x, c.y - q.y); if (d < nd) { nd = d; near = c; } }
-    const want = leaving ? q.dir * 70 : q.dir * 22 + (near ? (near.x - q.x) / (nd || 1) * 18 : 0);
+    const sp = q.sp || 1, want = leaving ? q.dir * 70 : (q.dir * 22 + (near ? (near.x - q.x) / (nd || 1) * 18 : 0)) * sp;
     if (q.stun > 0) q.stun -= dt;
     else {
-      q.vx += (want - q.vx) * Math.min(1, 0.6 * dt);
-      q.vy += ((near && !leaving ? (near.y - q.y) / (nd || 1) * 14 : 0) - q.vy) * Math.min(1, 0.6 * dt);
+      q.vx += (want - q.vx) * Math.min(1, 0.6 * sp * dt);
+      q.vy += ((near && !leaving ? (near.y - q.y) / (nd || 1) * 14 * sp : 0) - q.vy) * Math.min(1, 0.6 * sp * dt);
     }
     q.x += q.vx * dt; q.y += q.vy * dt;
     const top = skyTop, bot = relY - 50;
@@ -457,7 +483,7 @@ function mischief(dt) {
         for (let k = 0; k < 14; k++) { const a = rand() * 6.283, s = 30 + rand() * 60;
           parts.push({ x: c.x, y: c.y, vx: Math.cos(a) * s + (q.x - c.x), vy: Math.sin(a) * s + (q.y - c.y), t: 0, max: 0.6, c: '#4a4458', k: 'dot', sz: 2 + rand() * 2.5, drag: 1 }); }
         floatT(c.x, c.y - c.r, t('eaten'), '#4a4458', 14); sfx('eat');
-        q.r = Math.min(70 * cs, q.r + 4 * cs); q.hit = 0.6;
+        q.r = Math.min(70 * cs * (q.big || 1), q.r + 4 * cs); q.hit = 0.6;
       }
     } else if (q.x < -q.r * 2 || q.x > W + q.r * 2) gloom = null;
   }
@@ -467,15 +493,17 @@ function syncGloomTune() { if (!!gloom !== gloomTune) { gloomTune = !!gloom; sou
 function hitGloom(p) {
   const q = gloom;
   if (!q || Math.hypot(p.x - q.x, p.y - q.y) > q.r * 1.1 + 12) return false;
-  q.hp--; q.hit = 1; q.r = Math.max(28 * cs, q.r * 0.86);
+  const max = q.max || 3;
+  q.hp--; q.hit = 1; q.r = Math.max(28 * cs, q.r * 0.64 ** (1 / max)); // shrinks to about the same size at the last tap, however tough
   q.vx *= 0.2; q.vy *= 0.2; q.stun = 0.8; // a tap stops it for a moment so the next tap lands
   burst(q.x, q.y, '#6e6780', 12);
-  sfx(q.hp <= 0 ? 'gloomGone' : 'gloomHit', { hp: q.hp });
+  sfx(q.hp <= 0 ? 'gloomGone' : 'gloomHit', { hp: q.hp, max });
   if (q.hp <= 0) {
+    const pay = Math.round(GLOOM_PAY * max / 3); // tougher clouds pay more
     burst(q.x, q.y, '#f2cf5b', 20); burst(q.x, q.y, '#6e6780', 26);
-    fx.push({ k: 'ring', x: q.x, y: q.y, t: 0, max: 0.6, c: '#f2cf5b', r: 80 * sc });
-    S.coins += GLOOM_PAY; S.total += GLOOM_PAY; flyCoins(q.x, q.y, GLOOM_PAY);
-    toast(t('gloomGone'), t('coinsN', { n: GLOOM_PAY }));
+    fx.push({ k: 'ring', x: q.x, y: q.y, t: 0, max: 0.6, c: '#f2cf5b', r: 80 * sc * (q.big || 1) });
+    S.coins += pay; S.total += pay; flyCoins(q.x, q.y, pay);
+    toast(t('gloomGone'), t('coinsN', { n: pay }));
     gloom = null; mark();
   }
   return true;
@@ -849,7 +877,8 @@ function drawGloom(q) {
   for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * (e + q.r * 0.14), ey - q.r * 0.2); g.lineTo(s * (e - q.r * 0.12), ey - q.r * 0.1); g.stroke(); }
   g.beginPath(); g.arc(0, ey + q.r * 0.34, q.r * 0.16, 3.6, 5.8); g.stroke();
   // taps left
-  for (let k = 0; k < 3; k++) { g.fillStyle = k < q.hp ? '#e8584a' : 'rgba(255,255,255,.35)'; g.beginPath(); g.arc((k - 1) * 10, -q.r * 0.82, 3.5, 0, 6.283); g.fill(); }
+  const mx = q.max || 3;
+  for (let k = 0; k < mx; k++) { g.fillStyle = k < q.hp ? '#e8584a' : 'rgba(255,255,255,.35)'; g.beginPath(); g.arc((k - (mx - 1) / 2) * 10, -q.r * 0.82, 3.5, 0, 6.283); g.fill(); }
   g.restore();
   if (!calm && rand() < 0.15) parts.push({ x: q.x + (rand() - 0.5) * q.r, y: q.y + q.r * 0.4, vx: 0, vy: 160, t: 0, max: 0.5, c: '#5a5468', k: 'line', sz: 2 });
 }
@@ -1020,7 +1049,7 @@ function draw() {
       g.strokeStyle = col; g.globalAlpha = a * 0.55; g.lineWidth = 5 * sc; g.beginPath(); g.arc(f.x, f.y, (70 - j * 5) * sc, 3.3, 6.12); g.stroke(); });
     g.globalAlpha = 1;
   }
-  if (turb) drawTurb(turb);
+  for (const u of turbs) if (u.t >= 0) drawTurb(u);
   for (const c of clouds) if (!c.w && !c.dead) drawCloud(c);
   for (const c of clouds) if (c.w && !c.dead) drawCloud(c);
   if (gloom) drawGloom(gloom);
@@ -1123,7 +1152,7 @@ function coachTick(dt) {
   cFade = Math.min(1, cFade + dt * 2.5);
 }
 function plan() {
-  if (gloom && !S.hint.gloom) return { k: 'gloom', at: gloom, r: gloom.r, pips: gloom.hp };
+  if (gloom && !S.hint.gloom) return { k: 'gloom', at: gloom, r: gloom.r, pips: gloom.hp, max: gloom.max || 3 };
   if (balloon && !S.hint.balloon) return { k: 'balloon', at: balloon, r: 34 };
   if (!coachOn || S.tut >= 3) return null;
   if (S.tut === 0) {
@@ -1200,7 +1229,7 @@ function coachArrow(x1, y1, x2, y2, bend, swipe) {
   g.restore();
 }
 // a bobbing arrow pointing at something to tap, with a pulsing ring around it; words on the far side
-function coachPoint(x, y, r, txt, col, pips) {
+function coachPoint(x, y, r, txt, col, pips, max = 3) {
   const bob = Math.sin(cT * 5) * 6, up = y - r - 130 > skyTop - 40, s = up ? -1 : 1;
   const tip = y + s * (r + 12), tail = tip + s * 52;
   g.save();
@@ -1212,8 +1241,8 @@ function coachPoint(x, y, r, txt, col, pips) {
   const b = coachWords(txt, x, tail + s * 10, !up, col);
   if (pips != null) { // taps still needed
     const py = up ? b.top - 14 : b.top + b.h + 14;
-    for (let k = 0; k < 3; k++) {
-      g.beginPath(); g.arc(b.x + (k - 1) * 20, py, 6, 0, 6.283);
+    for (let k = 0; k < max; k++) {
+      g.beginPath(); g.arc(b.x + (k - (max - 1) / 2) * 20, py, 6, 0, 6.283);
       g.fillStyle = k < pips ? col : 'rgba(255,250,240,.25)'; g.fill(); g.strokeStyle = 'rgba(34,28,40,.7)'; g.lineWidth = 2; g.stroke();
     }
   }
@@ -1222,7 +1251,7 @@ function drawCoach() {
   const c = coach;
   if (!c || paused || held) return;
   g.save(); g.globalAlpha = cFade;
-  if (c.k === 'gloom') coachPoint(c.at.x, c.at.y, c.r, t('co.gloom'), '#ffe08a', c.pips);
+  if (c.k === 'gloom') coachPoint(c.at.x, c.at.y, c.r, t('co.gloom', { n: c.max }), '#ffe08a', c.pips, c.max);
   else if (c.k === 'balloon') coachPoint(c.at.x, c.at.y + Math.sin(clock * 1.6) * 6, c.r, t('co.balloon'), '#fffaf0');
   else if (c.k === 'tap') coachPoint(c.at.x, c.at.y, c.r, t('co.tap'), '#fffaf0');
   else if (c.k === 'wait') coachWords(t('co.wait'), W / 2, skyTop + 6, true);
