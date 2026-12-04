@@ -392,6 +392,12 @@ function placeToasts() {
   let side = 16;
   for (const b of document.querySelectorAll('.tr .ib, .bl .ib')) { const r = b.getBoundingClientRect(); if (r.width && r.bottom > top) side = Math.max(side, innerWidth - r.left + 6); }
   st.top = top + 'px'; st.left = st.right = side + 'px';
+  // an open panel: on a wide screen it sits on the right, so keep toasts to its left;
+  // on a phone it covers the sky, so move them to the bottom where they don't hide its header or claim buttons
+  const sh = $('#sheet'), low = !sh.hidden && sh.querySelector('.panel').getBoundingClientRect().left < 260;
+  $('#toasts').classList.toggle('low', low);
+  if (low) st.left = st.right = '16px';
+  else if (!sh.hidden) st.right = Math.max(side, innerWidth - sh.querySelector('.panel').getBoundingClientRect().left + 8) + 'px';
 }
 function toast(title, sub) {
   const el = document.createElement('div'); el.className = 'toast';
