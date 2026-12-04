@@ -504,6 +504,19 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .modal .rushc{border-color:rgba(201,138,18,.7);box-shadow:0 8px 0 rgba(201,138,18,.18),0 0 40px rgba(255,196,80,.45)}
 .rushc h2{color:#b0760c}
 .rushc p{line-height:1.6;text-align:left;margin:0 0 16px}
+/* the zippy gloom cloud's first-time card: a violet cloud dashing back and forth with speed streaks */
+.modal .zipc{border-color:rgba(122,90,168,.7);box-shadow:0 8px 0 rgba(122,90,168,.18),0 0 40px rgba(154,122,200,.4)}
+.zipc h2{color:#6a4c98}
+.zipc p{line-height:1.6;text-align:left;margin:0 0 16px}
+.zhero{position:relative;height:64px;margin-bottom:6px;overflow:hidden}
+.zhero b{position:absolute;left:50%;top:10px;width:70px;height:44px;margin-left:-35px;animation:zipx 1.8s ease-in-out infinite}
+.zhero svg{width:100%;height:100%;filter:drop-shadow(0 3px 0 rgba(106,76,152,.25))}
+.zhero i{position:absolute;left:50%;height:3px;border-radius:2px;background:rgba(122,90,168,.35);animation:zipx 1.8s ease-in-out infinite}
+.zhero i:nth-child(1){top:20px;width:30px;margin-left:-66px}
+.zhero i:nth-child(2){top:30px;width:40px;margin-left:-76px}
+.zhero i:nth-child(3){top:40px;width:26px;margin-left:-62px}
+@keyframes zipx{0%,100%{transform:translateX(-70px) rotate(-4deg)}50%{transform:translateX(70px) rotate(4deg)}}
+@media (prefers-reduced-motion: reduce){.zhero b,.zhero i{animation:none}}
 .rbolt{display:flex;justify-content:center;gap:6px;height:30px;margin-bottom:6px}
 .rbolt i{width:22px;height:14px;margin-top:8px;border-radius:50%;background:#8ea7c2;box-shadow:-7px 3px 0 -1px #8ea7c2,7px 3px 0 -1px #8ea7c2;animation:rbob 1s ease-in-out infinite}
 .rbolt i:nth-child(2n){background:#f2a477;box-shadow:-7px 3px 0 -1px #f2a477,7px 3px 0 -1px #f2a477;animation-delay:.2s}

@@ -440,18 +440,34 @@ const comboOdds = () => (S.lv >= 8 ? Math.min(0.5, 0.2 + lvOver(8) * 0.06) : 0);
 // bigger and tougher with the village: 3 taps at lv5–7, 4 at lv8–10, 5 at lv11–13 … up to 7
 const gloomHp = () => Math.min(7, 3 + Math.floor(lvOver(5) / 3));
 const gloomSize = () => 1 + Math.min(0.45, lvOver(5) * 0.05); // up to 45% larger
-function spawnGloom() {
+// the zippy gloom cloud (lv7+): smaller and fast, darts about the sky, takes twice the taps,
+// slips away after ZIP_LIFE seconds if not caught, and pays three times as much
+const zipOdds = () => (S.lv >= 7 ? Math.min(0.35, 0.2 + lvOver(7) * 0.025) : 0); // lv7 20% → lv13+ 35% of gloom clouds
+const ZIP_LIFE = 20, ZIP_JAR = 0.25;
+function spawnGloom(o = {}) {
   const left = rand() < 0.5, top = skyTop + 20, bot = Math.max(top + 10, relY - 90), sp = 1 + Math.min(0.6, lvOver(5) * 0.08);
-  const hp = gloomHp(), big = gloomSize();
-  gloom = { x: left ? -70 * big : W + 70 * big, y: top + rand() * (bot - top), vx: (left ? 1 : -1) * 26 * sp, vy: 0, dir: left ? 1 : -1, sp, big,
-    r: 46 * cs * big, hp, max: hp, t: 0, life: 28 + rand() * 8 + Math.min(10, lvOver(5) * 1.2), hit: 0, ph: rand() * 6, p: puffs(), inside: false };
-  toast(t('gloomWarn'), t('gloomWarnD', { n: hp })); sfx('gloom');
+  const zip = !!o.zip, hp = gloomHp() * (zip ? 2 : 1), big = gloomSize() * (zip ? 0.8 : 1);
+  gloom = { x: left ? -70 * big : W + 70 * big, y: top + rand() * (bot - top), vx: (left ? 1 : -1) * (zip ? 160 : 26) * sp, vy: 0, dir: left ? 1 : -1, sp, big,
+    r: 46 * cs * big, hp, max: hp, t: 0, life: zip ? ZIP_LIFE : 28 + rand() * 8 + Math.min(10, lvOver(5) * 1.2), hit: 0, ph: rand() * 6, p: puffs(), inside: false,
+    zip, wt: 0, tx: 0, ty: 0, tr: [] };
+  if (zip) { toast(t('zipWarn'), t('zipWarnD', { n: hp, s: ZIP_LIFE })); sfx('zip'); }
+  else { toast(t('gloomWarn'), t('gloomWarnD', { n: hp })); sfx('gloom'); }
+}
+// the first zippy cloud stops the sky and explains itself
+function introZip() {
+  modalHold = true; dropPtrs(); trail = [];
+  showModal(`<div class="card zipc"><div class="zhero" aria-hidden="true"><i></i><i></i><i></i><b><svg viewBox="0 0 64 40"><path d="M14 36a10 10 0 0 1-1-20 13 13 0 0 1 24-6 11 11 0 0 1 17 9 9 9 0 0 1-2 17z" fill="#7a5aa8"/><ellipse cx="27" cy="23" rx="2.6" ry="3.2" fill="#fff2c8"/><ellipse cx="39" cy="23" rx="2.6" ry="3.2" fill="#fff2c8"/><path d="M26 29q7 6 14 0" stroke="#1f1a26" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="34" cy="32" rx="2.2" ry="1.8" fill="#e87a8a"/></svg></b></div><h2>${t('zipT')}</h2>
+    <p>${t('zipIntro', { n: gloomHp() * 2, s: ZIP_LIFE })}</p><button class="pri wide" type="button">${t('zipGo')}</button></div>`,
+    () => { modalHold = false; S.hint.zip = 1; mark(); spawnGloom({ zip: true }); });
 }
 function mischief(dt) {
   if (S.lv >= 3 && !turbs.length && !gloom && (misT -= dt) <= 0) {
     misT = misGap();
     // a storm: the gloom cloud comes first, then once it is well into the sky the gusts arrive and hunt it down
-    if (S.lv >= 5 && rand() < gloomOdds()) { spawnGloom(); if (rand() < comboOdds()) { gloom.storm = true; gloom.stormIn = 5 + rand() * 3; } }
+    if (S.lv >= 5 && rand() < gloomOdds()) {
+      if (rand() < zipOdds()) { if (S.hint.zip) spawnGloom({ zip: true }); else introZip(); } // never a storm as well: one surprise at a time
+      else { spawnGloom(); if (rand() < comboOdds()) { gloom.storm = true; gloom.stormIn = 5 + rand() * 3; } }
+    }
     else spawnTurb();
   }
   for (const u of turbs) {
@@ -490,8 +506,24 @@ function mischief(dt) {
     let near = null, nd = 1e9;
     if (!leaving) for (const c of clouds) { const d = Math.hypot(c.x - q.x, c.y - q.y); if (d < nd) { nd = d; near = c; } }
     const sp = q.sp || 1, want = leaving ? q.dir * 70 : (q.dir * 22 + (near ? (near.x - q.x) / (nd || 1) * 18 : 0)) * sp;
-    if (q.stun > 0) q.stun -= dt;
-    else {
+    if (q.zip && leaving && !q.fled) { q.fled = true; q.dir = q.x < W / 2 ? -1 : 1; floatT(q.x, q.y - q.r, t('zipBye'), '#7a5aa8', 16); toast(t('zipGone'), t('zipGoneD')); sfx('zipGone'); }
+    if (q.zip) { // keep a short trail of where it has been, drawn as after-images
+      if ((q.trT = (q.trT || 0) - dt) <= 0) { q.trT = 0.05; q.tr.unshift([q.x, q.y]); q.tr.length = Math.min(q.tr.length, 6); }
+    }
+    if (q.stun > 0) { q.stun -= dt; if (q.zip) { const k = Math.max(0, 1 - 4 * dt); q.vx *= k; q.vy *= k; } }
+    else if (q.zip) {
+      const vmax = (150 + Math.min(80, lvOver(7) * 8)) * cs;
+      if (leaving) { q.vx += (q.dir * vmax * 1.6 - q.vx) * Math.min(1, 3 * dt); q.vy += (-40 - q.vy) * Math.min(1, 3 * dt); }
+      else {
+        if ((q.wt -= dt) <= 0 || Math.hypot(q.tx - q.x, q.ty - q.y) < q.r) {
+          q.wt = 0.7 + rand() * 0.9;
+          if (near && rand() < 0.4) { q.tx = near.x; q.ty = near.y; }
+          else { q.tx = q.r + rand() * (W - q.r * 2); q.ty = skyTop + 10 + rand() * Math.max(10, relY - 60 - skyTop); }
+        }
+        const dx = q.tx - q.x, dy = q.ty - q.y, d = Math.hypot(dx, dy) || 1;
+        q.vx += (dx / d * vmax - q.vx) * Math.min(1, 2.6 * dt); q.vy += (dy / d * vmax * 0.8 - q.vy) * Math.min(1, 2.6 * dt);
+      }
+    } else {
       q.vx += (want - q.vx) * Math.min(1, 0.6 * sp * dt);
       q.vy += ((near && !leaving ? (near.y - q.y) / (nd || 1) * 14 * sp : 0) - q.vy) * Math.min(1, 0.6 * sp * dt);
     }
@@ -517,7 +549,7 @@ function mischief(dt) {
   }
 }
 let gloomTune = false; // keep the gloom theme in step with whether a gloom cloud is about
-function syncGloomTune() { if (!!gloom !== gloomTune) { gloomTune = !!gloom; sound.setGloom(gloomTune); } }
+function syncGloomTune() { if (!!gloom !== gloomTune) { gloomTune = !!gloom; sound.setGloom(gloomTune, { fast: !!(gloom && gloom.zip) }); } }
 let rushTune = false; // and the rush tune with whether a cloud rush is on
 function syncRushTune() { if (rushOn() !== rushTune) { rushTune = rushOn(); sound.setRush(rushTune); } }
 const shrinkGloom = q => { q.hp--; q.hit = 1; q.r = Math.max(28 * cs, q.r * 0.64 ** (1 / (q.max || 3))); }; // about the same size at the last tap, however tough
@@ -532,22 +564,27 @@ function tearGloom(q, u) {
 }
 function hitGloom(p) {
   const q = gloom;
-  if (!q || Math.hypot(p.x - q.x, p.y - q.y) > q.r * 1.1 + 12) return false;
+  if (!q || Math.hypot(p.x - q.x, p.y - q.y) > q.r * (q.zip ? 1.3 : 1.1) + (q.zip ? 18 : 12)) return false; // a moving target gets a bigger tap area
   const max = q.max || 3;
   shrinkGloom(q);
-  q.vx *= 0.2; q.vy *= 0.2; q.stun = 0.8; // a tap stops it for a moment so the next tap lands
+  if (q.zip) { const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; q.vx = dx / d * 150 * cs; q.vy = dy / d * 150 * cs; q.stun = 0.6; q.wt = 0; }
+  else { q.vx *= 0.2; q.vy *= 0.2; q.stun = 0.8; } // a tap stops it for a moment so the next tap lands
   burst(q.x, q.y, '#6e6780', 12);
   sfx(q.hp <= 0 ? 'gloomGone' : 'gloomHit', { hp: q.hp, max });
   // phones also feel each tap: a tick per hit, a longer buzz when it flees (off along with sound effects)
   if (sound.sfx && navigator.vibrate) try { navigator.vibrate(q.hp <= 0 ? [25, 40, 60] : 15); } catch (e) { /* not allowed */ }
   if (q.hp <= 0) {
     const tamed = q.storm && !(q.stormIn > 0);
-    addSt('gloom'); if (tamed) addSt('storm');
-    const pay = Math.round(GLOOM_PAY * max / 3) * (tamed ? 2 : 1); // tougher clouds pay more; taming it once the storm gusts have come pays double
+    addSt('gloom'); if (tamed) addSt('storm'); if (q.zip) addSt('zip');
+    // tougher clouds pay more; taming it once the storm gusts have come pays double;
+    // the zippy one pays 1.5× on top of its double taps (three times a plain one), more again in a cloud rush, and may drop a jar
+    let pay = Math.round(GLOOM_PAY * max / 3) * (tamed ? 2 : 1);
+    const jar = q.zip && rand() < ZIP_JAR;
+    if (q.zip) { pay = Math.round(pay * 1.5 * (rushOn() ? rushPay() : 1)); if (jar) S.bottle++; }
     burst(q.x, q.y, '#f2cf5b', 20); burst(q.x, q.y, '#6e6780', 26);
     fx.push({ k: 'ring', x: q.x, y: q.y, t: 0, max: 0.6, c: '#f2cf5b', r: 80 * sc * (q.big || 1) });
     S.coins += pay; S.total += pay; flyCoins(q.x, q.y, pay);
-    toast(t(q.storm && !(q.stormIn > 0) ? 'stormGone' : 'gloomGone'), t('coinsN', { n: pay }));
+    toast(t(q.zip ? 'zipCaught' : q.storm && !(q.stormIn > 0) ? 'stormGone' : 'gloomGone'), t('coinsN', { n: pay }) + (jar ? ' · ' + t('bottleN', { n: 1 }) : ''));
     gloom = null; mark();
   }
   return true;
@@ -1317,13 +1354,16 @@ function drawTurb(u) {
 }
 function drawGloom(q) {
   const fade = Math.min(1, q.t / 0.8), bob = Math.sin(clock * 1.6 + q.ph) * 3, sh = q.hit * Math.sin(clock * 50) * 5;
+  if (q.zip) q.tr.forEach(([x, y], i) => { // after-images trailing behind it
+    g.fillStyle = `rgba(122,90,168,${0.16 * (1 - i / 6) * fade})`; g.beginPath(); g.arc(x, y + bob, q.r * (0.9 - i * 0.08), 0, 6.283); g.fill(); });
   g.save(); g.translate(q.x + sh, q.y + bob); g.globalAlpha = fade;
   const br = 1 + Math.sin(clock * 2.6 + q.ph) * 0.04; g.scale(br, 2 - br);
   g.fillStyle = 'rgba(40,30,50,.12)'; g.beginPath(); g.ellipse(0, q.r * 0.8, q.r * 1.25, q.r * 0.22, 0, 0, 6.283); g.fill();
   for (const p of q.p) {
     const px = p[0] * q.r, py = p[1] * q.r, rr = p[2] * q.r;
     const gr = g.createRadialGradient(px - rr * 0.25, py - rr * 0.3, rr * 0.1, px, py, rr);
-    gr.addColorStop(0, '#6e6780'); gr.addColorStop(0.72, '#4a4458ee'); gr.addColorStop(0.94, '#4a445899'); gr.addColorStop(1, '#4a445800');
+    if (q.zip) { gr.addColorStop(0, '#9a7ac8'); gr.addColorStop(0.72, '#6a4c98ee'); gr.addColorStop(0.94, '#6a4c9899'); gr.addColorStop(1, '#6a4c9800'); }
+    else { gr.addColorStop(0, '#6e6780'); gr.addColorStop(0.72, '#4a4458ee'); gr.addColorStop(0.94, '#4a445899'); gr.addColorStop(1, '#4a445800'); }
     g.fillStyle = gr; g.beginPath(); g.arc(px, py, rr, 0, 6.283); g.fill();
   }
   g.globalAlpha = fade * 0.5; g.strokeStyle = '#2c2836'; g.lineWidth = 1.8;
@@ -1335,10 +1375,14 @@ function drawGloom(q) {
   for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * e, ey, q.r * 0.09, q.r * 0.11 * blink, 0, 0, 6.283); g.fill(); }
   g.strokeStyle = '#1f1a26'; g.lineWidth = Math.max(2, q.r * 0.06); g.lineCap = 'round';
   for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * (e + q.r * 0.14), ey - q.r * 0.2); g.lineTo(s * (e - q.r * 0.12), ey - q.r * 0.1); g.stroke(); }
-  g.beginPath(); g.arc(0, ey + q.r * 0.34, q.r * 0.16, 3.6, 5.8); g.stroke();
-  // taps left
-  const mx = q.max || 3;
-  for (let k = 0; k < mx; k++) { g.fillStyle = k < q.hp ? '#e8584a' : 'rgba(255,255,255,.35)'; g.beginPath(); g.arc((k - (mx - 1) / 2) * 10, -q.r * 0.82, 3.5, 0, 6.283); g.fill(); }
+  if (q.zip) { // a cheeky grin with its tongue out
+    g.beginPath(); g.arc(0, ey + q.r * 0.12, q.r * 0.2, 0.3, 2.84); g.stroke();
+    g.fillStyle = '#e87a8a'; g.beginPath(); g.ellipse(q.r * 0.06, ey + q.r * 0.33, q.r * 0.07, q.r * 0.06, 0, 0, 6.283); g.fill();
+  } else { g.beginPath(); g.arc(0, ey + q.r * 0.34, q.r * 0.16, 3.6, 5.8); g.stroke(); }
+  // taps left (smaller and two rows when there are many)
+  const mx = q.max || 3, per = mx > 8 ? Math.ceil(mx / 2) : mx, gap = mx > 8 ? 8 : 10, pr = mx > 8 ? 2.8 : 3.5;
+  for (let k = 0; k < mx; k++) { const row = Math.floor(k / per), col = k % per, n = Math.min(per, mx - row * per);
+    g.fillStyle = k < q.hp ? '#e8584a' : 'rgba(255,255,255,.35)'; g.beginPath(); g.arc((col - (n - 1) / 2) * gap, -q.r * 0.82 - row * gap, pr, 0, 6.283); g.fill(); }
   g.restore();
   if (!calm && rand() < 0.15) parts.push({ x: q.x + (rand() - 0.5) * q.r, y: q.y + q.r * 0.4, vx: 0, vy: 160, t: 0, max: 0.5, c: '#5a5468', k: 'line', sz: 2 });
 }
@@ -2128,6 +2172,8 @@ const ACH = [
     i: '<path d="M7 18a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 17 18z"/><path d="M9.5 12.5l2 1.2M14.5 12.5l-2 1.2"/>' },
   { id: 'storm', n: [1, 10, 50], v: () => st('storm'),
     i: '<path d="M7 15a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 17 15"/><path d="M12.5 12 10 16.5h3l-1.5 4.5"/>' },
+  { id: 'zip', n: [1, 10, 50], v: () => st('zip'),
+    i: '<path d="M8 16a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 18 16z"/><path d="M2 10h3M1 13h4M3 16h3"/>' },
   { id: 'found', n: [6, 9, 12], v: () => WEA.filter(w => S.found[w]).length,
     i: '<path d="M3 5c3-1.4 6-1.4 9 1 3-2.4 6-2.4 9-1v14c-3-1.4-6-1.4-9 1-3-2.4-6-2.4-9-1z"/><path d="M12 6v14"/>' },
   { id: 'master', n: [1, 10, 30], v: () => Math.min(...WEA.map(w => S.made[w] || 0)),
@@ -2376,13 +2422,13 @@ function normalise(d) {
   for (const u of UPG) s.up[u.id] = Math.min(s.up[u.id], u.max);
   s.found = pick(d.found, WEA, flag); s.dexSeen = pick(d.dexSeen, WEA, flag);
   s.made = pick(d.made, WEA, v => int(v, 0, BIG, undefined));
-  s.hint = pick(d.hint, ['gloom', 'balloon', 'rush'], flag);
+  s.hint = pick(d.hint, ['gloom', 'balloon', 'rush', 'zip'], flag);
   if (Array.isArray(d.lots)) s.lots = s.lots.map((_, i) => int(d.lots[i], 0, BIG, 0));
   if (isObj(d.login)) s.login = { last: day(d.login.last), streak: int(d.login.streak, 0, 1e6, 0), claimed: day(d.login.claimed) };
   s.daily = cleanDaily(d.daily);
   if (d.seaOff !== undefined) s.seaOff = int(d.seaOff, -1e6, 1e6, 0);
   s.deal = day(d.deal); // the day today's deal was bought
-  s.stat = pick(d.stat, ['gloom', 'storm', 'balloon', 'rush', 'sea'], v => int(v, 0, BIG, undefined)); if (s.stat.sea !== undefined) s.stat.sea &= 15;
+  s.stat = pick(d.stat, ['gloom', 'storm', 'zip', 'balloon', 'rush', 'sea'], v => int(v, 0, BIG, undefined)); if (s.stat.sea !== undefined) s.stat.sea &= 15;
   s.ach = pick(d.ach, ACH.map(a => a.id), v => int(v, 0, 3, undefined));
   for (const a of ACH) if (s.ach[a.id] !== undefined) s.ach[a.id] = Math.min(s.ach[a.id], a.n.length);
   s.title = typeof d.title === 'string' && ACH.some(a => a.id === d.title) ? d.title : '';

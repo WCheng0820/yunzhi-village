@@ -52,7 +52,7 @@ Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, �
 | --- | --- |
 | 📋 **Today** | Daily tasks, check-in streak and the reward chest |
 | 📖 **Weather book** | Every weather you've made, with a picture recipe of the clouds to bump together. Each base cloud also shows the weathers it goes into |
-| 🏆 **Achievements** | 12 long-term goals (wishes, combos, gloom clouds, storms, balloons, Cloud Rushes, seasons, decorations and more), each with bronze, silver and gold coin rewards. Some tiers also unlock a decoration you can't buy. Reach gold to wear it as a title next to your level, and gold in all of them for the Cloudweave master title |
+| 🏆 **Achievements** | 13 long-term goals (wishes, combos, gloom clouds, storms, balloons, Cloud Rushes, seasons, decorations and more), each with bronze, silver and gold coin rewards. Some tiers also unlock a decoration you can't buy. Reach gold to wear it as a title next to your level, and gold in all of them for the Cloudweave master title |
 | 🏠 **Workshop** | A daily deal, upgrades that show exactly what the next level does, weather jars and village decorations |
 | ❓ **Guide** | The beginner's guide, again |
 | ⚙️ **Settings** | Language, account, music and sound, how to play |
@@ -79,6 +79,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | 🌀 | **Turbulence** | From Lv 3, a swirl flings nearby clouds about. Watch for the red warning ring! Higher levels bring up to three at once |
 | ⛈️ | **Storm** | From Lv 8, a gloom cloud sometimes brings a storm. A few seconds later, gusts come after it and each one tears off a piece. Guard your clouds, then tap the gloom cloud away yourself for double coins |
 | 😠 | **Gloom cloud** | From Lv 5, a grumpy cloud drifts in and swallows other clouds. Blow clouds away from it, or tap it to chase it off for 🪙. It starts at 3 taps and grows bigger and tougher as your village levels up |
+| 💨 | **Zippy gloom cloud** | From Lv 7, some gloom clouds come as a small violet one that darts about the sky and eats clouds on the way. It takes twice the taps, but each tap knocks it back and slows it so you can follow up. Catch it within 20 seconds for three times the coins and a chance of a weather jar, or it slips away |
 | ⚡ | **Cloud Rush** | Every so often the whole village wishes at once: the sky glows gold, wishes run out faster, more houses wish and clouds pour in, but every wish pays ×1.5 or more. It comes more often and moves faster as you level up |
 | 🛠️ | **Workshop** | Stronger wind, more clouds, richer houses, slower falling weather, and 🫙 weather jars |
 | 💤 | **Offline income** | Your village keeps earning while you're away: the first hour in full, then slower and slower, up to 8 hours. You get half when you come back. Grant 3 wishes within 3 minutes for the other half, with every wish paying ×1.5 meanwhile |

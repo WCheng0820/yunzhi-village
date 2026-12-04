@@ -190,7 +190,7 @@ const GLOOM_CH = [
   { root: 40, stab: [56, 59, 64, 65], top: 80 },  // E with G sharp and a sour F on top
 ];
 const GLOOM_LEAD = [69, 71, 72, 74, 76, 77, 80, 81];  // A harmonic minor, an octave up
-const G_STEP = 0.21; // one eighth note
+let G_STEP = 0.21; // one eighth note (quicker for the zippy gloom cloud)
 let gloomMood = false, gstep = 0, gLast = 76;
 const saw = (f, t0, dur, gain, lp, o = {}) => tone(f, t0, dur, { type: 'sawtooth', gain, lp, bus: gloomBus, ...o });
 function gloomBar(t0, ch, b, cycle) {
@@ -358,6 +358,14 @@ const FX = {
   gloom() { const t = ctx.currentTime;
     for (const f of [55, 58.3]) tone(f, t, 1.6, { type: 'sawtooth', gain: 0.05, attack: 0.3, lp: 320 });
     tone(mtof(63), t + 0.3, 0.5, { type: 'triangle', gain: 0.05, lp: 1200 }); tone(mtof(60), t + 0.6, 0.8, { type: 'triangle', gain: 0.05, lp: 1200 }); },
+  // the zippy gloom cloud: a whoosh past and a cheeky giggle; and a whoosh away when it escapes
+  zip() { const t = ctx.currentTime;
+    noise(t, 0.6, { f0: 400, f1: 4000, mid: true, q: 1.6, gain: 0.1, attack: 0.15 });
+    for (let i = 0; i < 4; i++) tone(mtof(76 + (i % 2) * 3), t + 0.45 + i * 0.08, 0.09, { type: 'triangle', gain: 0.05, to: mtof(74 + (i % 2) * 3), glide: 0.07 });
+    for (const f of [55, 58.3]) tone(f * 2, t + 0.1, 0.9, { type: 'sawtooth', gain: 0.03, attack: 0.1, lp: 500 }); },
+  zipGone() { const t = ctx.currentTime;
+    for (let i = 0; i < 3; i++) tone(mtof(81 - i * 2), t + i * 0.09, 0.1, { type: 'triangle', gain: 0.05 });
+    noise(t + 0.2, 0.7, { f0: 3000, f1: 300, q: 1.4, gain: 0.09, attack: 0.05 }); },
   eat() { const t = ctx.currentTime; tone(340, t, 0.3, { to: 70, glide: 0.25, gain: 0.16 }); tone(90, t + 0.05, 0.3, { type: 'sawtooth', gain: 0.03, lp: 250 }); },
   // a tap on the gloom cloud: a soft punch into cloud, a grumpy "hmph", and a note that climbs a step with every tap
   gloomHit(o) { const t = ctx.currentTime, h = (o && o.hp) || 0, mx = (o && o.max) || 3, p = 1 - h / mx, j = 1 + (Math.random() - 0.5) * 0.08;
@@ -418,9 +426,10 @@ export const sound = {
   },
   setSfx(on) { pref.sfx = on; save(); if (ctx) sfxBus.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.05); },
   // a gloom cloud on screen swaps the music box for its own tense theme
-  setGloom(on) {
+  setGloom(on, o = {}) {
     if (on === gloomMood) return;
     gloomMood = on;
+    if (on) G_STEP = o.fast ? 0.17 : 0.21; // about 176 bpm instead of 143 for the zippy one
     if (!ctx) return;
     const t = ctx.currentTime;
     if (on) {
