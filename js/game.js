@@ -518,6 +518,8 @@ function mischief(dt) {
 }
 let gloomTune = false; // keep the gloom theme in step with whether a gloom cloud is about
 function syncGloomTune() { if (!!gloom !== gloomTune) { gloomTune = !!gloom; sound.setGloom(gloomTune); } }
+let rushTune = false; // and the rush tune with whether a cloud rush is on
+function syncRushTune() { if (rushOn() !== rushTune) { rushTune = rushOn(); sound.setRush(rushTune); } }
 const shrinkGloom = q => { q.hp--; q.hit = 1; q.r = Math.max(28 * cs, q.r * 0.64 ** (1 / (q.max || 3))); }; // about the same size at the last tap, however tough
 // a storm gust rips into the gloom cloud and spins it
 function tearGloom(q, u) {
@@ -744,7 +746,7 @@ function update(dt) {
     } else if (!(coachOn && S.tut < 2) && (l.req.t -= dt * (rushOn() ? rushPace() : 1)) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
   }
   helpTick(dt); rushTick(dt); wakeTick(dt); achTick(dt);
-  mischief(dt); syncGloomTune();
+  mischief(dt); syncGloomTune(); syncRushTune();
   for (const p of pend) if ((p.t -= dt) <= 0) resolve(p);
   pend = pend.filter(p => p.t > 0);
   for (const p of parts) {

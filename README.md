@@ -85,7 +85,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | 🏆 | **Achievements & titles** | Goals for long-time players, from 100 wishes up to 5000 wishes and a million coins earned. Each tier pays coins, and gold unlocks a title shown beside your village level |
 | 🌷 | **Decorations** | Spend coins to dress up the village: a flower bed, scarecrow, wind chime, snowman, street lamp, pond, lantern string, stone bridge, four-season tree, observatory and golden windmill sails (300 – 20 000 🪙). Each has its own spot, changes with the seasons, and the lamps and lanterns glow at night. Switch any of them off in the Workshop. Five more can't be bought, only earned from goals: a rainbow arch over the village, a gloom buster flag, an aurora lantern, a star chime and a rush trophy |
 | 🎈 | **Hot-air balloons** | They drift by now and then. Tap one for a gift! |
-| 🎵 | **Music & sound** | Each season has its own soundtrack: a spring music box with birdsong, a summer marimba with a shaker, an autumn guitar with rustling wind, and a winter celesta with sleigh bells. There are also rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
+| 🎵 | **Music & sound** | Each season has its own soundtrack: a spring music box with birdsong, a summer marimba with a shaker, an autumn guitar with rustling wind, and a winter celesta with sleigh bells. A Cloud Rush brings its own upbeat festival tune with a catchy lead, and a gloom cloud its own battle theme. There are also rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
 
 ---
 

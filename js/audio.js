@@ -8,7 +8,7 @@ try { Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catc
 if (pref.vol === 0.7) pref.vol = 0.85; // the old default was too quiet on phones
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch { /* private mode */ } };
 
-let ctx = null, master, musicBus, calmBus, gloomBus, sfxBus, echo, noiseBuf, timer = null, unlocked = false;
+let ctx = null, master, musicBus, calmBus, gloomBus, rushBus, sfxBus, echo, noiseBuf, timer = null, unlocked = false;
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 
 function init() {
@@ -35,6 +35,7 @@ function init() {
   // the music box and the gloom theme each get their own fader so one can cut the other off
   calmBus = ctx.createGain(); calmBus.connect(musicBus);
   gloomBus = ctx.createGain(); gloomBus.gain.value = 0; gloomBus.connect(musicBus);
+  rushBus = ctx.createGain(); rushBus.gain.value = 0; rushBus.connect(musicBus);
   sfxBus = ctx.createGain(); sfxBus.gain.value = pref.sfx ? 1 : 0;
   const sfxWet = ctx.createGain(); sfxWet.gain.value = 0.35;
   sfxBus.connect(master); sfxBus.connect(sfxWet); sfxWet.connect(echo);
@@ -236,6 +237,59 @@ function gloomSting(t) {
   noise(t, 1.6, { type: 'highpass', f0: 3500, gain: 0.1, attack: 0.004, bus: gloomBus });
   saw(mtof(81), t + 0.05, 1.1, 0.02, 3000, { to: mtof(69), glide: 1, attack: 0.05 });
 }
+// cloud rush theme: a bright festival cue in D major at 150 bpm, I–V–vi–IV.
+// Bouncy octave bass, four-on-the-floor kick with claps, a sparkling sixteenth arpeggio,
+// and a fixed, catchy lead tune so players learn to recognise "it's rush time".
+// It builds: cycle 1 adds the lead, cycle 2 adds a glockenspiel answer and warm pads.
+const RUSH_CH = [
+  { root: 38, tones: [62, 66, 69, 74] },  // D
+  { root: 45, tones: [61, 64, 69, 73] },  // A
+  { root: 47, tones: [62, 66, 71, 74] },  // Bm
+  { root: 43, tones: [62, 67, 71, 74] },  // G
+];
+const RUSH_LEAD = [ // one bar per chord, eighth notes, 0 = rest
+  [78, 0, 81, 0, 86, 85, 83, 81],
+  [81, 0, 0, 76, 78, 0, 76, 73],
+  [74, 0, 78, 0, 83, 81, 78, 0],
+  [79, 81, 83, 0, 86, 0, 85, 0],
+];
+const R_STEP = 0.2; // one eighth note
+let rushMood = false, rstep = 0;
+const sq = (m, t0, dur, gain, lp, o = {}) => tone(mtof(m), t0, dur, { type: 'square', gain, lp, bus: rushBus, ...o });
+function rushBar(t0, ch, b, cycle) {
+  const len = R_STEP * 8;
+  if (b === 0) noise(t0, 1.1, { type: 'highpass', f0: 5000, gain: cycle ? 0.05 : 0.035, attack: 0.004, bus: rushBus }); // splash
+  if (cycle >= 2) for (const m of ch.tones.slice(0, 3)) for (const dt of [-8, 8])
+    tone(mtof(m), t0, len + 0.2, { type: 'sawtooth', gain: 0.008, attack: 0.15, detune: dt, lp: 1800, bus: rushBus }); // warm pad
+  if (b === 3) noise(t0 + len / 2, len / 2, { type: 'bandpass', f0: 800, f1: 6000, q: 1.5, gain: 0.03, attack: len / 2 * 0.9, bus: rushBus }); // lift into the next round
+}
+function rushStep(t0, ch, b, s, cycle) {
+  // drums: kick on every beat, claps on 2 and 4, open hat on the off-beats, a shaker on sixteenths
+  if (s % 2 === 0) { tone(120, t0, 0.22, { to: 48, glide: 0.1, gain: 0.17, bus: rushBus }); tone(2000, t0, 0.015, { type: 'triangle', gain: 0.03, bus: rushBus }); }
+  if (s === 2 || s === 6) for (const off of [0, 0.012, 0.024]) noise(t0 + off, 0.12, { type: 'bandpass', f0: 1500, q: 1, gain: 0.08, attack: 0.002, bus: rushBus });
+  if (s % 2) noise(t0, 0.09, { type: 'highpass', f0: 7000, gain: 0.03, attack: 0.002, bus: rushBus });
+  for (const off of [0, R_STEP / 2]) noise(t0 + off, 0.03, { type: 'highpass', f0: 9000, gain: off ? 0.012 : 0.007, attack: 0.001, bus: rushBus });
+  // bouncy octave bass
+  const bm = ch.root + (s % 2 ? 12 : 0);
+  tone(mtof(bm), t0, R_STEP * 0.85, { type: 'sawtooth', gain: 0.06, lp: 750, attack: 0.004, bus: rushBus });
+  tone(mtof(bm + 12), t0, R_STEP * 0.6, { type: 'triangle', gain: 0.025, lp: 1500, attack: 0.004, bus: rushBus }); // so phones hear it
+  // sparkling arpeggio up and down the chord on sixteenths
+  const arpN = [0, 1, 2, 3, 2, 1, 2, 3];
+  for (const [k, off] of [[0, 0], [1, R_STEP / 2]]) {
+    const m = ch.tones[arpN[(s * 2 + k) % 8]] + 12;
+    tone(mtof(m), t0 + off, 0.12, { type: 'triangle', gain: 0.022, attack: 0.003, bus: rushBus });
+  }
+  // the lead tune, two detuned squares for a bright chiptune-ish brass
+  const n = RUSH_LEAD[b][s];
+  if (cycle >= 1 && n) {
+    const long = !RUSH_LEAD[b][(s + 1) % 8];
+    for (const dt of [-7, 7]) sq(n, t0, long ? R_STEP * 1.8 : R_STEP * 0.9, 0.016, 2600, { attack: 0.008, detune: dt });
+    tone(mtof(n + 12), t0, 0.15, { gain: 0.012, attack: 0.003, bus: rushBus }); // a little shine on top
+  }
+  // the glockenspiel answers the lead an octave up, on the off-beats
+  if (cycle >= 2 && s % 2 && !n) { const m = ch.tones[(s + b) % 4] + 24;
+    tone(mtof(m), t0, 0.6, { gain: 0.022, attack: 0.002, bus: rushBus }); tone(mtof(m) * 3, t0, 0.2, { gain: 0.006, attack: 0.002, bus: rushBus }); }
+}
 function schedule() {
   while (nextT < ctx.currentTime + 0.4) {
     if (gloomMood) {
@@ -243,6 +297,13 @@ function schedule() {
       if (s === 0) gloomBar(nextT, GLOOM_CH[b], b, cycle);
       gloomStep(nextT, GLOOM_CH[b], s, cycle);
       nextT += G_STEP; gstep++;
+      continue;
+    }
+    if (rushMood) {
+      const bar = Math.floor(rstep / 8), b = bar % RUSH_CH.length, s = rstep % 8, cycle = Math.min(2, Math.floor(bar / 4));
+      if (s === 0) rushBar(nextT, RUSH_CH[b], b, cycle);
+      rushStep(nextT, RUSH_CH[b], b, s, cycle);
+      nextT += R_STEP; rstep++;
       continue;
     }
     if (step % 8 === 0 && theme !== THEMES[wantSeason]) seasonIn(nextT); // switch on the next bar line
@@ -331,6 +392,8 @@ const FX = {
 };
 
 /* ---------- public ---------- */
+// glide a fader to a new level from wherever it is now
+function ramp(bus, v, dur) { const t = ctx.currentTime, g = bus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + dur); }
 export function sfx(name, o) {
   if (!pref.sfx || !ctx || ctx.state !== 'running' || !FX[name]) return;
   try { FX[name](o); } catch { /* never let a sound break the game */ }
@@ -359,18 +422,36 @@ export const sound = {
     if (on === gloomMood) return;
     gloomMood = on;
     if (!ctx) return;
-    const t = ctx.currentTime, ramp = (bus, v, dur) => { const g = bus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + dur); };
+    const t = ctx.currentTime;
     if (on) {
       gstep = 0;
-      ramp(calmBus, 0, 0.06);  // cut the music box dead, including notes still ringing
+      ramp(calmBus, 0, 0.06);  // cut the music box (or the rush tune) dead, including notes still ringing
+      ramp(rushBus, 0, 0.06);
       ramp(gloomBus, 1, 0.01);
       if (pref.music && unlocked) { gloomSting(t + 0.03); nextT = Math.max(nextT, t + 1.1); } // let the slam ring before the beat kicks in
     } else {
-      step = Math.ceil(step / 8) * 8; // come back in on a fresh bar
       ramp(gloomBus, 0, 0.5);   // the battle fades away
-      ramp(calmBus, 1, 1.4);    // and the music box eases back
+      if (rushMood) { rstep = Math.ceil(rstep / 8) * 8; ramp(rushBus, 1, 0.6); } // still rushing: back to the rush tune
+      else { step = Math.ceil(step / 8) * 8; ramp(calmBus, 1, 1.4); } // and the music box eases back on a fresh bar
       // a bright A major chord: the sky clears
       if (pref.music && unlocked) for (const m of [57, 61, 64, 69]) tone(mtof(m + 12), t + 0.05, 2.2, { type: 'triangle', gain: 0.03, attack: 0.04, bus: musicBus });
+    }
+  },
+  // a cloud rush swaps the music box for its own upbeat festival tune (a gloom cloud still wins while it's about)
+  setRush(on) {
+    if (on === rushMood) return;
+    rushMood = on;
+    if (!ctx || gloomMood) return; // the gloom theme hands back to whichever is right when it ends
+    const t = ctx.currentTime;
+    if (on) {
+      rstep = 0;
+      ramp(calmBus, 0, 0.4);
+      ramp(rushBus, 1, 0.01);
+      if (pref.music && unlocked) nextT = Math.max(nextT, t + 1.0); // the rush fanfare plays first, then the beat drops in
+    } else {
+      step = Math.ceil(step / 8) * 8;
+      ramp(rushBus, 0, 0.9);
+      ramp(calmBus, 1, 1.6);
     }
   },
   // weather beds and night music follow the sky
