@@ -80,7 +80,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | 😠 | **Gloom cloud** | From Lv 5, a grumpy cloud drifts in and swallows other clouds. Blow clouds away from it, or tap it to chase it off for 🪙. It starts at 3 taps and grows bigger and tougher as your village levels up |
 | ⚡ | **Cloud Rush** | Every so often the whole village wishes at once: the sky glows gold, wishes run out faster, more houses wish and clouds pour in, but every wish pays ×1.5 or more. It comes more often and moves faster as you level up |
 | 🛠️ | **Workshop** | Stronger wind, more clouds, richer houses, slower falling weather, and 🫙 weather jars |
-| 💤 | **Offline income** | Your village keeps earning for up to 8 hours while you're away |
+| 💤 | **Offline income** | Your village keeps earning while you're away: the first hour in full, then slower and slower, up to 8 hours. You get half when you come back. Grant 3 wishes within 3 minutes for the other half, with every wish paying ×1.5 meanwhile |
 | 🎈 | **Hot-air balloons** | They drift by now and then. Tap one for a gift! |
 | 🎵 | **Music & sound** | Each season has its own soundtrack: a spring music box with birdsong, a summer marimba with a shaker, an autumn guitar with rustling wind, and a winter celesta with sleigh bells. There are also rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
 

@@ -278,9 +278,11 @@ function resolve(p) {
     if (m === 'rainbow' && p.type === 'rainbow') mul = 3;
     if (m === 'storm' && (p.type === 'storm' || p.type === 'hail')) mul = 2;
     if (rushOn()) mul *= rushPay();
+    if (wakeOn()) mul *= WAKE_MUL;
     const v = Math.round(T[p.type].v * (1 + lotLv(p.i) * 0.1) * (1 + S.up.build * 0.1) * mul * (1 + Math.min(combo, 10) * 0.1) * (goldOn() ? 2 : 1));
     combo++; S.bestCombo = Math.max(S.bestCombo, combo); sfx('deliver', { combo });
     S.coins += v; S.total += v; S.lots[p.i]++;
+    wakeDeliver();
     gainXP(T[p.type].v);
     floatT(x, y - 8, '+' + v, '#b0760c', 22); floatT(x, y + 18, t('th.' + p.type), '#3b3228', 14);
     burst(x, y, '#f2cf5b', 18);
@@ -732,7 +734,7 @@ function update(dt) {
     // wishes wait patiently while a beginner is being coached
     } else if (!(coachOn && S.tut < 2) && (l.req.t -= dt * (rushOn() ? rushPace() : 1)) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
   }
-  helpTick(dt); rushTick(dt);
+  helpTick(dt); rushTick(dt); wakeTick(dt);
   mischief(dt); syncGloomTune();
   for (const p of pend) if ((p.t -= dt) <= 0) resolve(p);
   pend = pend.filter(p => p.t > 0);
@@ -1191,6 +1193,7 @@ function draw() {
     g.restore();
   }
   drawRush();
+  drawWake();
   drawCoach();
   drawCoins();
   drawBanner();
@@ -1250,6 +1253,45 @@ function drawRush() {
   g.save(); g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.clip();
   g.fillStyle = 'rgba(242,182,74,.35)'; g.fillRect(px, py, pw * (left / rushLen), ph); g.restore();
   g.fillStyle = '#8a5a08'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, W / 2, py + ph / 2 + 1);
+  g.restore();
+}
+
+/* ---------- welcome back: offline coins thin out the longer you are away, and half of them wait for you to play ---------- */
+// S.wake = { c: coins still waiting, n: wishes granted so far, t: seconds left }. For those seconds every wish also pays ×1.5.
+const WAKE_T = 180, WAKE_N = 3, WAKE_MUL = 1.5;
+const wakeOn = () => !!(S.wake && S.wake.t > 0);
+// minutes away that count: the first hour in full, the next two at half, then a fifth, and nothing past 8 hours
+function awayMinutes(min) {
+  const m = Math.min(min, 480);
+  return Math.min(m, 60) + clamp(m - 60, 0, 120) * 0.5 + clamp(m - 180, 0, 300) * 0.2;
+}
+function wakeTick(dt) {
+  if (!wakeOn()) return;
+  if ((S.wake.t -= dt) > 0) return;
+  const missed = S.wake.c; S.wake = null;
+  if (missed) { toast(t('wakeMiss'), t('wakeMissD', { n: missed })); sfx('wrong'); } else toast(t('wakeEnd'));
+  mark();
+}
+function wakeDeliver() {
+  const w = S.wake;
+  if (!wakeOn() || !w.c) return;
+  if (++w.n < WAKE_N) return;
+  const c = w.c; w.c = 0;
+  S.coins += c; S.total += c; flyCoins(W / 2, Math.max(skyTop + 40, H * 0.3), c);
+  banner = { txt: t('wakeGot'), t: 0, max: 2 }; toast(t('wakeGot'), t('coinsN', { n: c })); sfx('level');
+}
+function drawWake() {
+  if (!wakeOn()) return;
+  const w = S.wake, s = Math.ceil(w.t), time = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const label = (w.c ? t('wakeHud', { a: w.n, b: WAKE_N }) + ' · ' : '') + t('wakeBoost', { m: WAKE_MUL }) + ' · ' + time;
+  g.save();
+  g.font = `700 ${clamp(Math.round(13 * cs + 2), 14, 18)}px "Noto Sans SC","Noto Sans KR",sans-serif`;
+  const tw = g.measureText(label).width, pw = tw + 34, ph = 30, px = W / 2 - pw / 2, py = Math.max(8, skyTop - 30) + (rushOn() ? 36 : 0);
+  g.fillStyle = 'rgba(240,250,236,.94)'; g.strokeStyle = 'rgba(95,154,76,.85)'; g.lineWidth = 2;
+  g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.fill(); g.stroke();
+  g.save(); g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.clip();
+  g.fillStyle = 'rgba(126,190,98,.3)'; g.fillRect(px, py, pw * (w.t / WAKE_T), ph); g.restore();
+  g.fillStyle = '#3d6b2c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, W / 2, py + ph / 2 + 1);
   g.restore();
 }
 
@@ -1822,6 +1864,7 @@ function normalise(d) {
   s.daily = cleanDaily(d.daily);
   if (d.seaOff !== undefined) s.seaOff = int(d.seaOff, -1e6, 1e6, 0);
   s.deal = day(d.deal); // the day today's deal was bought
+  if (isObj(d.wake) && int(d.wake.t, 0, WAKE_T, 0) > 0) s.wake = { c: int(d.wake.c, 0, 1e7, 0), n: int(d.wake.n, 0, WAKE_N, 0), t: int(d.wake.t, 0, WAKE_T, 0) };
   if (isObj(d.seaDay) && day(d.seaDay.d)) s.seaDay = { d: d.seaDay.d, n: int(d.seaDay.n, 0, 1000, 0) };
   return s;
 }
@@ -1865,10 +1908,21 @@ export const Game = {
   offlineIncome(sinceMs) {
     const min = (Date.now() - sinceMs) / 60000;
     if (!(min > 2)) return;
-    const amt = Math.floor(Math.min(min, 480) * income()); if (amt < 1) return;
+    const amt = Math.floor(awayMinutes(min) * income()); if (amt < 1) return;
     const h = Math.floor(Math.min(min, 480) / 60), m = Math.floor(Math.min(min, 480) % 60);
-    showModal(`<div class="card"><h2>${t('back')}</h2><p>${t('away', { t: t('dur', { h, m }) })}</p><span class="big">+${amt}</span><button class="pri wide" type="button">${t('collect')}</button></div>`,
-      () => { S.coins += amt; S.total += amt; flyCoins(W / 2, H * 0.45, amt); mark(); });
+    const note = `<p class="awaynote">${t('awayNote')}</p>`;
+    if (amt < 20) { // too little to split
+      showModal(`<div class="card"><h2>${t('back')}</h2><p>${t('away', { t: t('dur', { h, m }) })}</p><span class="big">+${amt}</span>${note}<button class="pri wide" type="button">${t('collect')}</button></div>`,
+        () => { S.coins += amt; S.total += amt; flyCoins(W / 2, H * 0.45, amt); mark(); });
+      return;
+    }
+    // half now; the other half once three wishes are granted within three minutes, with coins ×1.5 meanwhile
+    const now = Math.ceil(amt / 2), later = amt - now + (S.wake ? S.wake.c : 0); // a challenge left unfinished last time carries over
+    S.wake = null; // so the old one cannot run out while this card is open
+    showModal(`<div class="card wakec"><h2>${t('back')}</h2><p>${t('away', { t: t('dur', { h, m }) })}</p><span class="big">+${now}</span>
+      <div class="wakebox"><b>${t('wakeMore', { n: WAKE_T / 60 })} <em>+${later}</em></b><small>${t('wakeTime', { s: WAKE_T / 60, m: WAKE_MUL })}</small></div>
+      ${note}<button class="pri wide" type="button">${t('wakeGo')}</button></div>`,
+      () => { S.coins += now; S.total += now; flyCoins(W / 2, H * 0.45, now); S.wake = { c: later, n: 0, t: WAKE_T }; mark(); });
   },
   toast,
 };

@@ -127,6 +127,13 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .modal .card{background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:24px 28px;text-align:center;max-width:340px;box-shadow:0 8px 0 rgba(59,50,40,.1);animation:pop .5s var(--ease)}
 .modal h2{font:400 36px/1.1 var(--disp);margin:0 0 8px}
 .modal .big{display:block;font:400 52px/1.1 var(--disp);color:var(--gold);margin:6px 0 14px}
+/* welcome back: the second half waits for three wishes */
+.modal .wakec .big{margin-bottom:10px}
+.wakebox{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#eef6e8;border:1.5px dashed #8fbf78;text-align:center}
+.wakebox b{display:block;font-size:14px;color:#3d6b2c}
+.wakebox em{font-style:normal;font:700 20px/1 system-ui,sans-serif;color:var(--gold);margin-left:4px}
+.wakebox small{display:block;font-size:12px;color:var(--soft);margin-top:4px}
+.awaynote{font-size:12px;color:var(--soft);line-height:1.45;margin:0 0 12px}
 
 /* ---------- slide-in panel ---------- */
 .sheet-wrap{position:fixed;inset:0;z-index:20;background:rgba(40,52,64,.28);display:flex;justify-content:flex-end;animation:fade .25s}
