@@ -53,7 +53,7 @@ function rng(seed) { let s = 7; for (const ch of seed) s = (s * 31 + ch.charCode
 function wpick(o) { let s = 0; for (const k in o) s += o[k]; let r = rand() * s, last; for (const k in o) { last = k; r -= o[k]; if (r <= 0) return k; } return last; }
 
 const fresh = () => ({ coins: 40, xp: 0, lv: 1, up: { wind: 0, spring: 0, build: 0, slow: 0 }, bottle: 1, found: {}, made: {},
-  lots: [0, 0, 0, 0, 0], guided: 0, daily: null, login: { last: '', streak: 0, claimed: '' }, seen: Date.now(), tut: 0, gold: 0, bestCombo: 0, total: 0, dexSeen: {} });
+  lots: [0, 0, 0, 0, 0], guided: 0, daily: null, login: { last: '', streak: 0, claimed: '' }, seen: Date.now(), tut: 0, hint: {}, gold: 0, bestCombo: 0, total: 0, dexSeen: {} });
 let S = fresh();
 
 /* ---------- canvas & runtime ---------- */
@@ -197,13 +197,42 @@ const puffs = () => PUFF.map(p => [p[0] + (rand() - 0.5) * 0.12, p[1] + (rand() 
 function baseWeights() {
   const w = { water: 1.2, warm: 1, cold: 0.8, spark: 0.6, dust: 0.7, star: 0.5 }, m = mod();
   if (m === 'warm') w.warm = 2; if (m === 'cold') w.cold = 2; if (m === 'storm') w.spark = 1.8;
-  for (const l of L) if (l.req) { // nudge towards what villagers want
-    const k = Object.keys(RCP).find(k => RCP[k] === l.req.type);
-    for (const b of k.split('+')) if (w[b] != null) w[b] += 0.3;
-  }
+  for (const l of L.slice(0, N)) if (l.req) // lean hard towards what villagers want
+    for (const b of basesOf(l.req.type)) if (w[b] != null) w[b] += 0.8;
   for (const b of BASES) if (T[b].lv > S.lv) delete w[b];
   envBase(w);
   return w;
+}
+// the base clouds a weather is made from, all the way down (rainbow → rain + sun → water, warm, warm, warm)
+function basesOf(w) { const k = Object.keys(RCP).find(k => RCP[k] === w); return k ? k.split('+').flatMap(basesOf) : [w]; }
+// base clouds still missing from the sky before this weather can be made (weather already made counts as done)
+function missingFor(w) {
+  const made = new Set(clouds.filter(c => c.w && !c.dead).map(c => c.type));
+  if (made.has(w)) return [];
+  const k = Object.keys(RCP).find(k => RCP[k] === w);
+  const need = k.split('+').flatMap(p => made.has(p) ? [] : basesOf(p));
+  const have = {};
+  for (const c of clouds) if (!c.w && !c.dead && c.x > -30 && c.x < W + 30) have[c.type] = (have[c.type] || 0) + 1;
+  return need.filter(b => !(have[b]-- > 0));
+}
+// helper clouds fade in near the edge of the sky and drift inwards, instead of a long trip from off-screen
+let helpT = 2;
+function spawnHelp(type, k = 0) {
+  const left = rand() < 0.5, y = skyTop + 10 + rand() * Math.max(20, relY - 80 - skyTop);
+  spawnBase(type, left ? W * (0.08 + k * 0.05) : W * (0.92 - k * 0.05), y);
+}
+function helpTick(dt) {
+  if ((helpT -= dt) > 0) return;
+  helpT = 2.2;
+  // the most urgent wish that cannot be made from what is in the sky gets one missing cloud
+  const wishes = L.slice(0, N).filter(l => l.req).sort((a, b) => a.req.t - b.req.t);
+  for (const l of wishes) { const miss = missingFor(l.req.type); if (miss.length) { if (clouds.length < 14) spawnHelp(miss[0]); return; } }
+}
+// a weather was wasted on the wrong house: if someone still wants it, send everything needed to make it again
+function refill(type) {
+  if (!L.slice(0, N).some(l => l.req && l.req.type === type)) return;
+  missingFor(type).slice(0, 4).forEach((b, k) => { if (clouds.length < 15) spawnHelp(b, k); });
+  helpT = 2.2;
 }
 function spawnBase(type, x, y) {
   const left = x == null ? rand() < 0.5 : x < W / 2, dir = left ? 1 : -1;
@@ -257,9 +286,9 @@ function resolve(p) {
     if (p.type === 'rainbow') fx.push({ k: 'bow', x, y: baseY, t: 0, max: 2.4 });
     bump('fulfill'); bump('coins', v); bump('combo', combo);
     l.req = null; l.cool = (2 + rand() * 4) * coolMul();
-    if (S.tut === 1) { S.tut = 2; tipT = 7; }
-  } else if (l.req) { floatT(x, y, t('wrong'), '#9a4a3a', 14); combo = 0; l.shake = 1; sfx('wrong'); }
-  else floatT(x, y, t('notNeed'), '#6b5f52', 14);
+    if (S.tut === 1) { S.tut = 2; tipT = 9; }
+  } else if (l.req) { floatT(x, y, t('wrong'), '#9a4a3a', 14); combo = 0; l.shake = 1; sfx('wrong'); refill(p.type); }
+  else { floatT(x, y, t('notNeed'), '#6b5f52', 14); refill(p.type); }
   mark();
 }
 function gainXP(x) {
@@ -282,6 +311,7 @@ function newReq(i) {
   // higher village level: wishes run out faster (down to 55% of the time)
   const dur = (32 + rand() * 18 + (SLOW_W.includes(type) ? 15 : 0) + (type === 'moonbow' ? 10 : 0)) * Math.max(0.55, 1 - (S.lv - 1) * 0.045);
   L[i].req = { type, t: dur, max: dur, age: 0 };
+  helpT = Math.min(helpT, 0.8); // check soon whether the sky has what this wish needs
 }
 // how many houses may be wishing at the same time
 const maxActive = () => Math.min(N, 1 + Math.ceil(S.lv / 2));
@@ -604,8 +634,10 @@ function update(dt) {
     if (!l.req) {
       l.cool -= dt;
       if (l.cool <= 0) { if (active < maxActive()) { newReq(i); active++; } else l.cool = 1 + rand() * 2; }
-    } else if ((l.req.t -= dt) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
+    // wishes wait patiently while a beginner is being coached
+    } else if (!(coachOn && S.tut < 2) && (l.req.t -= dt) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
   }
+  helpTick(dt);
   mischief(dt); syncGloomTune();
   for (const p of pend) if ((p.t -= dt) <= 0) resolve(p);
   pend = pend.filter(p => p.t > 0);
@@ -637,10 +669,13 @@ function update(dt) {
   for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < 1.8);
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.max);
   evT -= dt;
-  if (!balloon && evT <= 0) { balloon = { x: -40, y: H * (0.12 + rand() * 0.18), vx: 28 + rand() * 14 }; evT = 50 + rand() * 50; }
-  if (balloon) { balloon.x += balloon.vx * dt; if (balloon.x > W + 60) balloon = null; }
+  // the balloon flies below the top-left panels (skyTop) so the labels never cover it or swallow the tap
+  const bTop = skyTop + 36, bBot = Math.max(bTop, relY - 80);
+  if (!balloon && evT <= 0) { balloon = { x: -40, y: bTop + rand() * (bBot - bTop), vx: 28 + rand() * 14 }; evT = 50 + rand() * 50; }
+  if (balloon) { balloon.y = clamp(balloon.y, bTop, bBot); balloon.x += balloon.vx * dt; if (balloon.x > W + 60) balloon = null; }
   const now = performance.now(); trail = trail.filter(p => now - p.t < 450);
   if (tipT > 0 && (tipT -= dt) <= 0 && S.tut === 2) { S.tut = 3; changed(); }
+  coachTick(dt);
 }
 
 /* ---------- painting ---------- */
@@ -1057,8 +1092,169 @@ function draw() {
     g.fillStyle = '#b0760c'; g.fillText(t('combo', { n: combo }), 0, 0);
     g.restore();
   }
+  drawCoach();
   drawCoins();
   drawBanner();
+}
+
+/* ---------- coach: arrows and floating words (no box) that walk a beginner through the first moves ---------- */
+// S.tut: 0 merge two clouds → 1 deliver the weather → 2 well done → 3 finished.
+// The first gloom cloud and the first balloon get an arrow too (S.hint remembers they were shown).
+let coachOn = false, coach = null, cPair = null, cT = 0, cFade = 0, cKey = '';
+const cLive = { gloom: false, balloon: false };
+function coachTick(dt) {
+  cT += dt;
+  for (const k of ['gloom', 'balloon']) { // once the first one is gone (chased off, popped or flown away) stop pointing
+    const live = k === 'gloom' ? gloom : balloon;
+    if (live && !S.hint[k]) cLive[k] = true;
+    else if (!live && cLive[k]) { cLive[k] = false; S.hint[k] = 1; mark(); }
+  }
+  coach = plan();
+  if (coachOn && S.tut < 2) { // make sure some house wants the weather the beginner is making
+    const c = clouds.filter(c => c.w && !c.dead).pop(), want = c ? c.type : cPair && RCP[pair(cPair[0].type, cPair[1].type)];
+    const lots = L.slice(0, N);
+    if (want && T[want].v && !lots.some(l => l.req && l.req.type === want)) {
+      const l = lots.find(l => !l.req) || lots.find(l => l.req);
+      l.req = { type: want, t: 45, max: 45, age: 0 };
+    }
+  }
+  const key = coach ? coach.k : '';
+  if (key !== cKey) { cKey = key; cFade = 0; }
+  cFade = Math.min(1, cFade + dt * 2.5);
+}
+function plan() {
+  if (gloom && !S.hint.gloom) return { k: 'gloom', at: gloom, r: gloom.r, pips: gloom.hp };
+  if (balloon && !S.hint.balloon) return { k: 'balloon', at: balloon, r: 34 };
+  if (!coachOn || S.tut >= 3) return null;
+  if (S.tut === 0) {
+    const ok = c => c && !c.dead && !c.w && c.age > 0.4 && c.x > c.r * 0.5 && c.x < W - c.r * 0.5;
+    if (!cPair || !ok(cPair[0]) || !ok(cPair[1])) { // the closest pair that makes something, preferring what a house wants
+      cPair = null; let bd = 1e9;
+      const cs2 = clouds.filter(ok), wanted = new Set(L.slice(0, N).map(l => l.req && l.req.type));
+      for (let i = 0; i < cs2.length; i++) for (let j = i + 1; j < cs2.length; j++) {
+        const res = RCP[pair(cs2[i].type, cs2[j].type)];
+        if (!res || T[res].lv > S.lv) continue;
+        const d = Math.hypot(cs2[i].x - cs2[j].x, cs2[i].y - cs2[j].y) * (wanted.has(res) ? 1 : 2.5);
+        if (d < bd) { bd = d; cPair = [cs2[i], cs2[j]]; }
+      }
+    }
+    return cPair ? { k: 'merge', from: cPair[0], to: cPair[1] } : { k: 'wait' };
+  }
+  if (S.tut === 1) {
+    const c = clouds.filter(c => c.w && !c.dead).pop();
+    if (!c) { if (!pend.length) S.tut = 0; return null; } // it rained on the wrong house: make another
+    const i = L.findIndex((l, j) => j < N && l.req && l.req.type === c.type);
+    if (i < 0 || clamp(Math.floor(c.x / lw), 0, N - 1) === i) return { k: 'tap', at: c, r: c.r };
+    return { k: 'push', from: c, to: { x: lotX(i), y: reqY(i) - 34 * sc }, w: c.type, home: i };
+  }
+  return { k: 'done' };
+}
+const CJK = /[⺀-鿿가-힯＀-￯　-〿]/;
+function wrapText(txt, maxW) {
+  const tokens = txt.match(/[⺀-鿿가-힯＀-￯　-〿]|[^\s⺀-鿿가-힯＀-￯　-〿]+|\s+/g) || [];
+  const lines = []; let cur = '';
+  for (const tk of tokens) {
+    const next = cur + tk;
+    if (cur && g.measureText(next.trim()).width > maxW && !/^[，。！？、」』）,.!?]$/.test(tk)) { lines.push(cur.trim()); cur = /\s/.test(tk) ? '' : tk; }
+    else cur = next;
+  }
+  if (cur.trim()) lines.push(cur.trim());
+  return lines;
+}
+// words with a dark outline, readable on any sky; returns the block's size
+function coachWords(txt, x, y, below, col = '#fffaf0') {
+  const fs = clamp(Math.round(14 * cs + 3), 16, 22), lh = fs * 1.3;
+  g.font = `400 ${fs}px "Noto Sans SC","Noto Sans KR",sans-serif`; // regular weight: light and airy over the sky
+  const lines = wrapText(txt, Math.min(W - 32, CJK.test(txt) ? 300 : 340));
+  const w = Math.max(...lines.map(l => g.measureText(l).width)), h = lines.length * lh;
+  const cx = clamp(x, w / 2 + 14, W - w / 2 - 14), top = clamp(below ? y : y - h, 8, H - h - 8);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  lines.forEach((l, k) => {
+    const ly = top + lh * (k + 0.5);
+    g.strokeStyle = 'rgba(34,28,40,.72)'; g.lineWidth = fs * 0.3; g.strokeText(l, cx, ly);
+    g.fillStyle = col; g.fillText(l, cx, ly);
+  });
+  return { x: cx, top, h, w };
+}
+// a fat, marching arrow along a gentle curve, with a fingertip sliding along it when it is a swipe
+function coachArrow(x1, y1, x2, y2, bend, swipe) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+  const qx = (x1 + x2) / 2 - dy * bend, qy = (y1 + y2) / 2 + dx * bend;
+  const curve = () => { g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(qx, qy, x2, y2); };
+  g.save(); g.lineCap = 'round';
+  curve(); g.strokeStyle = 'rgba(34,28,40,.55)'; g.lineWidth = 9; g.stroke();
+  curve(); g.strokeStyle = '#fffaf0'; g.lineWidth = 5; g.setLineDash([14, 10]); g.lineDashOffset = -cT * 40; g.stroke();
+  g.setLineDash([]);
+  const tx = x2 - qx, ty = y2 - qy, tl = Math.hypot(tx, ty) || 1, ux = tx / tl, uy = ty / tl, hs = clamp(len * 0.35, 12, 18);
+  g.beginPath(); g.moveTo(x2 + ux * 4, y2 + uy * 4);
+  g.lineTo(x2 - ux * hs - uy * hs * 0.7, y2 - uy * hs + ux * hs * 0.7);
+  g.lineTo(x2 - ux * hs + uy * hs * 0.7, y2 - uy * hs - ux * hs * 0.7); g.closePath();
+  g.fillStyle = '#fffaf0'; g.strokeStyle = 'rgba(34,28,40,.6)'; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke(); g.fill();
+  if (swipe) { // fingertip sliding along the path
+    const p = (cT * 0.7) % 1, e = p < 0.8 ? p / 0.8 : 1, a = p < 0.8 ? Math.min(1, p * 6) : 1 - (p - 0.8) / 0.2;
+    const fx2 = (1 - e) ** 2 * x1 + 2 * (1 - e) * e * qx + e * e * x2, fy2 = (1 - e) ** 2 * y1 + 2 * (1 - e) * e * qy + e * e * y2;
+    g.globalAlpha *= a;
+    g.beginPath(); g.arc(fx2, fy2, 15, 0, 6.283); g.fillStyle = 'rgba(255,250,240,.35)'; g.fill();
+    g.beginPath(); g.arc(fx2, fy2, 9, 0, 6.283); g.fillStyle = '#fffaf0'; g.fill(); g.strokeStyle = 'rgba(34,28,40,.6)'; g.lineWidth = 2; g.stroke();
+  }
+  g.restore();
+}
+// a bobbing arrow pointing at something to tap, with a pulsing ring around it; words on the far side
+function coachPoint(x, y, r, txt, col, pips) {
+  const bob = Math.sin(cT * 5) * 6, up = y - r - 130 > skyTop - 40, s = up ? -1 : 1;
+  const tip = y + s * (r + 12), tail = tip + s * 52;
+  g.save();
+  const pr = r + 8 + Math.sin(cT * 4) * 4;
+  g.beginPath(); g.arc(x, y, pr, 0, 6.283); g.strokeStyle = 'rgba(34,28,40,.4)'; g.lineWidth = 6; g.stroke();
+  g.strokeStyle = col; g.lineWidth = 3; g.setLineDash([10, 8]); g.lineDashOffset = -cT * 30; g.stroke(); g.setLineDash([]);
+  g.restore();
+  coachArrow(x, tail + s * bob, x, tip + s * bob, 0, false);
+  const b = coachWords(txt, x, tail + s * 10, !up, col);
+  if (pips != null) { // taps still needed
+    const py = up ? b.top - 14 : b.top + b.h + 14;
+    for (let k = 0; k < 3; k++) {
+      g.beginPath(); g.arc(b.x + (k - 1) * 20, py, 6, 0, 6.283);
+      g.fillStyle = k < pips ? col : 'rgba(255,250,240,.25)'; g.fill(); g.strokeStyle = 'rgba(34,28,40,.7)'; g.lineWidth = 2; g.stroke();
+    }
+  }
+}
+function drawCoach() {
+  const c = coach;
+  if (!c || paused || held) return;
+  g.save(); g.globalAlpha = cFade;
+  if (c.k === 'gloom') coachPoint(c.at.x, c.at.y, c.r, t('co.gloom'), '#ffe08a', c.pips);
+  else if (c.k === 'balloon') coachPoint(c.at.x, c.at.y + Math.sin(clock * 1.6) * 6, c.r, t('co.balloon'), '#fffaf0');
+  else if (c.k === 'tap') coachPoint(c.at.x, c.at.y, c.r, t('co.tap'), '#fffaf0');
+  else if (c.k === 'wait') coachWords(t('co.wait'), W / 2, skyTop + 6, true);
+  else if (c.k === 'merge' || c.k === 'push') {
+    const a = c.from, b = c.to, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    const ra = a.r * 0.95, rb = c.k === 'merge' ? b.r * 0.95 : 0;
+    if (d > ra + rb + 16) coachArrow(a.x + ux * ra, a.y + uy * ra, b.x - ux * rb, b.y - uy * rb, c.k === 'merge' ? 0.18 : -0.12, true);
+    if (c.k === 'push') { // light up the house that wants it, and ring its wish bubble
+      const x = lotX(c.home), y = reqY(c.home), pr = 26 * sc + 6 + Math.sin(cT * 4) * 3;
+      g.save(); g.globalAlpha *= 0.6 + Math.sin(cT * 4) * 0.3; g.fillStyle = 'rgba(255,236,150,.6)';
+      g.beginPath(); g.ellipse(x, baseY, 66 * sc, 15 * sc, 0, 0, 6.283); g.fill(); g.restore();
+      g.save(); g.beginPath(); g.arc(x, y, pr, 0, 6.283); g.strokeStyle = 'rgba(34,28,40,.4)'; g.lineWidth = 6; g.stroke();
+      g.strokeStyle = '#fffaf0'; g.lineWidth = 3; g.setLineDash([10, 8]); g.lineDashOffset = -cT * 30; g.stroke(); g.restore();
+    }
+    if (c.k === 'merge') {
+      const rTop = Math.max(a.r, b.r), top = Math.min(a.y, b.y) - rTop - 14, above = top - 60 > skyTop - 40;
+      coachWords(t('co.merge'), (a.x + b.x) / 2, above ? top : Math.max(a.y, b.y) + rTop + 14, !above);
+    } else { // words stay with the cloud being pushed, not down among the houses
+      const above = a.y - a.r - 74 > skyTop - 40;
+      coachWords(t('co.push', { w: wn(c.w) }), a.x, above ? a.y - a.r - 14 : a.y + a.r + 14, !above);
+    }
+  } else if (c.k === 'done') {
+    const el = $('#guideBtn'), cr = cv.getBoundingClientRect();
+    if (el && el.offsetParent) {
+      const r = el.getBoundingClientRect(), x = r.left - cr.left + r.width / 2, y = r.bottom - cr.top, bob = Math.sin(cT * 5) * 5;
+      // words sit below the status panels (skyTop) so nothing covers them; a straight arrow climbs to the button
+      const top = Math.max(y + 80, skyTop);
+      coachArrow(x, top - 8 + bob, x, y + 10 + bob, 0, false);
+      coachWords(t('co.done'), x - 100, top, true, '#fffaf0');
+    } else coachWords(t('co.done'), W / 2, skyTop + 6, true);
+  }
+  g.restore();
 }
 
 /* ---------- input ---------- */
@@ -1300,12 +1496,6 @@ function renderTop() {
   if (goldOn()) mc.append(' · ' + t('chestGold'));
   if (openTab) $('#panelT').textContent = panelTitle();
 }
-function renderTip() {
-  const el = $('#tip'), k = S.tut < 3 ? 'tip' + S.tut : '';
-  const was = el.hidden;
-  el.hidden = !k; if (k && el.textContent !== t(k)) el.textContent = t(k);
-  if (was !== el.hidden || (k && el.dataset.k !== k)) { el.dataset.k = k; measureHud(); }
-}
 
 /* ---------- loop ---------- */
 let last = performance.now(), lastPanel = 0, paneDown = false, held = false;
@@ -1319,7 +1509,7 @@ function frame(now) {
   } else update(dt);
   draw();
   if (panelDirty && openTab && !paneDown && now - lastPanel > 400) { lastPanel = now; renderPanel(); }
-  renderTop(); renderTip();
+  renderTop();
   requestAnimationFrame(frame);
 }
 
@@ -1335,6 +1525,7 @@ function normalise(d) {
   s.up = Object.assign(fresh().up, (d && d.up) || {});
   s.login = Object.assign(fresh().login, (d && d.login) || {});
   if (!Array.isArray(s.lots) || s.lots.length < 5) s.lots = [0, 0, 0, 0, 0];
+  s.hint = Object.assign({}, (d && d.hint) || {});
   return s;
 }
 
@@ -1344,7 +1535,6 @@ export const Game = {
     const ro = new ResizeObserver(resize); ro.observe(box); resize();
     document.fonts?.ready.then(measureHud);
     rollDay();
-    renderTip();
     const y0 = skyTop + 20;
     spawnBase('water', W * 0.22, y0 + 20); spawnBase('warm', W * 0.62, y0 + 50); spawnBase('water', W * 0.85, y0);
     for (const c of clouds) { c.vx *= 0.2; c.age = 5; }
@@ -1357,9 +1547,15 @@ export const Game = {
   openPanel, closePanel,
   onChange(f) { changed = f; },
   // the beginner's guide freezes the sky while it talks
-  hold(on) { held = on; ptr = null; trail = []; if (on) closePanel(); },
+  hold(on) {
+    held = on; ptr = null; trail = []; if (on) closePanel();
+    if (on && S.tut === 2) { S.tut = 3; tipT = 0; mark(); } // they found the guide: the "tap here" hint has done its job
+  },
   guided() { if (!S.guided) { S.guided = 1; mark(); } },
   needsGuide: () => !S.guided && !S.total,
+  // hands-on coaching for the first merge and delivery
+  needsCoach: () => S.tut < 3,
+  startCoach() { coachOn = true; cFade = 0; },
   // screen regions the guide can spotlight, in page pixels
   areas() {
     const r = cv.getBoundingClientRect(), top = Math.min(...Array.from({ length: N }, (_, i) => reqY(i))) - 34 * sc;

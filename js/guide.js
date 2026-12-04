@@ -72,7 +72,8 @@ function place() {
 }
 function render(dir = 1) {
   const s = STEPS[i], last = i === STEPS.length - 1;
-  card.innerHTML = `<div class="gk">${t('gu.kick', { a: i + 1, b: STEPS.length })}</div>
+  card.innerHTML = `<button type="button" class="x gx" data-g="close" aria-label="${t('gu.close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="gk">${t('gu.kick', { a: i + 1, b: STEPS.length })}</div>
     <h2 id="guT">${t('gt.' + s.k)}</h2>
     ${s.demo ? demo(s.demo) : ''}
     <p>${t('gd.' + s.k)}</p>

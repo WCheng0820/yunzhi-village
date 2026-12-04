@@ -66,11 +66,12 @@ function openGuide() {
 }
 $('#guideBtn').addEventListener('click', openGuide);
 $('#guideBtn2').addEventListener('click', openGuide);
-// new players get the tour once nothing else (sign-in, welcome-back card) is on screen
+// new players learn by doing: arrows on the sky walk them through the first merge and delivery
+// once nothing else (sign-in, welcome-back card) is on screen. The ? button still opens the full tour.
 const guideFrom = Date.now() + 1500; // give the sign-in check a moment to decide whether to show its dialog
 const guideWait = setInterval(() => {
-  if (!Game.needsGuide()) { clearInterval(guideWait); return; }
-  if (Date.now() > guideFrom && $('#auth').hidden && $('#modal').hidden && $('#disc').hidden) { clearInterval(guideWait); setTimeout(openGuide, 400); }
+  if (!Game.needsCoach()) { clearInterval(guideWait); return; }
+  if (Date.now() > guideFrom && $('#auth').hidden && $('#modal').hidden && $('#disc').hidden) { clearInterval(guideWait); setTimeout(Game.startCoach, 400); }
 }, 500);
 
 let offlineDone = false;

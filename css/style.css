@@ -78,8 +78,6 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .jar .a2{stroke:#5a9ad6}
 .jar .badge{background:var(--blue)}
 .jar.shake{animation:wiggle .5s ease-in-out}
-.tip{position:relative;width:max-content;max-width:min(440px,calc(100vw - 130px));text-align:left !important;background:rgba(255,250,240,.95);border:1.5px solid var(--line);border-radius:16px;padding:10px 16px;font-size:15px;text-align:center;pointer-events:none;box-shadow:0 4px 0 rgba(59,50,40,.1);animation:rise .5s var(--ease)}
-.tip[hidden]{display:none}
 
 /* welcome-back card on the stage */
 .modal{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:rgba(246,240,228,.45);padding:16px;animation:fade .3s}
@@ -246,7 +244,6 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @keyframes slideOut{to{transform:translateX(105%)}}
 @keyframes toastIn{from{transform:translateX(-120%) rotate(-4deg)}to{transform:none}}
 @keyframes toastOut{to{transform:translateX(-120%);opacity:0}}
-.tip{animation:rise .5s var(--ease)}
 
 /* ---------- beginner's guide ---------- */
 .guide{position:fixed;inset:0;z-index:30;animation:fade .3s}
@@ -260,8 +257,12 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .gcard.in>*:nth-child(2){animation-delay:.04s}.gcard.in>*:nth-child(3){animation-delay:.08s}.gcard.in>*:nth-child(4){animation-delay:.12s}
 @keyframes gin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @keyframes ginb{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
-.gk{font-size:12px;color:var(--roof);font-weight:700;letter-spacing:.04em}
-.gcard h2{font:400 30px/1.15 var(--disp);margin:2px 0 6px}
+.gk{font-size:12px;color:var(--roof);font-weight:700;letter-spacing:.04em;padding-right:40px}
+.gcard h2{font:400 30px/1.15 var(--disp);margin:2px 0 6px;padding-right:36px}
+/* close button in the card's top-right corner; it stays still while the step content slides */
+.gcard .gx{position:absolute;top:8px;right:8px;width:36px;min-height:36px;height:36px;z-index:1;background:transparent;border-color:transparent}
+.gcard .gx:hover,.gcard .gx:focus-visible{background:rgba(59,50,40,.07);border-color:var(--line)}
+.gcard.in>.gx{animation:none}
 .gcard p{margin:6px 0 10px;font-size:15px;line-height:1.6}
 .gdots{display:flex;gap:5px;justify-content:center;margin:4px 0 12px}
 .gdots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:width .3s var(--ease),background .3s}
@@ -317,7 +318,6 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .logo{font-size:26px}
   .pills{max-width:calc(100vw - 40px)}
   .tl{top:max(70px,calc(env(safe-area-inset-top) + 64px))}
-  .tip{max-width:calc(100vw - 28px);font-size:14px;padding:8px 12px}
   .pill{font-size:13px;padding:3px 10px}
   .coin{font-size:15px}
   .xp{width:60px}
@@ -339,7 +339,6 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .bl{top:calc(max(8px,env(safe-area-inset-top)) + 54px)}
   .jar{width:46px;height:46px;min-height:46px}
   .pill{font-size:12px;padding:2px 10px}
-  .tip{font-size:13px;padding:6px 12px;max-width:min(420px,calc(100vw - 340px))}
   .pills{max-width:calc(100vw - 340px)}
   .gcard{padding:10px 14px 10px}.gcard h2{font-size:24px}.gcard p{font-size:14px;margin:4px 0 6px}.gdemo{height:64px}.gdemo .gc{width:56px;height:36px}.gdemo .gh{width:40px;height:33px;margin-left:-20px}
   .ph{padding-top:8px;padding-bottom:6px}
