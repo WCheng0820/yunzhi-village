@@ -253,6 +253,20 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .uic[data-k=build]{--c:#c4553b;--bg:#fbe3da}
 .uic[data-k=slow]{--c:#6d5bab;--bg:#ebe6f7}
 .uic[data-k=jar]{--c:#b07a0e;--bg:#fbefd2}
+.uic[data-k=flower]{--c:#c4507a;--bg:#fbe2ec}
+.uic[data-k=scare]{--c:#b5632c;--bg:#fbe8d6}
+.uic[data-k=chime]{--c:#3f7aa8;--bg:#e0eef8}
+.uic[data-k=snow]{--c:#5d82a6;--bg:#e8f0f8}
+.uic[data-k=lamp]{--c:#8a6d22;--bg:#fbf0d0}
+.uic[data-k=pond]{--c:#2f88a8;--bg:#dcf0f6}
+.uic[data-k=lantern]{--c:#d14a3a;--bg:#fde3dc}
+.uic[data-k=bridge]{--c:#7a7366;--bg:#eeeae2}
+.uic[data-k=tree]{--c:#4f8a3e;--bg:#e4f1dc}
+.uic[data-k=star]{--c:#4b5f8a;--bg:#e3e8f5}
+.uic[data-k=gold]{--c:#b07a0e;--bg:linear-gradient(135deg,#fdf3d2,#f6dc8a)}
+.dhint{margin-top:-4px}
+.uc.deco.own{background:linear-gradient(135deg,#f3faee,#fff 60%)}
+.uc.deco .sw{margin-left:4px}
 .uc{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;background:#fff;transition:transform .2s var(--ease)}
 .uc:hover{transform:translateY(-2px)}
 .uc .ub{flex:1;min-width:0}

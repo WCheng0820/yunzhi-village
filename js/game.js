@@ -57,7 +57,7 @@ function wpick(o) { let s = 0; for (const k in o) s += o[k]; let r = rand() * s,
 
 const fresh = () => ({ coins: 40, xp: 0, lv: 1, up: { wind: 0, spring: 0, build: 0, slow: 0 }, bottle: 1, found: {}, made: {},
   lots: [0, 0, 0, 0, 0], guided: 0, daily: null, login: { last: '', streak: 0, claimed: '' }, seen: Date.now(), tut: 0, hint: {}, gold: 0, bestCombo: 0, total: 0, dexSeen: {},
-  stat: {}, ach: {}, title: '' });
+  stat: {}, ach: {}, title: '', deco: {} });
 let S = fresh();
 
 /* ---------- canvas & runtime ---------- */
@@ -819,7 +819,8 @@ function drawLot(i) {
     inkPath('#9a6a4a', () => g.rect(-5, -14, 10, 14));
     inkPath('#d9694f', () => { g.moveTo(-12, -h); g.lineTo(0, -h - 12); g.lineTo(12, -h); g.closePath(); });
     g.save(); g.translate(0, -h - 2); g.rotate(clock * (0.7 + lv * 0.15));
-    for (let b = 0; b < 4; b++) { g.rotate(1.5708); inkPath('rgba(250,244,232,.92)', () => g.rect(2, -4, 26 + lv, 8)); }
+    const sail = decoOn('gold') ? '#f2c94c' : 'rgba(250,244,232,.92)';
+    for (let b = 0; b < 4; b++) { g.rotate(1.5708); inkPath(sail, () => g.rect(2, -4, 26 + lv, 8)); }
     g.restore();
     inkPath('#6b5f52', () => g.arc(0, -h - 2, 3, 0, 6.283));
   } else if (k === 3) {
@@ -844,6 +845,283 @@ function drawLot(i) {
   // name tag drawn unscaled so it stays readable on small screens
   g.fillStyle = 'rgba(59,50,40,.8)'; g.font = (W < 560 ? 11 : 12) + 'px "Noto Sans SC","Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
   g.fillText(t('lot.' + k), cx, Math.min(baseY + 6 * sc, H - 14));
+}
+
+/* ---------- village decorations: bought in the workshop, each has its own spot in the village ---------- */
+// at() is the ground point it stands on; drawings are in house units, scaled by sc × k.
+// Spots are picked to fit a phone, where houses are only ~115 units apart:
+// the front row sits in the gaps between houses, the back row (smaller, for depth) up near the hills.
+// layer: back = behind everything, front = beside the houses, over = in front of the houses
+const backY = f => gT + (baseY - gT) * f;
+const DECO = [
+  { id: 'flower', c: 300, layer: 'front', at: () => [lotX(1) + 60 * sc, baseY], d: drawFlowerBed },
+  { id: 'scare', c: 400, layer: 'front', at: () => [lotX(0) - 30 * sc, baseY - 9 * sc], d: drawScarecrow },
+  { id: 'chime', c: 600, layer: 'front', at: () => [lotX(2) + 34 * sc, baseY], d: drawChime },
+  { id: 'snow', c: 700, layer: 'front', k: 1.05, at: () => [lotX(3) - 45 * sc, baseY], d: drawSnowman, only: () => season() === 'winter' },
+  { id: 'lamp', c: 800, layer: 'front', at: () => [lotX(0) + 70 * sc, baseY], d: drawLamp },
+  { id: 'pond', c: 1200, layer: 'back', k: 1, at: () => [lotX(0) + 4 * sc, backY(0.36)], d: drawPond },
+  { id: 'lantern', c: 2000, layer: 'over', raw: true, d: drawLanterns },
+  { id: 'bridge', c: 3500, layer: 'back', k: 1, at: () => [(lotX(2) + lotX(3)) / 2, backY(0.3)], d: drawBridge },
+  { id: 'tree', c: 6000, layer: 'back', k: 1.15, at: () => [(lotX(1) + lotX(2)) / 2, backY(0.22)], d: drawTree },
+  { id: 'star', c: 12000, layer: 'back', k: 0.9, at: () => [Math.min(W - 22 * sc, lotX(N - 1) + lw * 0.34), backY(0.1)], d: drawObservatory },
+  { id: 'gold', c: 20000, layer: 'none', d: () => {} }, // paints the windmill's sails gold, see drawLot
+];
+const decoOwn = id => !!(S.deco && S.deco[id]);
+const decoOn = id => !!(S.deco && S.deco[id] === 1);
+function drawDecos(layer) {
+  for (const o of DECO) if (o.layer === layer && decoOn(o.id) && (!o.only || o.only())) {
+    g.save();
+    g.strokeStyle = 'rgba(70,55,40,.55)'; g.lineWidth = 1.3; g.lineJoin = 'round'; g.lineCap = 'round';
+    if (!o.raw) { const [x, y] = o.at(), k = sc * (o.k || 1.2); g.translate(x, y); g.scale(k, k); }
+    o.d(); g.restore();
+  }
+}
+// lamps, lanterns and the observatory light up after dark
+function drawDecoGlow(n) {
+  if (n < 0.25) return;
+  const a = Math.min(1, (n - 0.25) / 0.5);
+  const glow = (x, y, r, al, col = '255,206,120') => {
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  g.save(); g.globalCompositeOperation = 'lighter';
+  if (decoOn('lamp')) {
+    const [x, y] = DECO.find(o => o.id === 'lamp').at(), k = sc * 1.2;
+    glow(x, y - 62 * k, 34 * k, 0.55 * a); glow(x, y - 4 * k, 30 * k, 0.22 * a);
+  }
+  if (decoOn('lantern')) for (const p of lanternPts().pts) glow(p.x, p.y + 4 * sc, 16 * sc, 0.5 * a, '255,150,100');
+  if (decoOn('star')) {
+    const o = DECO.find(d => d.id === 'star'), [x, y] = o.at(), k = sc * o.k;
+    glow(x, y - 22 * k, 14 * k, 0.5 * a, '200,220,255');
+    const tw = 0.5 + Math.sin(clock * 3) * 0.5; // starlight caught by the telescope
+    glow(x + 15 * k, y - 46 * k, 10 * k, 0.6 * a * tw, '230,240,255');
+  }
+  g.restore();
+}
+const sway = (sp, ph = 0) => Math.sin(clock * sp + ph) + windDir * AI.wind * 1.5;
+const FLOWERS = { spring: ['#f4a6c0', '#fff4f6', '#f7d06a'], summer: ['#e8584a', '#f2b64a', '#9b7fd1'], autumn: ['#e89a3c', '#d9694f', '#f2c94c'] };
+function drawFlowerBed() {
+  const s = season();
+  g.fillStyle = 'rgba(60,90,40,.18)'; g.beginPath(); g.ellipse(0, 2, 28, 5, 0, 0, 6.283); g.fill();
+  inkPath('#a8794e', () => g.ellipse(0, -3, 25, 7, 0, 0, 6.283));
+  g.fillStyle = '#6b4a32'; g.beginPath(); g.ellipse(0, -4, 21, 4.6, 0, 0, 6.283); g.fill();
+  if (s === 'winter') { // asleep under the snow, a few holly berries poking out
+    inkPath('#fbfdff', () => { g.moveTo(-22, -4); g.quadraticCurveTo(-10, -13, 0, -10); g.quadraticCurveTo(12, -14, 22, -4); g.closePath(); });
+    g.strokeStyle = '#4f7a46';
+    for (const x of [-9, 6]) { g.beginPath(); g.moveTo(x, -10); g.lineTo(x - 3, -15); g.moveTo(x, -10); g.lineTo(x + 3, -15); g.stroke(); }
+    g.fillStyle = '#d6453a'; for (const [x, y] of [[-9, -11], [-7, -12], [6, -11], [8, -12]]) { g.beginPath(); g.arc(x, y, 1.6, 0, 6.283); g.fill(); }
+    return;
+  }
+  const cols = FLOWERS[s];
+  for (let j = 0; j < 7; j++) {
+    const x = -16 + j * 5.3, h = 9 + ((j * 5) % 4) * 2, a = sway(1.6, j) * 0.06, tx = x + Math.sin(a) * h, ty = -5 - h;
+    g.strokeStyle = '#5f8a4a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, -5); g.quadraticCurveTo(x, -5 - h * 0.6, tx, ty); g.stroke();
+    if (j % 2) { g.fillStyle = '#7fae5c'; g.beginPath(); g.ellipse(x + 2, -8, 2.6, 1.2, -0.5, 0, 6.283); g.fill(); }
+    g.fillStyle = cols[j % 3];
+    for (let p = 0; p < 5; p++) { const r = p * 1.2566; g.beginPath(); g.arc(tx + Math.cos(r) * 2.3, ty + Math.sin(r) * 2.3, 1.9, 0, 6.283); g.fill(); }
+    g.fillStyle = s === 'autumn' ? '#8a4a20' : '#f7d06a'; g.beginPath(); g.arc(tx, ty, 1.4, 0, 6.283); g.fill();
+  }
+  g.strokeStyle = 'rgba(70,55,40,.55)'; g.lineWidth = 1.3;
+}
+function drawScarecrow() {
+  const win = season() === 'winter';
+  g.rotate(sway(1.1) * 0.035);
+  g.lineWidth = 1.3;
+  inkPath('#9a6a4a', () => g.rect(-1.6, -50, 3.2, 52));
+  inkPath('#9a6a4a', () => g.rect(-19, -38, 38, 3));
+  // shirt and sleeves, a yellow patch, straw sticking out of the cuffs
+  inkPath('#d9694f', () => { g.moveTo(-9, -40); g.lineTo(9, -40); g.lineTo(7, -20); g.lineTo(-7, -20); g.closePath(); });
+  inkPath('#d9694f', () => g.rect(-17, -40, 9, 7));
+  inkPath('#d9694f', () => g.rect(8, -40, 9, 7));
+  inkPath('#f2c94c', () => g.rect(1, -32, 4.5, 4.5));
+  g.strokeStyle = '#d9b25a';
+  for (const sx of [-1, 1]) for (const dy of [-3, 0, 3]) { g.beginPath(); g.moveTo(sx * 17, -37); g.lineTo(sx * 21.5, -37 + dy); g.stroke(); }
+  for (const dx of [-4, 0, 4]) { g.beginPath(); g.moveTo(dx, -20); g.lineTo(dx * 1.3, -15); g.stroke(); }
+  g.strokeStyle = 'rgba(70,55,40,.55)';
+  inkPath('#f0dcb4', () => g.arc(0, -46, 6, 0, 6.283));
+  g.fillStyle = '#5a4636'; g.beginPath(); g.arc(-2.2, -47, 0.9, 0, 6.283); g.arc(2.2, -47, 0.9, 0, 6.283); g.fill();
+  g.beginPath(); g.moveTo(-2.5, -43.5); g.quadraticCurveTo(0, -42, 2.5, -43.5); g.stroke();
+  inkPath('#d9b25a', () => g.ellipse(0, -51, 11, 2.6, 0, 0, 6.283));
+  inkPath('#c79a40', () => { g.moveTo(-6, -51); g.quadraticCurveTo(-5, -58, 0, -58); g.quadraticCurveTo(5, -58, 6, -51); g.closePath(); });
+  if (win) inkPath('#fbfdff', () => { g.moveTo(-10, -52); g.quadraticCurveTo(-4, -61, 0, -59); g.quadraticCurveTo(5, -61, 10, -52); g.closePath(); });
+  else { g.fillStyle = '#e8584a'; g.fillRect(-5.5, -53.5, 11, 2); }
+  // now and then a little bird stops on the arm
+  if (Math.sin(clock * 0.21) > 0.55) {
+    const hop = Math.max(0, Math.sin(clock * 5)) * 1.5;
+    g.save(); g.translate(13, -39 - hop);
+    inkPath(win ? '#d6453a' : '#6a8fb8', () => g.ellipse(0, -3, 4, 3, 0, 0, 6.283));
+    inkPath(win ? '#d6453a' : '#6a8fb8', () => g.arc(3, -6, 2.3, 0, 6.283));
+    g.fillStyle = '#f2b64a'; g.beginPath(); g.moveTo(5, -6.5); g.lineTo(7.5, -5.8); g.lineTo(5, -5); g.fill();
+    g.restore();
+  }
+}
+function drawChime() {
+  inkPath('#9a6a4a', () => g.rect(-2, -52, 4, 54));
+  inkPath('#9a6a4a', () => g.rect(-2, -52, 22, 3));
+  inkPath('#4f7fae', () => { g.moveTo(9, -45); g.quadraticCurveTo(15, -53, 21, -45); g.closePath(); });
+  // tubes swing on their strings; the more wind, the livelier
+  const amp = 0.08 + AI.wind * 0.35 + AI.storm * 0.2;
+  [[11, 12], [13.5, 16], [16, 19], [18.5, 14]].forEach(([x, len], i) => {
+    const a = Math.sin(clock * (2.2 + i * 0.37) + i * 1.7) * amp + windDir * AI.wind * 0.15;
+    g.save(); g.translate(x, -45); g.rotate(a);
+    g.strokeStyle = 'rgba(70,55,40,.45)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 4); g.stroke();
+    g.lineWidth = 1; g.strokeStyle = 'rgba(70,55,40,.5)';
+    inkPath(['#d8e4ec', '#f2d9a0', '#d8e4ec', '#f2d9a0'][i], () => g.rect(-1.1, 4, 2.2, len));
+    g.restore();
+  });
+  const a = Math.sin(clock * 1.7) * amp * 1.6 + windDir * AI.wind * 0.3;
+  g.save(); g.translate(15, -45); g.rotate(a);
+  g.strokeStyle = 'rgba(70,55,40,.45)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 24); g.stroke();
+  g.lineWidth = 1; g.strokeStyle = 'rgba(70,55,40,.5)';
+  inkPath('#e8584a', () => g.rect(-2.5, 24, 5, 10));
+  g.restore();
+}
+function drawSnowman() {
+  g.fillStyle = 'rgba(60,80,110,.16)'; g.beginPath(); g.ellipse(0, 1, 15, 3.5, 0, 0, 6.283); g.fill();
+  g.strokeStyle = '#7a5a3e'; g.lineWidth = 1.4;
+  const w = sway(1.3) * 0.08;
+  g.beginPath(); g.moveTo(-7, -27); g.lineTo(-17, -33 + w * 20); g.moveTo(-14, -31 + w * 16); g.lineTo(-17, -28); g.stroke();
+  g.beginPath(); g.moveTo(7, -27); g.lineTo(17, -34 - w * 20); g.moveTo(14, -32 - w * 16); g.lineTo(18, -36); g.stroke();
+  g.strokeStyle = 'rgba(70,80,100,.45)'; g.lineWidth = 1.2;
+  inkPath('#fbfdff', () => g.arc(0, -10, 11, 0, 6.283));
+  inkPath('#fbfdff', () => g.arc(0, -26, 8, 0, 6.283));
+  inkPath('#fbfdff', () => g.arc(0, -38.5, 6.2, 0, 6.283));
+  g.fillStyle = '#3b3530';
+  for (const y of [-29, -24, -14, -8]) { g.beginPath(); g.arc(0, y, 1.1, 0, 6.283); g.fill(); }
+  g.beginPath(); g.arc(-2.2, -40, 0.95, 0, 6.283); g.arc(2.2, -40, 0.95, 0, 6.283); g.fill();
+  g.fillStyle = '#ee8a3a'; g.beginPath(); g.moveTo(0, -38.6); g.lineTo(6.5, -37.4); g.lineTo(0, -36.6); g.fill();
+  // red scarf whose tail flaps in the wind, and a little bucket hat
+  g.strokeStyle = 'rgba(70,55,40,.5)'; g.lineWidth = 1;
+  inkPath('#d6453a', () => g.ellipse(0, -33, 7, 2.4, 0, 0, 6.283));
+  inkPath('#d6453a', () => { g.moveTo(3, -33); g.lineTo(5 + w * 30, -25); g.lineTo(8 + w * 30, -26); g.lineTo(6, -33); g.closePath(); });
+  inkPath('#4f7fae', () => { g.moveTo(-5, -43); g.lineTo(5, -43); g.lineTo(4, -50); g.lineTo(-4, -50); g.closePath(); });
+  inkPath('#4f7fae', () => g.rect(-7, -44, 14, 2));
+}
+function drawLamp() {
+  g.fillStyle = 'rgba(60,90,40,.18)'; g.beginPath(); g.ellipse(0, 1, 9, 2.5, 0, 0, 6.283); g.fill();
+  const lit = night() > 0.25;
+  inkPath('#4a4a56', () => g.rect(-4, -5, 8, 5));
+  inkPath('#4a4a56', () => g.rect(-1.5, -56, 3, 52));
+  inkPath('#4a4a56', () => { g.moveTo(-5.5, -56); g.lineTo(5.5, -56); g.lineTo(4, -59); g.lineTo(-4, -59); g.closePath(); });
+  inkPath(lit ? '#ffe8a0' : '#f3ead0', () => { g.moveTo(-4, -59); g.lineTo(4, -59); g.lineTo(5.5, -68); g.lineTo(-5.5, -68); g.closePath(); });
+  inkPath('#4a4a56', () => { g.moveTo(-7, -68); g.lineTo(7, -68); g.lineTo(0, -74); g.closePath(); });
+  inkPath('#4a4a56', () => g.arc(0, -75, 1.4, 0, 6.283));
+  if (season() === 'winter') inkPath('#fbfdff', () => { g.moveTo(-7, -68); g.quadraticCurveTo(0, -76, 7, -68); g.closePath(); });
+}
+function drawPond() {
+  const win = season() === 'winter';
+  inkPath('rgba(150,140,120,.6)', () => g.ellipse(0, 0, 36, 10, 0, 0, 6.283));
+  g.fillStyle = win ? '#e4f0f7' : '#8cc4de'; g.beginPath(); g.ellipse(0, 0, 32, 8, 0, 0, 6.283); g.fill();
+  g.fillStyle = win ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.4)';
+  const sh = Math.sin(clock * 0.9) * 6;
+  g.beginPath(); g.ellipse(-8 + sh, -2, 10, 1.2, 0, 0, 6.283); g.fill();
+  if (win) { // frozen, with skate marks
+    g.strokeStyle = 'rgba(120,150,170,.5)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(-18, 2); g.quadraticCurveTo(0, -4, 16, 3); g.moveTo(-10, 4); g.quadraticCurveTo(4, -1, 20, 0); g.stroke();
+  } else {
+    const r = (clock % 3) / 3; // a ripple spreading now and then
+    g.strokeStyle = `rgba(255,255,255,${0.6 * (1 - r)})`; g.lineWidth = 0.9;
+    g.beginPath(); g.ellipse(10, 1, 3 + r * 10, 1 + r * 2.5, 0, 0, 6.283); g.stroke();
+    g.strokeStyle = 'rgba(70,90,50,.4)'; g.lineWidth = 0.8;
+    for (const [x, y, s] of [[-16, 2, 1], [-4, 4, 0.8], [17, -2, 0.9]]) inkPath('#7fae5c', () => g.ellipse(x, y, 4.5 * s, 1.8 * s, 0, 0.4, 6.0));
+    if (season() !== 'autumn') { g.fillStyle = '#f4a6c0'; g.beginPath(); g.arc(-16, 1, 1.6, 0, 6.283); g.fill(); }
+  }
+  // reeds and stones round the edge
+  g.strokeStyle = win ? '#9a8a6a' : '#5f8a4a'; g.lineWidth = 1.1;
+  for (const [x, h] of [[-34, 11], [-31, 15], [-28, 9]]) { g.beginPath(); g.moveTo(x, 2); g.quadraticCurveTo(x + sway(1.4, x) * 1.2, 2 - h / 2, x + sway(1.4, x) * 2, 2 - h); g.stroke(); }
+  g.strokeStyle = 'rgba(70,55,40,.4)'; g.lineWidth = 0.8;
+  for (const [x, y, r] of [[26, 7, 3], [31, 4, 2.4], [-22, 8, 2.6]]) inkPath('#c9c0b0', () => g.ellipse(x, y, r * 1.4, r, 0, 0, 6.283));
+}
+function drawBridge() {
+  const win = season() === 'winter';
+  // a little stream running across, with stepping stones coming down to the village
+  const sg = g.createLinearGradient(-52, 0, 52, 0), sc0 = win ? '228,240,247' : '140,196,222'; // fades out at both ends
+  sg.addColorStop(0, `rgba(${sc0},0)`); sg.addColorStop(0.25, `rgba(${sc0},1)`); sg.addColorStop(0.75, `rgba(${sc0},1)`); sg.addColorStop(1, `rgba(${sc0},0)`);
+  g.fillStyle = sg;
+  g.beginPath(); g.moveTo(-50, -3); g.quadraticCurveTo(0, -9, 50, -2); g.lineTo(50, 6); g.quadraticCurveTo(0, 1, -50, 5); g.closePath(); g.fill();
+  if (!win) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 0.9; const f = (clock * 12) % 30;
+    for (const x of [-34 + f, -4 + f, 26 + f]) if (x < 36) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 5, -0.4); g.stroke(); } }
+  g.strokeStyle = 'rgba(70,55,40,.4)'; g.lineWidth = 0.8;
+  for (const [x, y, r] of [[4, 12, 4], [-3, 20, 4.4], [5, 29, 4.8], [-2, 39, 5.2]]) inkPath(win ? '#e8edf1' : '#cfc6b4', () => g.ellipse(x, y, r * 1.5, r * 0.6, 0, 0, 6.283));
+  g.strokeStyle = 'rgba(70,55,40,.55)'; g.lineWidth = 1.2;
+  inkPath('#d8cfbd', () => { g.moveTo(-20, 4); g.quadraticCurveTo(0, -18, 20, 4); g.lineTo(15, 4); g.quadraticCurveTo(0, -9, -15, 4); g.closePath(); });
+  g.strokeStyle = 'rgba(70,55,40,.35)';
+  for (const x of [-10, -3, 4, 11]) { g.beginPath(); g.moveTo(x, -8 + Math.abs(x) * 0.35); g.lineTo(x, -3 + Math.abs(x) * 0.5); g.stroke(); }
+  g.strokeStyle = 'rgba(70,55,40,.55)';
+  g.beginPath(); g.moveTo(-19, -1); g.quadraticCurveTo(0, -24, 19, -1); g.stroke();
+  for (const x of [-17, 0, 17]) { g.beginPath(); g.moveTo(x, x ? -3 : -11.5); g.lineTo(x, x ? 2 : -7); g.stroke(); }
+  if (win) inkPath('#fbfdff', () => { g.moveTo(-19, 2); g.quadraticCurveTo(0, -20, 19, 2); g.quadraticCurveTo(0, -17, -19, 2); g.closePath(); });
+}
+// one big tree that dresses for every season
+const TREE = { spring: ['#f6c4d4', '#f4a6c0', '#fde8ef'], summer: ['#7fb86a', '#5f9e52', '#9acb7e'], autumn: ['#e8963c', '#d9694f', '#f2c14c'] };
+function drawTree() {
+  const s = season(), w = sway(0.8) * 0.015;
+  g.fillStyle = 'rgba(60,90,40,.15)'; g.beginPath(); g.ellipse(0, 1, 30, 5, 0, 0, 6.283); g.fill();
+  g.rotate(w);
+  inkPath('#8a6448', () => { g.moveTo(-5, 0); g.quadraticCurveTo(-3, -22, -4, -40); g.lineTo(4, -40); g.quadraticCurveTo(3, -22, 6, 0); g.closePath(); });
+  g.strokeStyle = '#8a6448'; g.lineWidth = 2.4;
+  for (const [x1, y1, x2, y2] of [[-2, -32, -18, -50], [2, -34, 19, -52], [0, -40, -4, -62], [1, -40, 9, -64]]) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+  g.strokeStyle = 'rgba(70,55,40,.4)'; g.lineWidth = 1;
+  const blobs = [[-18, -52, 15], [18, -54, 15], [0, -64, 18], [-8, -46, 12], [10, -44, 12], [-24, -42, 9], [24, -44, 9]];
+  if (s === 'winter') { // bare branches holding snow
+    g.strokeStyle = '#8a6448'; g.lineWidth = 1.4;
+    for (const [x, y] of [[-18, -50], [19, -52], [-4, -62], [9, -64]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y - 8); g.moveTo(x, y); g.lineTo(x + 6, y - 9); g.stroke(); }
+    g.fillStyle = '#fbfdff';
+    for (const [x, y, r] of [[-18, -51, 4], [19, -53, 4], [-4, -63, 3.5], [9, -65, 3.5], [-24, -58, 2.5], [25, -61, 2.5]]) { g.beginPath(); g.ellipse(x, y, r * 1.4, r * 0.7, 0, 3.14, 6.283); g.fill(); }
+    return;
+  }
+  const c = TREE[s];
+  blobs.forEach(([x, y, r], i) => inkPath(c[i % 3], () => g.arc(x, y, r, 0, 6.283)));
+  g.fillStyle = s === 'summer' ? '#e8584a' : s === 'spring' ? '#fff' : '#b5532a';
+  for (const [x, y] of [[-14, -56], [12, -58], [2, -70], [-6, -46], [16, -46], [-22, -44]]) { g.beginPath(); g.arc(x, y, s === 'autumn' ? 1.2 : 1.7, 0, 6.283); g.fill(); }
+  if (s !== 'summer') { // a few petals or leaves drifting down
+    g.fillStyle = s === 'spring' ? '#f4a6c0' : '#d9694f';
+    for (let j = 0; j < 3; j++) { const t = (clock * 0.25 + j / 3) % 1, x = -14 + j * 13 + Math.sin(clock * 2 + j) * 5 + t * 10;
+      g.globalAlpha = 1 - t; g.beginPath(); g.ellipse(x, -40 + t * 40, 2, 1, t * 6, 0, 6.283); g.fill(); }
+    g.globalAlpha = 1;
+  }
+}
+function drawObservatory() {
+  const lit = night() > 0.25;
+  g.fillStyle = 'rgba(60,90,40,.15)'; g.beginPath(); g.ellipse(0, 1, 20, 4, 0, 0, 6.283); g.fill();
+  inkPath('#e6dccb', () => { g.moveTo(-14, 0); g.lineTo(14, 0); g.lineTo(12, -22); g.lineTo(-12, -22); g.closePath(); });
+  g.strokeStyle = 'rgba(70,55,40,.25)';
+  for (const y of [-7, -14]) { g.beginPath(); g.moveTo(-13 + y * -0.1, y); g.lineTo(13 + y * 0.1, y); g.stroke(); }
+  g.strokeStyle = 'rgba(70,55,40,.55)';
+  inkPath('#9a6a4a', () => { g.moveTo(-3.5, 0); g.lineTo(-3.5, -8); g.quadraticCurveTo(0, -11, 3.5, -8); g.lineTo(3.5, 0); g.closePath(); });
+  inkPath(lit ? '#ffe6a0' : '#a9cde6', () => g.arc(0, -16, 2.8, 0, 6.283));
+  inkPath('#6f86b4', () => { g.moveTo(-13, -22); g.quadraticCurveTo(-13, -38, 0, -38); g.quadraticCurveTo(13, -38, 13, -22); g.closePath(); });
+  inkPath('#4b5f8a', () => { g.moveTo(-1.5, -37.5); g.lineTo(3.5, -37); g.lineTo(5, -23); g.lineTo(0, -23); g.closePath(); });
+  // the telescope peeks out and slowly sweeps the sky
+  g.save(); g.translate(2, -32); g.rotate(-0.75 + Math.sin(clock * 0.15) * 0.25);
+  inkPath('#c9a24a', () => g.rect(0, -2.2, 17, 4.4));
+  inkPath('#8a6a2a', () => g.rect(15, -3, 3.5, 6));
+  g.restore();
+  if (season() === 'winter') inkPath('#fbfdff', () => { g.moveTo(-12, -28); g.quadraticCurveTo(-11, -39, 0, -39); g.quadraticCurveTo(-6, -33, -12, -28); g.closePath(); });
+}
+// a string of paper lanterns from the cottage's roof to the windmill, drawn in screen units
+function lanternPts() {
+  const x1 = lotX(1) + 22 * sc, y1 = baseY - (34 + lotLv(1) * 9) * sc - 4 * sc;
+  const x2 = lotX(2) - 8 * sc, y2 = baseY - (56 + lotLv(2) * 6) * sc * 0.62;
+  const cx = (x1 + x2) / 2, cy = Math.max(y1, y2) + 22 * sc;
+  const pt = t => ({ x: (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2, y: (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2 });
+  return { x1, y1, x2, y2, cx, cy, pts: [0.18, 0.38, 0.58, 0.78].map(pt) };
+}
+function drawLanterns() {
+  const L2 = lanternPts(), k = sc;
+  g.strokeStyle = 'rgba(70,55,40,.55)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(L2.x1, L2.y1); g.quadraticCurveTo(L2.cx, L2.cy, L2.x2, L2.y2); g.stroke();
+  const cols = ['#e8584a', '#f2a03c', '#e8584a', '#f2a03c'];
+  L2.pts.forEach((p, i) => {
+    g.save(); g.translate(p.x, p.y); g.rotate(sway(1.8, i * 1.3) * 0.08); g.scale(k, k);
+    g.lineWidth = 1; g.strokeStyle = 'rgba(70,55,40,.5)';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 2); g.stroke();
+    inkPath(night() > 0.25 ? '#ffb070' : cols[i], () => g.ellipse(0, 7, 4.5, 5.5, 0, 0, 6.283));
+    g.fillStyle = '#5a3a2a'; g.fillRect(-2.5, 1.5, 5, 1.5); g.fillRect(-2.5, 11.5, 5, 1.5);
+    g.strokeStyle = '#f2c94c'; g.beginPath(); g.moveTo(0, 13); g.lineTo(0, 17); g.stroke();
+    g.restore();
+  });
 }
 
 function glyph(type, x, y, size, col) {
@@ -1120,7 +1398,9 @@ function draw() {
   // the village and its clouds go on their own layer so dusk and night can tint them too
   const tint = mn < 0.97;
   if (tint) { g = wg; wg.save(); wg.setTransform(1, 0, 0, 1, 0, 0); wg.clearRect(0, 0, wl.width, wl.height); wg.restore(); }
+  drawDecos('back'); drawDecos('front');
   for (let i = 0; i < N; i++) drawLot(i);
+  drawDecos('over');
   for (const f of fx) if (f.k === 'bow') {
     const a = Math.min(1, (f.max - f.t) * 1.5) * Math.min(1, f.t * 3);
     ['#e8584a', '#f29a4a', '#f2d24a', '#7cc06a', '#5a9ad6', '#8a6ac8'].forEach((col, j) => {
@@ -1149,6 +1429,7 @@ function draw() {
     }
     g.restore();
   }
+  drawDecoGlow(lt.n);
   drawAmbFront();
   for (let i = 0; i < N; i++) drawBubble(i);
   for (const f of fx) if (f.k === 'bolt') {
@@ -1657,6 +1938,17 @@ const UICON = {
   build: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
   slow: '<path d="M4 11a8 8 0 0 1 16 0z"/><path d="M4 11l8 8 8-8M12 11v8"/>',
   jar: '<path d="M8 3h8v3l2 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9l2-3z"/><path d="M8.5 17a3.5 3.5 0 0 1 7 0"/>',
+  flower: '<circle cx="12" cy="8" r="2"/><path d="M12 3.5c2 0 3 2.2 1.6 3.4 2-.4 3.4 1.6 2 3.1-1.4 1.4-3 .4-3.6-.6-.6 1-2.2 2-3.6.6-1.4-1.5 0-3.5 2-3.1C9 5.7 10 3.5 12 3.5z"/><path d="M12 12.5V20M12 16c-1.6-1.6-3.6-1.8-5-1M4 20h16"/>',
+  scare: '<circle cx="12" cy="7" r="2.6"/><path d="M7 4.2h10M9 4.2C9 2.6 10.3 2 12 2s3 .6 3 2.2M12 9.6V22M4 11.5h16M8.5 11.5 9.5 17h5l1-5.5"/>',
+  chime: '<path d="M3 4h13M6 4v2.5M9 6.5a3 3 0 0 1 6 0z"/><path d="M10 7v7M12 7v9M14 7v6"/><path d="M12 16v3M11 19h2v3h-2z"/>',
+  snow: '<circle cx="12" cy="16" r="5"/><circle cx="12" cy="7.5" r="3.5"/><path d="M8.5 4h7M10 4V2h4v2M7 12 4 10M17 12l3-2"/>',
+  lamp: '<path d="M12 10v11M9 21h6M9 4h6l1 6H8zM10 4l2-2 2 2"/>',
+  pond: '<ellipse cx="12" cy="16" rx="9" ry="4"/><path d="M9 16a2.2 1.2 0 0 1 4.4 0M5 11V7M7 12V9"/>',
+  lantern: '<path d="M2 4q10 8 20 0"/><ellipse cx="7" cy="11.5" rx="2.2" ry="2.8"/><ellipse cx="12" cy="13.5" rx="2.2" ry="2.8"/><ellipse cx="17" cy="11.5" rx="2.2" ry="2.8"/><path d="M7 14.5v2M12 16.5v2M17 14.5v2"/>',
+  bridge: '<path d="M3 17q9-12 18 0M7 17q5-6 10 0M3 12q9-10 18 0"/><path d="M7 21h3M13 21h3"/>',
+  tree: '<path d="M12 22v-8M12 17l-3-3M12 16l3-3"/><circle cx="12" cy="9" r="6"/>',
+  star: '<path d="M5 21h14M7 21v-8h10v8M7 13a5 5 0 0 1 10 0"/><path d="M13 9l6-5M18 2l.5 1.5L20 4l-1.5.5L18 6"/>',
+  gold: '<path d="M10 21l1-9h2l1 9"/><path d="M12 11 6.5 5.5M12 11l5.5-5.5M12 11l-5.5 5.5M12 11l5.5 5.5"/>',
 };
 const icon = k => `<span class="uic" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${UICON[k]}</svg></span>`;
 // what each level actually does, worked out from the same numbers the game uses
@@ -1696,6 +1988,12 @@ function shopHTML() {
   <h3>${t('itemHead')}</h3>
   <div class="uc" data-k="jar">${icon('jar')}<div class="ub"><div class="un"><b>${t('bottleItem')}</b><small>×${S.bottle}</small></div><p class="ufx">${t('bottleD')}</p></div>
     <button data-a="bottle" ${S.coins < BOTTLE_PRICE ? 'disabled' : ''} aria-label="${t('bottleItem')} · ${t('coinsN', { n: BOTTLE_PRICE })}">${price(BOTTLE_PRICE)}</button></div>
+  <h3>${t('decoHead')}</h3><p class="info dhint">${t('decoHint')}</p>
+  ${DECO.map(o => { const own = decoOwn(o.id), on = decoOn(o.id), hot = justUp === 'deco.' + o.id;
+    const ctl = own
+      ? `<button type="button" class="sw" role="switch" data-a="decoT" data-id="${o.id}" aria-checked="${on}" aria-label="${t('dn.' + o.id)} · ${t('decoShow')}"><i></i></button>`
+      : `<button data-a="deco" data-id="${o.id}" ${S.coins < o.c ? 'disabled' : ''} aria-label="${t('dn.' + o.id)} · ${t('coinsN', { n: o.c })}">${price(o.c)}</button>`;
+    return `<div class="uc deco${own ? ' own' : ''}${hot ? ' just' : ''}">${icon(o.id)}<div class="ub"><div class="un"><b>${t('dn.' + o.id)}</b>${own ? `<small>${t(on ? 'decoOn' : 'decoOff')}</small>` : ''}</div><p class="ufx">${t('dd.' + o.id)}</p></div>${ctl}</div>`; }).join('')}
   <p class="info">${t('income', { n: income().toFixed(1) })}</p>
   <p class="info">${t('stats', { a: S.total, b: S.bestCombo })}</p>`;
 }
@@ -1814,6 +2112,14 @@ pane.addEventListener('click', e => {
       if (d.k === 'jar') { S.bottle += d.n; toast(t('dealDone'), t('bottleN', { n: d.n })); }
       else { S.up[d.u]++; justUp = d.u; toast(t('dealDone'), t('upgraded', { n: t('up.' + d.u), lv: S.up[d.u] })); }
     }
+  } else if (a === 'deco') {
+    const o = DECO.find(x => x.id === b.dataset.id);
+    if (o && !decoOwn(o.id) && S.coins >= o.c) {
+      S.coins -= o.c; S.deco = S.deco || {}; S.deco[o.id] = 1; justUp = 'deco.' + o.id;
+      toast(t('decoGot'), t('dn.' + o.id)); sfx('buy'); confettiSmall();
+    }
+  } else if (a === 'decoT' && decoOwn(b.dataset.id)) {
+    S.deco[b.dataset.id] = decoOn(b.dataset.id) ? 2 : 1; sfx('open');
   } else if (a === 'bottle' && S.coins >= BOTTLE_PRICE) {
     S.coins -= BOTTLE_PRICE; S.bottle++;
     toast(t('bought'), t('boughtD', { n: S.bottle })); sfx('buy');
@@ -1953,6 +2259,7 @@ function normalise(d) {
   s.ach = pick(d.ach, ACH.map(a => a.id), v => int(v, 0, 3, undefined));
   for (const a of ACH) if (s.ach[a.id] !== undefined) s.ach[a.id] = Math.min(s.ach[a.id], a.n.length);
   s.title = typeof d.title === 'string' && ACH.some(a => a.id === d.title) ? d.title : '';
+  s.deco = pick(d.deco, DECO.map(o => o.id), v => int(v, 1, 2, undefined)); // 1 shown, 2 bought but put away
   if (isObj(d.wake) && int(d.wake.t, 0, WAKE_T, 0) > 0) s.wake = { c: int(d.wake.c, 0, 1e7, 0), n: int(d.wake.n, 0, WAKE_N, 0), t: int(d.wake.t, 0, WAKE_T, 0) };
   if (isObj(d.seaDay) && day(d.seaDay.d)) s.seaDay = { d: d.seaDay.d, n: int(d.seaDay.n, 0, 1000, 0) };
   return s;
