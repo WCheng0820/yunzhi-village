@@ -71,7 +71,7 @@ function measureHud() {
 }
 let clouds = [], parts = [], floats = [], fx = [], pend = [], trail = [];
 let L = [0, 1, 2, 3, 4].map(i => ({ req: null, cool: i === 1 || i === 3 ? 0.3 : 3 + i * 1.5 }));
-let combo = 0, spawnT = 0.4, evT = 40, balloon = null, ptr = null, clock = 0, tipT = 0, panelDirty = true, tab = 'today';
+let combo = 0, spawnT = 0.4, evT = 40, balloon = null, clock = 0, tipT = 0, panelDirty = true, tab = 'today';
 let birds = [], birdT = 8, coinsFly = [], flyingAmt = 0, shownCoins = null, banner = null;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let changed = () => {};
@@ -337,7 +337,7 @@ function discover(type, isBase) { discQ.push({ type, isBase }); if (!paused) nex
 function nextDisc() {
   const el = $('#disc'), d = discQ.shift();
   if (!d) { paused = false; el.hidden = true; return; }
-  paused = true; ptr = null; trail = [];
+  paused = true; dropPtrs(); trail = [];
   const k = T[d.type], reward = d.isBase ? 20 : k.v * 2;
   const rec = d.isBase ? null : Object.keys(RCP).find(x => RCP[x] === d.type).split('+');
   const ing = (w, cls) => `<span class="ing ${cls}">${cloudSVG(w, true)}<small>${wn(w)}</small></span>`;
@@ -559,7 +559,7 @@ function askSeason() {
   if (cost > S.coins) { toast(t('seaPoor', { n: cost })); sfx('wrong'); return; }
   closePanel();
   const cur = season(), nx = nextSeason(), m = $('#modal');
-  modalHold = true; ptr = null; trail = []; sfx('open');
+  modalHold = true; dropPtrs(); trail = []; sfx('open');
   m.innerHTML = `<div class="card seaask" role="dialog" aria-modal="true" aria-labelledby="seaQ" data-s="${nx}">
     <div class="seaflip" aria-hidden="true"><b data-s="${cur}">${t('sea.' + cur)}</b><i></i><b data-s="${nx}">${t('sea.' + nx)}</b></div>
     <h2 id="seaQ">${t('seaAskT', { s: t('sea.' + nx) })}</h2><p>${t('seaAskD', { a: t('sea.' + cur), b: t('sea.' + nx) })}</p>
@@ -1149,13 +1149,15 @@ function draw() {
     g.beginPath(); g.ellipse(f.x, f.y, f.r * e, f.r * e * (f.flat ? 0.22 : 1), 0, 0, 6.283); g.stroke();
     g.globalAlpha = 1;
   }
-  if (trail.length > 1) {
+  if (trail.length) {
     const now = performance.now();
     g.lineCap = 'round'; g.lineJoin = 'round';
-    for (let j = 1; j < trail.length; j++) {
-      const a = trail[j - 1], b = trail[j], al = Math.max(0, 1 - (now - b.t) / 450);
+    // each point remembers where its own finger was before, so two fingers draw two separate trails
+    for (const b of trail) {
+      if (b.px === undefined) continue;
+      const al = Math.max(0, 1 - (now - b.t) / 450);
       g.strokeStyle = 'rgba(255,255,255,' + 0.55 * al + ')'; g.lineWidth = 10 * al + 2;
-      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      g.beginPath(); g.moveTo(b.px, b.py); g.lineTo(b.x, b.y); g.stroke();
     }
   }
   for (const p of parts) {
@@ -1220,7 +1222,7 @@ function endRush() {
 }
 // the first time: stop the sky and explain, then start the rush when they are ready
 function introRush() {
-  modalHold = true; ptr = null; trail = [];
+  modalHold = true; dropPtrs(); trail = [];
   showModal(`<div class="card rushc"><div class="rbolt" aria-hidden="true">${'<i></i>'.repeat(5)}</div><h2>${t('rushT')}</h2>
     <p>${t('rushIntro', { s: rushDur(), n: payTxt() })}</p><button class="pri wide" type="button">${t('rushGo')}</button></div>`,
     () => { modalHold = false; S.hint.rush = 1; mark(); startRush(); });
@@ -1443,27 +1445,43 @@ function tap(p) {
   for (const c of clouds) if (c.w) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < Math.max(c.r * 1.15, 36) && d < bd) { best = c; bd = d; } }
   if (best) release(best);
 }
+// up to two fingers blow wind at once, each from its own last position. (All pointers used to share one record,
+// so with two fingers down each move measured the jump from one finger to the other and blew a huge, super-fast gust.)
+// A third finger or more can still tap (a gloom cloud, the balloon, a finished cloud) but makes no wind.
+const MAX_BLOW = 2, blow = new Map(), extra = new Map();
+function dropPtrs() { blow.clear(); extra.clear(); }
 cv.addEventListener('pointerdown', e => {
-  cv.setPointerCapture(e.pointerId);
-  const p = pos(e); ptr = { ...p, t0: performance.now(), moved: 0, hit: new Set() };
-  trail.push({ ...p, t: performance.now() });
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+  const p = pos(e), now = performance.now();
+  // a primary pointer starts a fresh gesture, so a lost pointerup can never leave a finger that has gone stuck in the list
+  if (e.isPrimary) dropPtrs();
+  if (blow.size < MAX_BLOW) { blow.set(e.pointerId, { ...p, t0: now, moved: 0, hit: new Set() }); trail.push({ ...p, t: now }); }
+  else extra.set(e.pointerId, { ...p, t0: now, moved: 0 });
 });
 cv.addEventListener('pointermove', e => {
-  if (!ptr) return;
-  const p = pos(e);
-  ptr.moved += Math.hypot(p.x - ptr.x, p.y - ptr.y);
-  wind(ptr.x, ptr.y, p.x, p.y, ptr.hit);
-  sfx('wind', { d: Math.hypot(p.x - ptr.x, p.y - ptr.y) });
-  ptr.x = p.x; ptr.y = p.y; trail.push({ ...p, t: performance.now() });
+  const x = extra.get(e.pointerId);
+  if (x) { const p = pos(e); x.moved += Math.hypot(p.x - x.x, p.y - x.y); x.x = p.x; x.y = p.y; return; }
+  const r = blow.get(e.pointerId);
+  if (!r) return;
+  const p = pos(e), d = Math.hypot(p.x - r.x, p.y - r.y);
+  r.moved += d;
+  wind(r.x, r.y, p.x, p.y, r.hit);
+  sfx('wind', { d });
+  trail.push({ ...p, px: r.x, py: r.y, t: performance.now() });
+  r.x = p.x; r.y = p.y;
 });
 const endPtr = e => {
-  if (!ptr) return;
-  if (ptr.moved < 10 && performance.now() - ptr.t0 < 450) tap(pos(e));
-  if (ptr.hit.size >= 3) bump('multi');
-  ptr = null;
+  const quick = x => x.moved < 10 && performance.now() - x.t0 < 450;
+  const x = extra.get(e.pointerId);
+  if (x) { extra.delete(e.pointerId); if (quick(x)) tap(pos(e)); return; }
+  const r = blow.get(e.pointerId);
+  if (!r) return;
+  blow.delete(e.pointerId);
+  if (quick(r)) tap(pos(e));
+  if (r.hit.size >= 3) bump('multi');
 };
 cv.addEventListener('pointerup', endPtr);
-cv.addEventListener('pointercancel', () => { ptr = null; });
+cv.addEventListener('pointercancel', e => { blow.delete(e.pointerId); extra.delete(e.pointerId); });
 
 $('#bottle').addEventListener('click', () => {
   if (S.bottle <= 0) { toast(t('noBottle')); return; }
@@ -1738,7 +1756,7 @@ export const Game = {
   onChange(f) { changed = f; },
   // the beginner's guide freezes the sky while it talks
   hold(on) {
-    held = on; ptr = null; trail = []; if (on) closePanel();
+    held = on; dropPtrs(); trail = []; if (on) closePanel();
     if (on && S.tut === 2) { S.tut = 3; tipT = 0; mark(); } // they found the guide: the "tap here" hint has done its job
   },
   guided() { if (!S.guided) { S.guided = 1; mark(); } },
