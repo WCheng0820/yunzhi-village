@@ -1597,14 +1597,54 @@ function dexHTML() {
   <h3>${t('baseClouds')}</h3><div class="dex">${base}</div>`;
 }
 
+/* ---------- workshop ---------- */
+const upCost = (u, lv = S.up[u.id]) => Math.round(u.b * 2.1 ** lv);
+// each upgrade's own picture and colour
+const UICON = {
+  wind: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
+  spring: '<path d="M7 19a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 17 19z"/><path d="M12 3v5M9.8 5.2 12 3l2.2 2.2"/>',
+  build: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  slow: '<path d="M4 11a8 8 0 0 1 16 0z"/><path d="M4 11l8 8 8-8M12 11v8"/>',
+  jar: '<path d="M8 3h8v3l2 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9l2-3z"/><path d="M8.5 17a3.5 3.5 0 0 1 7 0"/>',
+};
+const icon = k => `<span class="uic" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${UICON[k]}</svg></span>`;
+// what each level actually does, worked out from the same numbers the game uses
+const UFX = {
+  wind: l => '+' + Math.round(l * 12 / 70 * 100) + '%',               // reach of a swipe
+  spring: l => Math.max(1.3, 3.4 - l * 0.33).toFixed(1) + 's',         // average gap between new clouds
+  build: l => '+' + l * 10 + '%',                                      // every reward
+  slow: l => '-' + Math.round(Math.min(9, l * 2.2) / 13 * 100) + '%',  // how fast weather clouds fall
+};
+const price = n => `<span class="cdot" aria-hidden="true"></span>${n}`;
+// today's deal: one thing on sale, the same all day, once per day
+function deal() {
+  const r = rng(dk() + '|deal'), k = r(), u = UPG[Math.floor(r() * UPG.length)];
+  if (k < 0.4) return { k: 'jar', n: 3, was: BOTTLE_PRICE * 3, cost: Math.round(BOTTLE_PRICE * 3 * 0.75) };
+  if (k < 0.65 || S.up[u.id] >= u.max) return { k: 'jar', n: 1, was: BOTTLE_PRICE, cost: Math.round(BOTTLE_PRICE * 0.7) };
+  return { k: 'up', u: u.id, was: upCost(u), cost: Math.round(upCost(u) * 0.7) };
+}
+const dealGot = () => S.deal === dk();
+function dealHTML() {
+  const d = deal(), got = dealGot(), off = Math.round((1 - d.cost / d.was) * 100);
+  const what = d.k === 'jar' ? t('bottleN', { n: d.n }) : t('dealUp', { u: t('up.' + d.u), lv: S.up[d.u] + 1 });
+  const buy = got ? '' : `<div class="dbuy"><s>${d.was}</s><em>-${off}%</em><button class="pri" data-a="deal" ${S.coins < d.cost ? 'disabled' : ''} aria-label="${t('dealBuy')} · ${t('coinsN', { n: d.cost })}">${price(d.cost)}</button></div>`;
+  return `<div class="deal${got ? ' got' : ''}"><span class="rib">${t('dealT')}</span>${icon(d.k === 'jar' ? 'jar' : d.u)}
+    <div class="ub"><b>${what}</b><small>${got ? t('dealGot') : t('dealLeft', { t: seasonLeft() })}</small></div>${buy}</div>`;
+}
 function shopHTML() {
-  const rows = UPG.map(u => { const lv = S.up[u.id], cost = Math.round(u.b * 2.1 ** lv), max = lv >= u.max, hot = justUp === u.id;
-    return `<div class="up${hot ? ' just' : ''}"><div><b>${t('up.' + u.id)}</b> <small>${t('lvOf', { a: lv, b: u.max })}</small><p>${t('upd.' + u.id)}</p>
-      <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}${hot && i === lv - 1 ? ' new' : ''}"></i>`).join('')}</div></div>
-      <button data-a="buy" data-id="${u.id}" ${max || S.coins < cost ? 'disabled' : ''}>${max ? t('maxed') : t('coinsN', { n: cost })}</button></div>`; }).join('');
-  return `<h3>${t('tab.shop')} <small>${t('youHave', { n: S.coins })}</small></h3>${rows}
-  <div class="up"><div><b>${t('bottleItem')}</b> <small>×${S.bottle}</small><p>${t('bottleD')}</p></div>
-    <button data-a="bottle" ${S.coins < BOTTLE_PRICE ? 'disabled' : ''}>${t('coinsN', { n: BOTTLE_PRICE })}</button></div>
+  const rows = UPG.map(u => { const lv = S.up[u.id], cost = upCost(u), max = lv >= u.max, hot = justUp === u.id;
+    const fx = max ? `<b>${UFX[u.id](lv)}</b>` : `${UFX[u.id](lv)} <i aria-hidden="true">→</i> <b>${UFX[u.id](lv + 1)}</b>`;
+    return `<div class="uc${hot ? ' just' : ''}${max ? ' max' : ''}" data-k="${u.id}">${icon(u.id)}
+      <div class="ub"><div class="un"><b>${t('up.' + u.id)}</b><small>${t('lvOf', { a: lv, b: u.max })}</small></div>
+        <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}${hot && i === lv - 1 ? ' new' : ''}"></i>`).join('')}</div>
+        <p class="ufx"><span>${t('ul.' + u.id)}</span> ${fx}</p></div>
+      <button data-a="buy" data-id="${u.id}" ${max || S.coins < cost ? 'disabled' : ''} aria-label="${t('up.' + u.id)} · ${max ? t('maxed') : t('coinsN', { n: cost })}">${max ? t('maxed') : price(cost)}</button></div>`; }).join('');
+  return `<div class="shoph"><span>${t('wallet')}</span><b class="have">${price(S.coins)}</b></div>
+  ${dealHTML()}
+  <h3>${t('upHead')}</h3>${rows}
+  <h3>${t('itemHead')}</h3>
+  <div class="uc" data-k="jar">${icon('jar')}<div class="ub"><div class="un"><b>${t('bottleItem')}</b><small>×${S.bottle}</small></div><p class="ufx">${t('bottleD')}</p></div>
+    <button data-a="bottle" ${S.coins < BOTTLE_PRICE ? 'disabled' : ''} aria-label="${t('bottleItem')} · ${t('coinsN', { n: BOTTLE_PRICE })}">${price(BOTTLE_PRICE)}</button></div>
   <p class="info">${t('income', { n: income().toFixed(1) })}</p>
   <p class="info">${t('stats', { a: S.total, b: S.bestCombo })}</p>`;
 }
@@ -1637,11 +1677,18 @@ pane.addEventListener('click', e => {
     else { S.gold = Date.now() + 90000; d.chest = { g: 1 }; }
     toast(t('chestOpen'), chestTxt(d.chest)); sfx('level');
   } else if (a === 'buy') {
-    const u = UPG.find(x => x.id === b.dataset.id), lv = S.up[u.id], cost = Math.round(u.b * 2.1 ** lv);
+    const u = UPG.find(x => x.id === b.dataset.id), lv = S.up[u.id], cost = upCost(u);
     if (lv < u.max && S.coins >= cost) {
       S.coins -= cost; S.up[u.id]++;
       toast(t('upgraded', { n: t('up.' + u.id), lv: S.up[u.id] }), t('upd.' + u.id)); sfx('buy');
       justUp = u.id; confettiSmall();
+    }
+  } else if (a === 'deal' && !dealGot()) {
+    const d = deal();
+    if (S.coins >= d.cost) {
+      S.coins -= d.cost; S.deal = dk(); sfx('buy'); confettiSmall();
+      if (d.k === 'jar') { S.bottle += d.n; toast(t('dealDone'), t('bottleN', { n: d.n })); }
+      else { S.up[d.u]++; justUp = d.u; toast(t('dealDone'), t('upgraded', { n: t('up.' + d.u), lv: S.up[d.u] })); }
     }
   } else if (a === 'bottle' && S.coins >= BOTTLE_PRICE) {
     S.coins -= BOTTLE_PRICE; S.bottle++;
@@ -1673,7 +1720,7 @@ function badges() {
   const got = d.q.filter(q => q.got).length;
   setBadge('bdg-today', (S.login.claimed !== d.date ? 1 : 0) + d.q.filter(q => q.done && !q.got).length + (got === 3 && !d.chest ? 1 : 0), true);
   setBadge('bdg-dex', WEA.filter(w => S.found[w] && !S.dexSeen[w]).length);
-  setBadge('bdg-shop', UPG.filter(u => S.up[u.id] < u.max && S.coins >= Math.round(u.b * 2.1 ** S.up[u.id])).length);
+  setBadge('bdg-shop', UPG.filter(u => S.up[u.id] < u.max && S.coins >= upCost(u)).length + (!dealGot() && S.coins >= deal().cost ? 1 : 0));
   const bn = $('#bottleN');
   if (bn.textContent !== String(S.bottle)) { if (S.bottle > +bn.textContent) { retrigger(bn, 'pop'); retrigger($('#bottle'), 'shake'); } bn.textContent = S.bottle; }
 }
@@ -1774,6 +1821,7 @@ function normalise(d) {
   if (isObj(d.login)) s.login = { last: day(d.login.last), streak: int(d.login.streak, 0, 1e6, 0), claimed: day(d.login.claimed) };
   s.daily = cleanDaily(d.daily);
   if (d.seaOff !== undefined) s.seaOff = int(d.seaOff, -1e6, 1e6, 0);
+  s.deal = day(d.deal); // the day today's deal was bought
   if (isObj(d.seaDay) && day(d.seaDay.d)) s.seaDay = { d: d.seaDay.d, n: int(d.seaDay.n, 0, 1000, 0) };
   return s;
 }
