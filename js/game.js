@@ -624,7 +624,7 @@ function updateSky(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt;
   }
   ambP = ambP.filter(p => p.k === 'f' ? p.t < p.life : p.y < p.end && p.x > -200 && p.x < W + 200);
-  if ((envT -= dt) <= 0) { envT = 0.5; sound.setEnv({ rain: AI.rain, wind: Math.max(AI.wind, AI.storm * 0.8), night: n > 0.6 }); }
+  if ((envT -= dt) <= 0) { envT = 0.5; sound.setEnv({ rain: AI.rain, wind: Math.max(AI.wind, AI.storm * 0.8), night: n > 0.6, season: SEASONS[seasonIdx()] }); }
 }
 // how each season, time of day and sky nudges which clouds appear and what villagers wish for
 function envBase(w) {

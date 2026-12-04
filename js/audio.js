@@ -94,37 +94,90 @@ function pluck(m, t0, g = 0.06, bus) {
 const arp = (notes, t0, gap, g, dur = 0.6, type = 'sine') => notes.forEach((m, i) => tone(mtof(m), t0 + i * gap, dur, { gain: g, type }));
 
 /* ---------- background music ---------- */
-// eight-bar loop, C major pentatonic, about 70 bpm in eighth notes
-const CHORDS = [
-  { root: 36, pad: [55, 60, 64], tones: [60, 64, 67] },  // C
-  { root: 45, pad: [57, 60, 64], tones: [57, 60, 64] },  // Am
-  { root: 41, pad: [57, 60, 65], tones: [60, 65, 69] },  // F
-  { root: 43, pad: [55, 59, 62], tones: [62, 67, 71] },  // G
-  { root: 36, pad: [55, 60, 64], tones: [60, 64, 67] },  // C
-  { root: 40, pad: [55, 59, 64], tones: [59, 64, 67] },  // Em
-  { root: 41, pad: [57, 60, 65], tones: [60, 65, 69] },  // F
-  { root: 43, pad: [55, 59, 62], tones: [62, 67, 74] },  // G
-];
-const PENTA = [72, 74, 76, 79, 81, 84, 86, 88];
-const EIGHTH = 0.43;
+// one eight-bar loop per season, each with its own key, pace, lead instrument and a little seasonal colour.
+const C = (root, pad, tones) => ({ root, pad, tones });
+// marimba: a quick wooden knock with a bright partial
+function marimba(m, t0, g, bus) {
+  tone(mtof(m), t0, 0.55, { gain: g * 1.1, attack: 0.003, bus });
+  tone(mtof(m) * 2, t0, 0.3, { type: 'triangle', gain: g * 0.3, attack: 0.003, bus });
+  tone(mtof(m) * 4, t0, 0.1, { gain: g * 0.22, attack: 0.002, bus });
+}
+// nylon guitar: a warm, rounded pluck
+function guitar(m, t0, g, bus) {
+  tone(mtof(m), t0, 1.9, { type: 'triangle', gain: g * 0.95, attack: 0.004, lp: 1900, bus });
+  tone(mtof(m) * 2, t0, 0.8, { gain: g * 0.22, attack: 0.004, bus });
+}
+// celesta: a soft bell that rings a long time
+function celesta(m, t0, g, bus) {
+  tone(mtof(m), t0, 2.8, { gain: g * 0.85, attack: 0.004, bus });
+  tone(mtof(m) * 2, t0, 1.6, { type: 'triangle', gain: g * 0.25, attack: 0.004, bus });
+  tone(mtof(m) * 3, t0, 0.9, { gain: g * 0.12, attack: 0.003, bus });
+}
+const THEMES = {
+  // spring: C major music box at about 70 bpm, with birds now and then
+  spring: { eighth: 0.43, busy: 1, voice: pluck, padA: 1.1,
+    scale: [72, 74, 76, 79, 81, 84, 86, 88],
+    chords: [C(36, [55, 60, 64], [60, 64, 67]), C(45, [57, 60, 64], [57, 60, 64]), C(41, [57, 60, 65], [60, 65, 69]), C(43, [55, 59, 62], [62, 67, 71]),
+      C(36, [55, 60, 64], [60, 64, 67]), C(40, [55, 59, 64], [59, 64, 67]), C(41, [57, 60, 65], [60, 65, 69]), C(43, [55, 59, 62], [62, 67, 74])],
+    extra(t0, beat) { // a bird: two quick chirps
+      if (nightMood || beat !== 3 || Math.random() > 0.22) return;
+      const f = 2400 + Math.random() * 900;
+      for (const k of [0, 0.11]) tone(f, t0 + k, 0.08, { to: f * 1.35, glide: 0.07, gain: 0.012, attack: 0.005, bus: calmBus });
+    } },
+  // summer: D major marimba, quicker and busier, with a shaker and a soft drum
+  summer: { eighth: 0.34, busy: 1.2, voice: marimba, padA: 0.6,
+    scale: [74, 76, 78, 81, 83, 86, 88, 90],
+    chords: [C(38, [57, 62, 66], [62, 66, 69]), C(35, [59, 62, 66], [59, 62, 66]), C(43, [59, 62, 67], [62, 67, 71]), C(45, [57, 61, 64], [61, 64, 69]),
+      C(38, [57, 62, 66], [62, 66, 69]), C(42, [57, 61, 66], [61, 66, 69]), C(43, [59, 62, 67], [62, 67, 71]), C(45, [57, 61, 64], [64, 69, 73])],
+    extra(t0, beat) {
+      noise(t0, 0.05, { type: 'highpass', f0: 6500, gain: beat % 2 ? 0.016 : 0.008, attack: 0.003, bus: calmBus }); // shaker
+      if (beat === 0 || beat === 5) tone(150, t0, 0.22, { to: 85, glide: 0.15, gain: 0.05, bus: calmBus }); // hand drum
+    } },
+  // autumn: A minor nylon guitar, a little slower, with gusts of wind through the leaves
+  autumn: { eighth: 0.48, busy: 0.85, voice: guitar, padA: 1.4,
+    scale: [69, 72, 74, 76, 79, 81, 84, 86],
+    chords: [C(45, [55, 60, 64], [57, 60, 64]), C(41, [57, 60, 64], [60, 65, 69]), C(36, [55, 60, 64], [60, 64, 67]), C(43, [55, 59, 62], [59, 62, 67]),
+      C(45, [55, 60, 64], [57, 60, 64]), C(38, [57, 62, 65], [62, 65, 69]), C(41, [57, 60, 64], [60, 65, 69]), C(40, [56, 59, 64], [59, 64, 68])],
+    extra(t0, beat, b) { // a leaf-rustling gust every other bar
+      if (beat === 0 && b % 2 === 1) noise(t0, 3, { type: 'bandpass', f0: 500, f1: 2200, mid: true, q: 0.7, gain: 0.018, attack: 1.2, bus: calmBus });
+    } },
+  // winter: F major celesta, slowest and sparsest, with sleigh-bell glints
+  winter: { eighth: 0.55, busy: 0.7, voice: celesta, padA: 1.8,
+    scale: [72, 74, 77, 79, 81, 84, 86, 89],
+    chords: [C(41, [57, 60, 64], [60, 64, 69]), C(38, [57, 62, 65], [62, 65, 69]), C(46, [58, 62, 65], [62, 65, 70]), C(36, [55, 60, 65], [60, 65, 67]),
+      C(41, [57, 60, 64], [60, 64, 69]), C(45, [57, 60, 64], [60, 64, 69]), C(46, [58, 62, 65], [62, 65, 70]), C(36, [55, 60, 64], [60, 64, 67])],
+    extra(t0, beat) {
+      if (beat % 2 || Math.random() > 0.18) return;
+      for (const k of [0, 0.07, 0.14]) noise(t0 + k, 0.07, { type: 'highpass', f0: 8000, gain: 0.012, attack: 0.002, bus: calmBus });
+    } },
+};
+let theme = THEMES.spring, wantSeason = 'spring';
 let nextT = 0, step = 0, lastNote = 79, phrase = 0;
 
 function bar(t0, ch) {
-  tone(mtof(ch.root), t0, EIGHTH * 8, { gain: 0.07, attack: 0.05, bus: calmBus, lp: 400 });
+  const len = theme.eighth * 8;
+  tone(mtof(ch.root), t0, len, { gain: 0.07, attack: 0.05, bus: calmBus, lp: 400 });
   // the same bass note two octaves up, so phone speakers that can't play deep notes still hear the bass line
-  tone(mtof(ch.root + 24), t0, EIGHTH * 5, { type: 'triangle', gain: 0.03, attack: 0.03, bus: calmBus, lp: 900 });
+  tone(mtof(ch.root + 24), t0, theme.eighth * 5, { type: 'triangle', gain: 0.03, attack: 0.03, bus: calmBus, lp: 900 });
   for (const m of ch.pad) for (const dt of [-6, 6])
-    tone(mtof(m), t0, EIGHTH * 8 + 0.4, { type: 'triangle', gain: 0.014, attack: 1.1, detune: dt, bus: calmBus, lp: 1600 });
+    tone(mtof(m), t0, len + 0.4, { type: 'triangle', gain: 0.014, attack: theme.padA, detune: dt, bus: calmBus, lp: 1600 });
 }
 function melodyNote(t0, ch, beat) {
-  const busy = (phrase % 4 === 3 ? 0.18 : 0.42) * (nightMood ? 0.6 : 1); // every fourth phrase breathes; nights are sparser
+  const busy = (phrase % 4 === 3 ? 0.18 : 0.42) * (nightMood ? 0.6 : 1) * theme.busy; // every fourth phrase breathes; nights are sparser
   if (Math.random() > (beat % 4 === 0 ? busy + 0.3 : beat % 2 === 0 ? busy : busy * 0.5)) return;
   const oct = nightMood ? 0 : 12;
-  const pool = Math.random() < 0.65 ? ch.tones.map(m => m + oct) : PENTA.map(m => m + oct - 12);
+  const pool = Math.random() < 0.65 ? ch.tones.map(m => m + oct) : theme.scale.map(m => m + oct - 12);
   const near = pool.filter(m => Math.abs(m - lastNote) <= 5);
   const m = (near.length ? near : pool)[Math.floor(Math.random() * (near.length || pool.length))];
   lastNote = m;
-  pluck(m, t0 + (Math.random() - 0.5) * 0.012, beat % 4 === 0 ? 0.055 : 0.04, calmBus);
+  theme.voice(m, t0 + (Math.random() - 0.5) * 0.012, beat % 4 === 0 ? 0.055 : 0.04, calmBus);
+}
+// a new season comes in on a fresh bar with a short rising flourish in its own voice
+function seasonIn(t0) {
+  theme = THEMES[wantSeason];
+  step = 0; phrase = 0;
+  const ch = theme.chords[0];
+  ch.tones.concat(ch.tones[0] + 12).forEach((m, i) => theme.voice(m + 12, t0 + i * 0.09, 0.035, calmBus));
 }
 // gloom theme: a driving battle cue in A minor at about 143 bpm.
 // Kick on every beat, snare on 2 and 4, a galloping saw bass, brass-like stabs, and it builds the longer the gloom cloud stays:
@@ -192,14 +245,17 @@ function schedule() {
       nextT += G_STEP; gstep++;
       continue;
     }
-    const b = Math.floor(step / 8) % CHORDS.length, beat = step % 8, ch = CHORDS[b];
+    if (step % 8 === 0 && theme !== THEMES[wantSeason]) seasonIn(nextT); // switch on the next bar line
+    const b = Math.floor(step / 8) % theme.chords.length, beat = step % 8, ch = theme.chords[b];
     if (beat === 0) { bar(nextT, ch); if (b === 0) phrase++; }
     melodyNote(nextT, ch, beat);
-    nextT += EIGHTH; step++;
+    theme.extra(nextT, beat, b);
+    nextT += theme.eighth; step++;
   }
 }
 function startMusic() {
   if (timer || !ctx || !pref.music) return;
+  theme = THEMES[wantSeason]; // no flourish on the very first bar
   nextT = ctx.currentTime + 0.15; step = 0;
   timer = setInterval(schedule, 90); schedule();
 }
@@ -301,8 +357,10 @@ export const sound = {
     }
   },
   // weather beds and night music follow the sky
-  setEnv({ rain = 0, wind = 0, night = false }) {
+  setEnv({ rain = 0, wind = 0, night = false, season }) {
     nightMood = night;
+    if (THEMES[season]) wantSeason = season; // each season has its own background music
+
     if (!ctx || !rainBed) return;
     rainBed.gn.gain.setTargetAtTime(rain * 0.07, ctx.currentTime, 0.8);
     windBed.gn.gain.setTargetAtTime(wind * 0.06, ctx.currentTime, 0.8);

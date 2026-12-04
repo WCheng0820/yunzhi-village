@@ -80,7 +80,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | 🛠️ | **Workshop** | Stronger wind, more clouds, richer houses, slower falling weather, and 🌈 rainbow jars |
 | 💤 | **Offline income** | Your village keeps earning for up to 8 hours while you're away |
 | 🎈 | **Hot-air balloons** | They drift by now and then. Tap one for a gift! |
-| 🎵 | **Music & sound** | A gentle music-box soundtrack, rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
+| 🎵 | **Music & sound** | Each season has its own soundtrack: a spring music box with birdsong, a summer marimba with a shaker, an autumn guitar with rustling wind, and a winter celesta with sleigh bells. There are also rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
 
 ---
 
