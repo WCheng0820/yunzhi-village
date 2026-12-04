@@ -37,7 +37,10 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   text-shadow:0 2px 0 rgba(255,250,240,calc(.7 - var(--dusk,0) * .7)),0 2px 6px rgba(20,24,48,calc(var(--dusk,0) * .75)),0 0 14px rgba(190,205,255,calc(var(--dusk,0) * .35))}
 .pills{display:flex;flex-wrap:wrap;gap:6px;max-width:min(520px,calc(100vw - 450px))}
 .pill{display:flex;align-items:center;gap:8px;background:rgba(255,250,240,.88);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap;box-shadow:0 2px 0 rgba(59,50,40,.08);backdrop-filter:blur(4px)}
-.xp{width:90px;height:9px;border-radius:6px;background:var(--paper2);border:1px solid var(--line);overflow:hidden}
+/* a long title is cut short with "…" rather than running under the XP bar */
+.pill.lvl{max-width:100%;min-width:0}
+#lvTxt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.xp{flex:none;width:90px;height:9px;border-radius:6px;background:var(--paper2);border:1px solid var(--line);overflow:hidden}
 .xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8fbf6c,#5f9a4c);transition:width .5s var(--ease)}
 .coin{font-size:17px;font-variant-numeric:tabular-nums}
 .coin b{min-width:2.5ch}
@@ -531,9 +534,9 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .ib .lab{display:none}
   .tr{gap:2px}
   .hud .ib .badge{top:-2px;right:-4px}
-  .logo{font-size:26px}
-  .pills{max-width:calc(100vw - 40px)}
-  .tl{top:max(70px,calc(env(safe-area-inset-top) + 64px))}
+  .logo{font-size:24px}
+  .pills{max-width:calc(100vw - 80px)} /* never under the bottle and full-screen buttons on the right */
+  .tl{top:max(56px,calc(env(safe-area-inset-top) + 50px));gap:4px} /* just below the menu buttons */
   .pill{font-size:13px;padding:3px 10px}
   .coin{font-size:15px}
   .xp{width:60px}
