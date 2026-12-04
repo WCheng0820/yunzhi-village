@@ -68,6 +68,11 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v3l2 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9l2-3z"/><path class="arc a1" d="M8.5 17a3.5 3.5 0 0 1 7 0"/><path class="arc a2" d="M10 17a2 2 0 0 1 4 0"/></svg>
       <span class="lab" data-i18n="bottleItem"></span><span class="badge show" id="bottleN">1</span>
     </button>
+    <!-- one tap to full screen, right on the sky instead of buried in Settings -->
+    <button type="button" class="ib fsb" id="fsBtn">
+      <svg class="fs-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      <svg class="fs-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+    </button>
   </div>
 
   <div id="modal" class="modal" hidden></div>
@@ -92,8 +97,6 @@
         <button type="button" class="sw" id="sfxBtn" role="switch" aria-labelledby="sfxL"><i></i></button></div>
       <div class="tgl vol"><label for="volR" data-i18n="volume"></label>
         <input type="range" id="volR" min="0" max="100" step="5"></div>
-      <h3 data-i18n="display"></h3>
-      <button type="button" id="fsBtn" class="wide"></button>
       <h3 data-i18n="howTo"></h3>
       <ol class="how">
         <li data-i18n="how1"></li>

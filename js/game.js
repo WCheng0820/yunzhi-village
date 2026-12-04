@@ -66,7 +66,7 @@ const DPR = Math.min(2, window.devicePixelRatio || 1);
 let W = 600, H = 420, gT = 300, N = 5, lw = 120, sc = 1, cs = 1, relY = 200, baseY = 380, skyTop = 100, comboY = 170;
 // keep clouds out from under the status pills, and the combo label under the right-hand buttons
 function measureHud() {
-  const c = cv.getBoundingClientRect(), p = $('.tl').getBoundingClientRect(), j = $('#bottle').getBoundingClientRect();
+  const c = cv.getBoundingClientRect(), p = $('.tl').getBoundingClientRect(), j = $('.bl').getBoundingClientRect();
   skyTop = Math.min(Math.max(p.bottom - c.top + 34, H * 0.1), relY - 60);
   comboY = j.bottom - c.top + 10;
 }
@@ -385,7 +385,7 @@ function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.
 function placeToasts() {
   const p = $('.tl').getBoundingClientRect(), st = $('#toasts').style, top = p.bottom + 6;
   let side = 16;
-  for (const b of document.querySelectorAll('.tr .ib, #bottle')) { const r = b.getBoundingClientRect(); if (r.width && r.bottom > top) side = Math.max(side, innerWidth - r.left + 6); }
+  for (const b of document.querySelectorAll('.tr .ib, .bl .ib')) { const r = b.getBoundingClientRect(); if (r.width && r.bottom > top) side = Math.max(side, innerWidth - r.left + 6); }
   st.top = top + 'px'; st.left = st.right = side + 'px';
 }
 function toast(title, sub) {

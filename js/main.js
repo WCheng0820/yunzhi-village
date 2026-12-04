@@ -42,9 +42,13 @@ for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, wake, {
 soundUI();
 
 /* ---------- full screen ---------- */
+// a round button under the bottle; hidden where the browser can't go full screen (iPhone Safari)
 const fsBtn = $('#fsBtn');
-function fsLabel() { fsBtn.textContent = t(document.fullscreenElement ? 'fsOff' : 'fsOn'); }
-if (!document.documentElement.requestFullscreen) fsBtn.disabled = true;
+function fsLabel() {
+  const on = !!document.fullscreenElement, l = t(on ? 'fsOff' : 'fsOn');
+  fsBtn.classList.toggle('full', on); fsBtn.setAttribute('aria-label', l); fsBtn.title = l;
+}
+if (!document.documentElement.requestFullscreen) fsBtn.hidden = true;
 fsBtn.addEventListener('click', () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(() => {});

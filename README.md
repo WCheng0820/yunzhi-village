@@ -54,7 +54,8 @@ Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, �
 | 📖 **Weather book** | Every weather you've made, with a picture recipe of the clouds to bump together. Each base cloud also shows the weathers it goes into |
 | 🏠 **Workshop** | Upgrades and rainbow jars |
 | ❓ **Guide** | The beginner's guide, again |
-| ⚙️ **Settings** | Language, account, music and sound, full screen, how to play |
+| ⚙️ **Settings** | Language, account, music and sound, how to play |
+| ⛶ **Full screen** | The small round button under the bottle. One tap to go full screen, tap again to leave |
 | 🌈 **Rainbow jar** | Tap to summon a rainbow cloud right away |
 
 A red number on a button means something is waiting for you: a reward to claim, a new weather to look at, or an upgrade you can afford.
