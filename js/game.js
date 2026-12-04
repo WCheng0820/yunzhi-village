@@ -380,13 +380,20 @@ function coinTarget() {
   return { x: r.left - c.left + 18, y: r.top - c.top + r.height / 2 };
 }
 function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+// notices sit in the sky just under the top bar, centred, and clear of any right-hand button that hangs down that far
+function placeToasts() {
+  const p = $('.tl').getBoundingClientRect(), st = $('#toasts').style, top = p.bottom + 6;
+  let side = 16;
+  for (const b of document.querySelectorAll('.tr .ib, #bottle')) { const r = b.getBoundingClientRect(); if (r.width && r.bottom > top) side = Math.max(side, innerWidth - r.left + 6); }
+  st.top = top + 'px'; st.left = st.right = side + 'px';
+}
 function toast(title, sub) {
   const el = document.createElement('div'); el.className = 'toast';
   const b = document.createElement('b'); b.textContent = title; el.append(b);
   if (sub) { const s = document.createElement('span'); s.textContent = sub; el.append(s); }
-  $('#toasts').append(el);
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 3400);
-  while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
+  placeToasts(); $('#toasts').append(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 520); }, 3400);
+  while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove();
 }
 
 /* ---------- weather mischief: turbulence (lv3+) and gloom clouds (lv5+) ---------- */
