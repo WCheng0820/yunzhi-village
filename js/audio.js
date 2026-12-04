@@ -8,7 +8,7 @@ try { Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catc
 if (pref.vol === 0.7) pref.vol = 0.85; // the old default was too quiet on phones
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch { /* private mode */ } };
 
-let ctx = null, master, musicBus, sfxBus, echo, noiseBuf, timer = null, unlocked = false;
+let ctx = null, master, musicBus, calmBus, gloomBus, sfxBus, echo, noiseBuf, timer = null, unlocked = false;
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 
 function init() {
@@ -32,6 +32,9 @@ function init() {
   echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(wet); wet.connect(master);
   musicBus = ctx.createGain(); musicBus.gain.value = pref.music ? 0.9 : 0;
   musicBus.connect(master); musicBus.connect(echo);
+  // the music box and the gloom theme each get their own fader so one can cut the other off
+  calmBus = ctx.createGain(); calmBus.connect(musicBus);
+  gloomBus = ctx.createGain(); gloomBus.gain.value = 0; gloomBus.connect(musicBus);
   sfxBus = ctx.createGain(); sfxBus.gain.value = pref.sfx ? 1 : 0;
   const sfxWet = ctx.createGain(); sfxWet.gain.value = 0.35;
   sfxBus.connect(master); sfxBus.connect(sfxWet); sfxWet.connect(echo);
@@ -107,11 +110,11 @@ const EIGHTH = 0.43;
 let nextT = 0, step = 0, lastNote = 79, phrase = 0;
 
 function bar(t0, ch) {
-  tone(mtof(ch.root), t0, EIGHTH * 8, { gain: 0.07, attack: 0.05, bus: musicBus, lp: 400 });
+  tone(mtof(ch.root), t0, EIGHTH * 8, { gain: 0.07, attack: 0.05, bus: calmBus, lp: 400 });
   // the same bass note two octaves up, so phone speakers that can't play deep notes still hear the bass line
-  tone(mtof(ch.root + 24), t0, EIGHTH * 5, { type: 'triangle', gain: 0.03, attack: 0.03, bus: musicBus, lp: 900 });
+  tone(mtof(ch.root + 24), t0, EIGHTH * 5, { type: 'triangle', gain: 0.03, attack: 0.03, bus: calmBus, lp: 900 });
   for (const m of ch.pad) for (const dt of [-6, 6])
-    tone(mtof(m), t0, EIGHTH * 8 + 0.4, { type: 'triangle', gain: 0.014, attack: 1.1, detune: dt, bus: musicBus, lp: 1600 });
+    tone(mtof(m), t0, EIGHTH * 8 + 0.4, { type: 'triangle', gain: 0.014, attack: 1.1, detune: dt, bus: calmBus, lp: 1600 });
 }
 function melodyNote(t0, ch, beat) {
   const busy = (phrase % 4 === 3 ? 0.18 : 0.42) * (nightMood ? 0.6 : 1); // every fourth phrase breathes; nights are sparser
@@ -121,45 +124,72 @@ function melodyNote(t0, ch, beat) {
   const near = pool.filter(m => Math.abs(m - lastNote) <= 5);
   const m = (near.length ? near : pool)[Math.floor(Math.random() * (near.length || pool.length))];
   lastNote = m;
-  pluck(m, t0 + (Math.random() - 0.5) * 0.012, beat % 4 === 0 ? 0.055 : 0.04, musicBus);
+  pluck(m, t0 + (Math.random() - 0.5) * 0.012, beat % 4 === 0 ? 0.055 : 0.04, calmBus);
 }
-// gloom theme: A harmonic minor, quicker, with a drone, a heartbeat drum and a 3+3+2 pulse
+// gloom theme: a driving battle cue in A minor at about 143 bpm.
+// Kick on every beat, snare on 2 and 4, a galloping saw bass, brass-like stabs, and it builds the longer the gloom cloud stays:
+// cycle 1 adds the lead and sixteenth hats, cycle 2 adds a shrieking tremolo on top.
 const GLOOM_CH = [
-  { root: 33, pad: [57, 60, 64] },  // Am
-  { root: 29, pad: [57, 60, 65] },  // F
-  { root: 38, pad: [57, 62, 65] },  // Dm
-  { root: 40, pad: [56, 59, 64] },  // E, with the G sharp that pulls back to A
+  { root: 33, stab: [57, 60, 64], top: 76 },  // Am
+  { root: 29, stab: [57, 60, 65], top: 77 },  // F  (the top rubs a half step against Am)
+  { root: 38, stab: [57, 62, 65], top: 74 },  // Dm
+  { root: 40, stab: [56, 59, 64, 65], top: 80 },  // E with G sharp and a sour F on top
 ];
-const GLOOM_SCALE = [57, 59, 60, 62, 64, 65, 68, 69];
-const G_EIGHTH = 0.3;
-let gloomMood = false, gstep = 0, gLast = 64;
-function gloomBar(t0, ch, b) {
-  const len = G_EIGHTH * 8;
-  tone(mtof(ch.root), t0, len + 0.2, { type: 'sawtooth', gain: 0.045, attack: 0.08, bus: musicBus, lp: 520 });
-  tone(mtof(ch.root + 12), t0, len + 0.2, { type: 'triangle', gain: 0.03, attack: 0.08, bus: musicBus, lp: 500 });
-  for (const m of ch.pad) tone(mtof(m), t0, len + 0.3, { type: 'triangle', gain: 0.011, attack: 0.5, detune: -8, bus: musicBus, lp: 800 });
-  if (b === 3) tone(mtof(80), t0, len, { type: 'sawtooth', gain: 0.01, attack: 0.6, bus: musicBus, lp: 1500 }); // thin high G sharp
+const GLOOM_LEAD = [69, 71, 72, 74, 76, 77, 80, 81];  // A harmonic minor, an octave up
+const G_STEP = 0.21; // one eighth note
+let gloomMood = false, gstep = 0, gLast = 76;
+const saw = (f, t0, dur, gain, lp, o = {}) => tone(f, t0, dur, { type: 'sawtooth', gain, lp, bus: gloomBus, ...o });
+function gloomBar(t0, ch, b, cycle) {
+  const len = G_STEP * 8;
+  for (const m of ch.stab) for (const dt of [-12, 12]) saw(mtof(m), t0, 0.38, 0.018, 2400, { detune: dt, attack: 0.01 }); // brass stab
+  if (b === 0) noise(t0, 1.4, { type: 'highpass', f0: 4500, gain: cycle ? 0.09 : 0.06, attack: 0.004, bus: gloomBus }); // crash
+  if (b === 3) { // riser into the next cycle
+    noise(t0, len, { type: 'bandpass', f0: 600, f1: 7000, q: 2, gain: 0.05, attack: len * 0.9, bus: gloomBus });
+    saw(mtof(45), t0, len, 0.02, 1200, { to: mtof(57), glide: len, attack: len * 0.8 });
+  }
+  if (cycle >= 2) for (const m of [ch.top + 12, ch.top + 13]) saw(mtof(m), t0, len, 0.006, 3600, { attack: 0.3 }); // dissonant shimmer
 }
-function gloomBeat(t0, ch, beat) {
-  if (beat === 0 || beat === 3 || beat === 6) { // heartbeat drum
-    tone(70, t0, 0.32, { to: 38, glide: 0.25, gain: beat === 0 ? 0.16 : 0.11, bus: musicBus });
-    tone(180, t0, 0.12, { type: 'triangle', to: 100, glide: 0.1, gain: beat === 0 ? 0.07 : 0.05, bus: musicBus }); // knock you can hear on a phone
-    noise(t0, 0.08, { type: 'lowpass', f0: 600, gain: 0.05, attack: 0.003, bus: musicBus });
+function gloomStep(t0, ch, s, cycle) {
+  // drums
+  if (s % 2 === 0) { // kick on every beat
+    tone(130, t0, 0.28, { to: 42, glide: 0.12, gain: 0.24, bus: gloomBus });
+    tone(1800, t0, 0.02, { type: 'triangle', gain: 0.05, bus: gloomBus }); // beater click
   }
-  tone(mtof(ch.root + 24), t0, 0.18, { type: 'triangle', gain: beat % 2 ? 0.018 : 0.03, bus: musicBus, lp: 700 }); // ticking ostinato
-  if ((beat === 2 || beat === 5 || beat === 7) && Math.random() < 0.55) {
-    const near = GLOOM_SCALE.filter(m => Math.abs(m - gLast) <= 3 && m !== gLast);
-    gLast = near[Math.floor(Math.random() * near.length)] || 64;
-    tone(mtof(gLast + 12), t0, 0.9, { type: 'triangle', gain: 0.035, attack: 0.02, bus: musicBus, lp: 1800 });
+  if (s === 2 || s === 6) { // snare
+    noise(t0, 0.18, { type: 'bandpass', f0: 1900, q: 0.8, gain: 0.16, attack: 0.002, bus: gloomBus });
+    tone(210, t0, 0.1, { type: 'triangle', to: 150, glide: 0.08, gain: 0.08, bus: gloomBus });
   }
+  const hats = cycle >= 1 ? [0, G_STEP / 2] : [0];
+  for (const off of hats) noise(t0 + off, 0.04, { type: 'highpass', f0: 7500, gain: s % 2 ? 0.035 : 0.022, attack: 0.002, bus: gloomBus });
+  // galloping bass: root, root, octave
+  const bm = ch.root + (s % 4 === 3 ? 12 : 0);
+  saw(mtof(bm), t0, G_STEP * 0.9, 0.07, 700, { attack: 0.005 });
+  saw(mtof(bm + 12), t0, G_STEP * 0.9, 0.025, 1400, { attack: 0.005 }); // upper edge so phones hear it
+  saw(mtof(bm), t0 + G_STEP / 2, G_STEP * 0.45, 0.045, 600, { attack: 0.005 });
+  // tremolo on the top note, louder as it builds
+  if (cycle >= 1) for (const off of [0, G_STEP / 2]) tone(mtof(ch.top + 12), t0 + off, 0.1, { type: 'triangle', gain: cycle >= 2 ? 0.03 : 0.018, bus: gloomBus });
+  // lead: short urgent phrases that climb
+  if (cycle >= 1 && (s === 0 || s === 3 || s === 5 || s === 6) && Math.random() < 0.8) {
+    const near = GLOOM_LEAD.filter(m => Math.abs(m - gLast) <= 4 && m !== gLast);
+    gLast = near[Math.floor(Math.random() * near.length)] || 76;
+    saw(mtof(gLast), t0, s === 0 ? 0.5 : 0.25, 0.03, 3000, { attack: 0.01, detune: 6 });
+    saw(mtof(gLast), t0, s === 0 ? 0.5 : 0.25, 0.02, 3000, { attack: 0.01, detune: -6 });
+  }
+}
+// the moment it appears: a diminished slam, a boom and a falling siren
+function gloomSting(t) {
+  for (const m of [45, 48, 51, 54, 57]) for (const dt of [-15, 15]) saw(mtof(m + 12), t, 1.3, 0.02, 2600, { detune: dt, attack: 0.01 });
+  tone(90, t, 1.2, { to: 30, glide: 1, gain: 0.3, bus: gloomBus });
+  noise(t, 1.6, { type: 'highpass', f0: 3500, gain: 0.1, attack: 0.004, bus: gloomBus });
+  saw(mtof(81), t + 0.05, 1.1, 0.02, 3000, { to: mtof(69), glide: 1, attack: 0.05 });
 }
 function schedule() {
   while (nextT < ctx.currentTime + 0.4) {
     if (gloomMood) {
-      const b = Math.floor(gstep / 8) % GLOOM_CH.length, beat = gstep % 8;
-      if (beat === 0) gloomBar(nextT, GLOOM_CH[b], b);
-      gloomBeat(nextT, GLOOM_CH[b], beat);
-      nextT += G_EIGHTH; gstep++;
+      const bar = Math.floor(gstep / 8), b = bar % GLOOM_CH.length, s = gstep % 8, cycle = Math.min(2, Math.floor(bar / 4));
+      if (s === 0) gloomBar(nextT, GLOOM_CH[b], b, cycle);
+      gloomStep(nextT, GLOOM_CH[b], s, cycle);
+      nextT += G_STEP; gstep++;
       continue;
     }
     const b = Math.floor(step / 8) % CHORDS.length, beat = step % 8, ch = CHORDS[b];
@@ -247,15 +277,19 @@ export const sound = {
   setGloom(on) {
     if (on === gloomMood) return;
     gloomMood = on;
-    if (on) gstep = 0;
-    else {
+    if (!ctx) return;
+    const t = ctx.currentTime, ramp = (bus, v, dur) => { const g = bus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + dur); };
+    if (on) {
+      gstep = 0;
+      ramp(calmBus, 0, 0.06);  // cut the music box dead, including notes still ringing
+      ramp(gloomBus, 1, 0.01);
+      if (pref.music && unlocked) { gloomSting(t + 0.03); nextT = Math.max(nextT, t + 1.1); } // let the slam ring before the beat kicks in
+    } else {
       step = Math.ceil(step / 8) * 8; // come back in on a fresh bar
+      ramp(gloomBus, 0, 0.5);   // the battle fades away
+      ramp(calmBus, 1, 1.4);    // and the music box eases back
       // a bright A major chord: the sky clears
-      if (ctx && pref.music && unlocked) { const t = ctx.currentTime + 0.05; for (const m of [57, 61, 64, 69]) tone(mtof(m + 12), t, 2.2, { type: 'triangle', gain: 0.03, attack: 0.04, bus: musicBus }); }
-    }
-    if (ctx && pref.music) { // quick dip so the change of mood is clear
-      const g = musicBus.gain, t = ctx.currentTime;
-      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.25, t + 0.15); g.linearRampToValueAtTime(0.9, t + 0.9);
+      if (pref.music && unlocked) for (const m of [57, 61, 64, 69]) tone(mtof(m + 12), t + 0.05, 2.2, { type: 'triangle', gain: 0.03, attack: 0.04, bus: musicBus });
     }
   },
   // weather beds and night music follow the sky
