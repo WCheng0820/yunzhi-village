@@ -31,7 +31,10 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tl{top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));flex-direction:column;align-items:flex-start;gap:6px}
 .tr{top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
 .bl{top:calc(max(12px,env(safe-area-inset-top)) + 76px);right:max(14px,env(safe-area-inset-right))}
-.logo{font:400 clamp(28px,3.4vw,40px)/1 var(--disp);margin:0;color:#2f3a46;text-shadow:0 2px 0 rgba(255,250,240,.7);pointer-events:none}
+.logo{font:400 clamp(28px,3.4vw,40px)/1 var(--disp);margin:0;pointer-events:none;transition:color 1.2s,text-shadow 1.2s;
+  /* --dusk (0 day → 1 night) is set by the game from the sky: dark ink by day, moonlit cream by night */
+  color:color-mix(in srgb,#fff6e4 calc(var(--dusk,0) * 100%),#2f3a46);
+  text-shadow:0 2px 0 rgba(255,250,240,calc(.7 - var(--dusk,0) * .7)),0 2px 6px rgba(20,24,48,calc(var(--dusk,0) * .75)),0 0 14px rgba(190,205,255,calc(var(--dusk,0) * .35))}
 .pills{display:flex;flex-wrap:wrap;gap:6px;max-width:min(520px,calc(100vw - 370px))}
 .pill{display:flex;align-items:center;gap:8px;background:rgba(255,250,240,.88);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap;box-shadow:0 2px 0 rgba(59,50,40,.08);backdrop-filter:blur(4px)}
 .xp{width:90px;height:9px;border-radius:6px;background:var(--paper2);border:1px solid var(--line);overflow:hidden}

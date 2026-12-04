@@ -1249,7 +1249,7 @@ function updCD() {
   el.textContent = t('reset', { t: pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60) });
 }
 
-let lastTop = '', lastEnv = '';
+let lastTop = '', lastEnv = '', lastDusk = -1;
 const badgePrev = {};
 function setBadge(id, n, live) {
   const el = $('#' + id); if (!el) return;
@@ -1278,7 +1278,10 @@ function renderTop() {
     $('#coins').textContent = shownCoins;
   }
   badges();
-  const envKey = [season(), tod(), amb, lang()].join('|');
+  // the title flips to light ink once the sky gets dark (dusk, night, storms)
+  const dusk = Math.round(clamp((night() + AI.storm * 0.5 + AI.cloudy * 0.15 - 0.35) / 0.35, 0, 1) * 20) / 20;
+  if (dusk !== lastDusk) { lastDusk = dusk; document.documentElement.style.setProperty('--dusk', dusk); }
+  const envKey =[season(), tod(), amb, lang()].join('|');
   if (envKey !== lastEnv) {
     const el = $('#envc'), first = !lastEnv;
     lastEnv = envKey; el.textContent = '';
