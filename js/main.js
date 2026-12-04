@@ -16,11 +16,14 @@ const store = {
 
 /* ---------- language ---------- */
 applyStatic();
-const sel = $('#langSel');
-for (const l of LANGS) sel.add(new Option(l.name, l.id));
-sel.value = lang();
-sel.addEventListener('change', () => setLang(sel.value));
-onLang(() => { renderAcct(); setMode(mode); fsLabel(); });
+// two language pickers: one in Settings, one on the first sign-in screen; both stay in step
+const langSels = [$('#langSel'), $('#authLang')];
+for (const sel of langSels) {
+  for (const l of LANGS) sel.add(new Option(l.name, l.id));
+  sel.value = lang();
+  sel.addEventListener('change', () => setLang(sel.value));
+}
+onLang(() => { for (const sel of langSels) sel.value = lang(); renderAcct(); setMode(mode); fsLabel(); });
 
 /* ---------- sound ---------- */
 const musicBtn = $('#musicBtn'), sfxBtn = $('#sfxBtn'), volR = $('#volR');

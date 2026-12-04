@@ -237,6 +237,10 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .auth[hidden],.note[hidden]{display:none}
 .sheet{background:var(--paper);border:1.5px solid var(--line);border-radius:24px;padding:24px;width:min(400px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 0 rgba(59,50,40,.12);animation:pop .45s var(--ease)}
 .sheet h2{font:400 34px/1.1 var(--disp);margin:0 0 6px}
+/* language picker at the top of the sign-in screen */
+.alang{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:-8px -6px 4px 0}
+.alang svg{width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:1.6}
+.alang select{min-height:34px;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:0 10px;background:var(--card);color:var(--ink);cursor:pointer}
 .sheet p{margin:0 0 14px;color:var(--soft)}
 .google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;font-weight:700}
 .google .g{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px/1 Arial,sans-serif;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0)}

@@ -2,6 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<!-- Content Security Policy: scripts only from this site and the Firebase SDK, fonts from Google Fonts,
+     network only to this site and Firebase, sign-in pop-ups only from Google / Firebase.
+     Inline style attributes stay allowed (the game sets colours and bar widths with them); inline scripts do not. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';
+  script-src 'self' https://www.gstatic.com https://apis.google.com;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com;
+  img-src 'self' data: https://*.googleusercontent.com;
+  connect-src 'self' ws://localhost:* https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com;
+  frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com;
+  media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -101,6 +112,11 @@
 
 <div id="auth" class="auth" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="authT">
+    <!-- pick a language before anything else; kept in step with the one in Settings -->
+    <div class="alang">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>
+      <select id="authLang" data-i18n-aria="lang"></select>
+    </div>
     <h2 id="authT" data-i18n="auth.title"></h2>
     <p data-i18n="auth.sub"></p>
     <button id="gBtn" class="google" type="button"><span class="g" aria-hidden="true">G</span><span data-i18n="auth.google"></span></button>

@@ -1647,12 +1647,48 @@ function showModal(html, onClose) {
 }
 
 /* ---------- public API ---------- */
+// A save can come from this device's storage or from the cloud, and either can be edited by hand.
+// Build a fresh save and copy over only fields we know, each checked for type and range: anything
+// else is dropped. Strings that reach the page (quest kinds, weather names, dates) must be one of
+// the game's own values, so a doctored save can neither break the game nor inject markup.
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const int = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? clamp(Math.round(v), lo, hi) : d);
+const day = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+// pick known keys from an object; f returns the cleaned value, or undefined to drop it
+function pick(o, keys, f) { const r = {}; if (isObj(o)) for (const k of keys) if (Object.hasOwn(o, k)) { const v = f(o[k]); if (v !== undefined) r[k] = v; } return r; }
+const BIG = 1e12, flag = v => (v ? 1 : undefined);
+function cleanQuest(q) {
+  if (!isObj(q) || !Object.hasOwn(QN, q.k)) return null;
+  const tier = int(q.tier, 0, 2, 0), n = int(q.n, 1, 1000, QN[q.k][tier]);
+  const c = { k: q.k, tier, n, p: int(q.p, 0, n, 0), done: !!q.done, got: !!q.got };
+  if (q.k === 'make') { if (!WEA.includes(q.w)) return null; c.w = q.w; }
+  return c;
+}
+function cleanDaily(d) {
+  if (!isObj(d) || !day(d.date) || !Array.isArray(d.q) || d.q.length !== 3) return null; // rollDay makes a fresh one
+  const q = d.q.map(cleanQuest);
+  if (q.some(x => !x)) return null;
+  let chest = null;
+  if (isObj(d.chest)) chest = d.chest.g ? { g: 1 } : d.chest.b ? { b: int(d.chest.b, 1, 99, 1) } : { c: int(d.chest.c, 0, 10000, 0) };
+  return { date: d.date, mod: int(d.mod, 0, MODS.length - 1, 0), q, rr: int(d.rr, 0, 1, 0), chest };
+}
 function normalise(d) {
-  const s = Object.assign(fresh(), d || {});
-  s.up = Object.assign(fresh().up, (d && d.up) || {});
-  s.login = Object.assign(fresh().login, (d && d.login) || {});
-  if (!Array.isArray(s.lots) || s.lots.length < 5) s.lots = [0, 0, 0, 0, 0];
-  s.hint = Object.assign({}, (d && d.hint) || {});
+  const s = fresh();
+  if (!isObj(d)) return s;
+  s.coins = int(d.coins, 0, BIG, s.coins); s.xp = int(d.xp, 0, BIG, 0); s.lv = int(d.lv, 1, 999, 1);
+  s.bottle = int(d.bottle, 0, 1e6, s.bottle); s.tut = int(d.tut, 0, 3, 0); s.guided = d.guided ? 1 : 0;
+  s.gold = int(d.gold, 0, Date.now() + 864e5, 0); s.seen = int(d.seen, 0, Date.now() + 864e5, s.seen);
+  s.bestCombo = int(d.bestCombo, 0, 1e6, 0); s.total = int(d.total, 0, BIG, 0);
+  s.up = { ...s.up, ...pick(d.up, UPG.map(u => u.id), v => int(v, 0, 99, undefined)) };
+  for (const u of UPG) s.up[u.id] = Math.min(s.up[u.id], u.max);
+  s.found = pick(d.found, WEA, flag); s.dexSeen = pick(d.dexSeen, WEA, flag);
+  s.made = pick(d.made, WEA, v => int(v, 0, BIG, undefined));
+  s.hint = pick(d.hint, ['gloom', 'balloon', 'rush'], flag);
+  if (Array.isArray(d.lots)) s.lots = s.lots.map((_, i) => int(d.lots[i], 0, BIG, 0));
+  if (isObj(d.login)) s.login = { last: day(d.login.last), streak: int(d.login.streak, 0, 1e6, 0), claimed: day(d.login.claimed) };
+  s.daily = cleanDaily(d.daily);
+  if (d.seaOff !== undefined) s.seaOff = int(d.seaOff, -1e6, 1e6, 0);
+  if (isObj(d.seaDay) && day(d.seaDay.d)) s.seaDay = { d: d.seaDay.d, n: int(d.seaDay.n, 0, 1000, 0) };
   return s;
 }
 
