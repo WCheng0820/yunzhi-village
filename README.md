@@ -66,7 +66,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | | Feature | What it does |
 | --- | --- | --- |
 | 🌗 | **Day & night** | A village day lasts about 10 minutes: 🌄 dawn → ☀️ day → 🌇 dusk → 🌙 night, with moon, stars, fireflies and lit windows |
-| 🍂 | **Four seasons** | 🌸 Spring → 🌻 Summer → 🍁 Autumn → ⛄ Winter, changing every 2 days and repainting the land |
+| 🍂 | **Four seasons** | 🌸 Spring → 🌻 Summer → 🍁 Autumn → ⛄ Winter, changing every day and repainting the land. In a hurry? Skip ahead to the next season from the season card under Today: free once a day, then it costs 🪙 |
 | 🌦️ | **Living weather** | The background weather changes with the season: ☁️ overcast, 🌦️ drizzle, ⛈️ storms with thunder and gusts, 🌨️ snow, 🌫️ mist, 💨 wind |
 | 🎯 | **It all matters** | Season, time of day and weather change which clouds drift in and what villagers wish for. Look for 🌅 rosy glows at dusk and 🌠 meteors at night |
 | 📅 | **Daily sky** | Every day has its own twist (monsoon, rainbow festival, cold snap…) that changes clouds and rewards |

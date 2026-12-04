@@ -512,11 +512,46 @@ function hitGloom(p) {
 
 /* ---------- sky: seasons, time of day and background weather ---------- */
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-const SEASON_DAYS = 2; // each season lasts two real days
+// a new season every real day at local midnight; players can also hurry it along (S.seaOff counts the skips)
 const dayNum = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-const seasonIdx = () => Math.floor(dayNum() / SEASON_DAYS) % 4;
+const seasonIdx = () => ((dayNum() + (S.seaOff || 0)) % 4 + 4) % 4;
 const season = () => SEASONS[seasonIdx()];
-const seasonLeft = () => SEASON_DAYS - dayNum() % SEASON_DAYS;
+const nextSeason = () => SEASONS[(seasonIdx() + 1) % 4];
+function seasonLeft() { // time until midnight, when the season turns by itself
+  const n = new Date(), ms = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n;
+  return t('dur', { h: Math.floor(ms / 36e5), m: Math.floor(ms / 6e4) % 60 });
+}
+// skipping a season: the first one each day is free, after that it costs coins
+// (40 + 10 per village level, doubling with every further paid skip that day)
+const seaUsed = () => (S.seaDay && S.seaDay.d === dk() ? S.seaDay.n : 0);
+const seaCost = () => { const n = seaUsed(); return n === 0 ? 0 : (40 + S.lv * 10) * 2 ** (n - 1); };
+// hurry the season: pause the sky and ask first, since the weather and wishes change with it
+function askSeason() {
+  if (modalHold || paused) return;
+  const cost = seaCost();
+  if (cost > S.coins) { toast(t('seaPoor', { n: cost })); sfx('wrong'); return; }
+  closePanel();
+  const cur = season(), nx = nextSeason(), m = $('#modal');
+  modalHold = true; ptr = null; trail = []; sfx('open');
+  m.innerHTML = `<div class="card seaask" role="dialog" aria-modal="true" aria-labelledby="seaQ" data-s="${nx}">
+    <div class="seaflip" aria-hidden="true"><b data-s="${cur}">${t('sea.' + cur)}</b><i></i><b data-s="${nx}">${t('sea.' + nx)}</b></div>
+    <h2 id="seaQ">${t('seaAskT', { s: t('sea.' + nx) })}</h2><p>${t('seaAskD', { a: t('sea.' + cur), b: t('sea.' + nx) })}</p>
+    <div class="seacost${cost ? '' : ' free'}">${cost ? t('seaCostD', { n: cost, have: S.coins }) : t('seaFreeD')}</div>
+    <div class="row2"><button type="button" data-k="no">${t('seaNo')}</button><button type="button" class="pri" data-k="yes">${cost ? t('seaPay', { n: cost }) : t('seaGo')}</button></div></div>`;
+  m.hidden = false;
+  const done = yes => {
+    m.hidden = true; modalHold = false; removeEventListener('keydown', key, true); m.onclick = null;
+    if (!yes) return;
+    const c = seaCost(); if (c > S.coins) return; // cannot happen while the sky is paused, but never go negative
+    if (c) { S.coins -= c; retrigger($('#coinPill'), 'bump'); sfx('buy'); }
+    S.seaDay = { d: dk(), n: seaUsed() + 1 };
+    S.seaOff = (S.seaOff || 0) + 1; sfx('level'); mark(); // the sky notices the new season on the next frame
+  };
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+  addEventListener('keydown', key, true);
+  m.onclick = e => { const b = e.target.closest('[data-k]'); if (b) done(b.dataset.k === 'yes'); else if (e.target === m) done(false); };
+  m.querySelector('[data-k=no]').focus({ preventScroll: true });
+}
 const CYCLE = 600; // one village day lasts ten minutes, on the same clock for every device
 const dayP = () => (Date.now() / 1000 % CYCLE) / CYCLE;
 // [position in the day, light colour, how dark]
@@ -1132,7 +1167,7 @@ function draw() {
 /* ---------- cloud rush: every so often the whole village wishes at once ---------- */
 // Wishes run out faster, more houses wish, clouds pour in and every delivery pays more.
 // Every level gets it; higher levels get it more often, for longer, with a faster pace and a bigger payout.
-let rushLeft = 0, rushLen = 0, rushNext = 110 + rand() * 40, introHold = false;
+let rushLeft = 0, rushLen = 0, rushNext = 110 + rand() * 40, modalHold = false;
 const rushOn = () => rushLeft > 0;
 const rushGap = () => Math.max(55, 150 - S.lv * 8) + rand() * Math.max(25, 45 - S.lv * 1.5); // lv1 ≈ 142–186 s, lv6 ≈ 102–138 s, lv12+ ≈ 55–82 s
 const rushDur = () => Math.min(32, 20 + S.lv);                // lv1 21 s … lv12+ 32 s
@@ -1158,10 +1193,10 @@ function endRush() {
 }
 // the first time: stop the sky and explain, then start the rush when they are ready
 function introRush() {
-  introHold = true; ptr = null; trail = [];
+  modalHold = true; ptr = null; trail = [];
   showModal(`<div class="card rushc"><div class="rbolt" aria-hidden="true">${'<i></i>'.repeat(5)}</div><h2>${t('rushT')}</h2>
     <p>${t('rushIntro', { s: rushDur(), n: payTxt() })}</p><button class="pri wide" type="button">${t('rushGo')}</button></div>`,
-    () => { introHold = false; S.hint.rush = 1; mark(); startRush(); });
+    () => { modalHold = false; S.hint.rush = 1; mark(); startRush(); });
 }
 // a golden glow round the sky and a countdown pill while it lasts
 function drawRush() {
@@ -1450,7 +1485,9 @@ function todayHTML() {
     : `<div class="chest">${t('chestWait', { n: got })}</div>`;
   const se = season();
   return `<div class="mod"><span>${t('modLabel')}</span><b>${t('mod.' + m)}</b><p>${t('modd.' + m)}</p></div>
-  <div class="mod sea" data-s="${se}"><span>${t('seasonLbl')}</span><b>${t('sea.' + se)}</b> <small>${t('seasonLeft', { n: seasonLeft() })}</small>
+  <div class="mod sea" data-s="${se}"><span>${t('seasonLbl')}</span><b>${t('sea.' + se)}</b> <small>${t('seasonLeft', { t: seasonLeft() })}</small>
+    ${(() => { const c = seaCost(), poor = c > S.coins; // free once a day, then coins
+      return `<button type="button" class="seago${c ? '' : ' free'}" data-a="season"${poor ? ' disabled' : ''}>${t('seaSkip', { s: t('sea.' + nextSeason()) })}<em>${c ? '🪙 ' + c : t('seaFree')}</em></button>${poor ? `<small class="seapoor">${t('seaPoor', { n: c })}</small>` : ''}`; })()}
     <p>${t('seasonD.' + se)}</p><p>${t('dayCycle')}</p></div>
   <h3>${t('streak')} <small>${t('streakN', { n: S.login.streak })}</small></h3>
   <div class="week">${LOGIN.map((r, i) => `<div class="day${i < idx || (i === idx && claimed) ? ' got' : ''}${i === idx ? ' now' : ''}"><small>${t('day', { n: i + 1 })}</small><span>${rtxt(r)}</span></div>`).join('')}</div>
@@ -1498,6 +1535,7 @@ function renderPanel(animate = false) {
 pane.addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
   const a = b.dataset.a, d = S.daily, i = +b.dataset.i;
+  if (a === 'season') { askSeason(); return; }
   if (a === 'login' && S.login.claimed !== d.date) {
     const r = LOGIN[(S.login.streak - 1) % 7]; S.coins += r.c || 0; S.bottle += r.b || 0; S.login.claimed = d.date; toast(t('claimLogin'), rtxt(r)); sfx('claim');
   } else if (a === 'claim' && d.q[i].done && !d.q[i].got) {
@@ -1592,7 +1630,7 @@ pane.addEventListener('pointerdown', () => { paneDown = true; });
 window.addEventListener('pointerup', () => { paneDown = false; });
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (paused || held || introHold) { // freeze the world, but let the coin flights and sparkles finish
+  if (paused || held || modalHold) { // freeze the world, but let the coin flights and sparkles finish
     for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.drag) { p.vx *= 0.94; p.vy *= 0.94; } }
     parts = parts.filter(p => p.t < p.max);
   } else update(dt);
