@@ -51,7 +51,7 @@ Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, �
 | Button | What it opens |
 | --- | --- |
 | 📋 **Today** | Daily tasks, check-in streak and the reward chest |
-| 📖 **Weather book** | Every weather you've made, with recipes |
+| 📖 **Weather book** | Every weather you've made, with a picture recipe of the clouds to bump together. Each base cloud also shows the weathers it goes into |
 | 🏠 **Workshop** | Upgrades and rainbow jars |
 | ❓ **Guide** | The beginner's guide, again |
 | ⚙️ **Settings** | Language, account, music and sound, full screen, how to play |

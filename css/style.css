@@ -162,6 +162,19 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dc small{display:block;font-size:12px;color:var(--soft);line-height:1.35}
 .dc.unk b{color:var(--soft)}
 .dc.new{border-color:var(--roof);box-shadow:0 0 0 2px rgba(217,105,79,.2)}
+/* recipe pictures in the weather book */
+.rcp{display:flex;align-items:flex-start;justify-content:center;gap:2px;margin:6px 0 2px;padding:6px 4px 4px;border-radius:10px;background:var(--paper)}
+.rcp em{font:700 16px/1 system-ui,sans-serif;color:var(--soft);font-style:normal;margin-top:9px}
+.rc{display:flex;flex-direction:column;align-items:center;min-width:0;flex:1 1 0}
+.dc .rc svg{width:44px;height:28px;animation:none}
+.rc i{font-style:normal;font-size:11px;line-height:1.2;color:var(--soft);max-width:100%;text-align:center;overflow-wrap:anywhere}
+.rcp2{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px;margin-bottom:2px}
+.rl{display:inline-flex;align-items:center;gap:1px}
+.rl i,.rmk small{font-style:normal;font-size:11px;color:var(--soft);margin-right:2px}
+.rl em{font:700 11px/1 system-ui,sans-serif;color:var(--soft);font-style:normal}
+.dc .rt svg{width:28px;height:18px;animation:none;display:block}
+.rmk{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.rmk small{width:100%;margin:0 0 2px}
 .up{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff}
 .up p{margin:2px 0 4px;font-size:13px;color:var(--soft)}
 .up small{color:var(--soft)}

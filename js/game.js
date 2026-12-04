@@ -37,7 +37,8 @@ const SLOW_W = ['rainbow', 'aurora', 'hail', 'meteor', 'moonbow']; // multi-step
 const STARRY = ['star', 'meteor', 'moonbow'];
 const pair = (a, b) => [a, b].sort().join('+');
 const wn = k => t('w.' + k);
-const recipe = w => Object.keys(RCP).find(k => RCP[k] === w).split('+').map(wn).join(' + ');
+const ingr = w => Object.keys(RCP).find(k => RCP[k] === w).split('+');
+const recipe = w => ingr(w).map(wn).join(' + ');
 const MODS = ['monsoon', 'warm', 'cold', 'rainbow', 'harvest', 'storm', 'calm'];
 const UPG = [
   { id: 'wind', b: 50, max: 6 }, { id: 'spring', b: 60, max: 6 },
@@ -1545,13 +1546,25 @@ function todayHTML() {
   <p class="cd" id="cd"></p>`;
 }
 
+// the recipe as pictures: the two clouds to bump together, and for two-step weathers what those clouds are made of
+const chip = type => `<span class="rc">${cloudSVG(type, true)}<i>${wn(type)}</i></span>`;
+const tiny = type => `<span class="rt" title="${wn(type)}">${cloudSVG(type, true)}</span>`;
+function recipeHTML(w) {
+  const [a, b] = ingr(w), deep = [a, b].filter(x => !BASES.includes(x));
+  return `<div class="rcp" role="img" aria-label="${t('dexOf', { w: wn(w) })}: ${recipe(w)}">${chip(a)}<em>+</em>${chip(b)}</div>`
+    + (deep.length ? `<div class="rcp2">${deep.map(x => `<span class="rl"><i>${wn(x)} =</i>${ingr(x).map(tiny).join('<em>+</em>')}</span>`).join('')}</div>` : '');
+}
 function dexHTML() {
   const n = WEA.filter(w => S.found[w]).length;
   const base = BASES.map(b => { const on = T[b].lv <= S.lv;
-    return `<div class="dc${on ? '' : ' unk'}">${cloudSVG(b, on)}<b>${on ? wn(b) : t('unknown')}</b><small>${on ? '' : t('lockLv', { n: T[b].lv })}</small></div>`; }).join('');
+    // which weathers this cloud goes into (only the ones already found, so nothing is spoiled)
+    const uses = on ? WEA.filter(w => S.found[w] && ingr(w).includes(b)) : [];
+    const makes = uses.length ? `<div class="rmk"><small>${t('dexMakes')}</small>${uses.map(tiny).join('')}</div>` : '';
+    return `<div class="dc${on ? '' : ' unk'}">${cloudSVG(b, on)}<b>${on ? wn(b) : t('unknown')}</b><small>${on ? '' : t('lockLv', { n: T[b].lv })}</small>${makes}</div>`; }).join('');
   const wea = WEA.map(w => { const k = !!S.found[w];
-    const hint = k ? recipe(w) + '<br>' + t('made', { n: S.made[w] || 0 }) : T[w].lv > S.lv ? t('lockLv', { n: T[w].lv }) : w === 'rainbow' || w === 'moonbow' ? t('tryWeather') : t('tryMix');
-    return `<div class="dc${k ? '' : ' unk'}${k && !S.dexSeen[w] ? ' new' : ''}">${cloudSVG(w, k)}<b>${k ? wn(w) : t('unknown')}</b><small>${hint}</small></div>`; }).join('');
+    const body = k ? recipeHTML(w) + `<small>${t('made', { n: S.made[w] || 0 })}</small>`
+      : `<small>${T[w].lv > S.lv ? t('lockLv', { n: T[w].lv }) : w === 'rainbow' || w === 'moonbow' ? t('tryWeather') : t('tryMix')}</small>`;
+    return `<div class="dc${k ? '' : ' unk'}${k && !S.dexSeen[w] ? ' new' : ''}">${cloudSVG(w, k)}<b>${k ? wn(w) : t('unknown')}</b>${body}</div>`; }).join('');
   return `<h3>${t('weathers')} <small>${t('found', { n, m: WEA.length })}</small></h3><div class="dex">${wea}</div>
   <h3>${t('baseClouds')}</h3><div class="dex">${base}</div>`;
 }
