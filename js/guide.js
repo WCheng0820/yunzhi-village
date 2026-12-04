@@ -14,6 +14,7 @@ const STEPS = [
   { k: 'sky', el: '#envc' },
   { k: 'today', el: '[data-open=today]' },
   { k: 'dex', el: '[data-open=dex]' },
+  { k: 'ach', el: '[data-open=ach]' },
   { k: 'shop', el: '[data-open=shop]' },
   { k: 'jar', el: '#bottle' },
   { k: 'mischief', demo: 'gloom' },

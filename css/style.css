@@ -35,7 +35,7 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   /* --dusk (0 day → 1 night) is set by the game from the sky: dark ink by day, moonlit cream by night */
   color:color-mix(in srgb,#fff6e4 calc(var(--dusk,0) * 100%),#2f3a46);
   text-shadow:0 2px 0 rgba(255,250,240,calc(.7 - var(--dusk,0) * .7)),0 2px 6px rgba(20,24,48,calc(var(--dusk,0) * .75)),0 0 14px rgba(190,205,255,calc(var(--dusk,0) * .35))}
-.pills{display:flex;flex-wrap:wrap;gap:6px;max-width:min(520px,calc(100vw - 370px))}
+.pills{display:flex;flex-wrap:wrap;gap:6px;max-width:min(520px,calc(100vw - 450px))}
 .pill{display:flex;align-items:center;gap:8px;background:rgba(255,250,240,.88);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap;box-shadow:0 2px 0 rgba(59,50,40,.08);backdrop-filter:blur(4px)}
 .xp{width:90px;height:9px;border-radius:6px;background:var(--paper2);border:1px solid var(--line);overflow:hidden}
 .xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8fbf6c,#5f9a4c);transition:width .5s var(--ease)}
@@ -202,6 +202,35 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dc .rt svg{width:28px;height:18px;animation:none;display:block}
 .rmk{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
 .rmk small{width:100%;margin:0 0 2px}
+/* ---------- achievements ---------- */
+.ttls{margin-bottom:6px}
+.ttls h3{margin-top:0}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}
+.tchips button{min-height:34px;border-radius:999px;padding:0 12px;font-size:13px}
+.tchips button.on{background:var(--ink);border-color:var(--ink);color:#fffaf0}
+.ttls small{display:block;font-size:12px;color:var(--soft);margin-top:6px}
+.ac{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.ac.ready{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,138,18,.15);background:linear-gradient(135deg,#fff8e4,#fff 60%)}
+.ac.done{background:var(--paper)}
+.aic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#f3ead8}
+.aic svg{width:24px;height:24px;fill:none;stroke:#8a6a3a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ac.ready .aic{background:#fbe9b8}.ac.ready .aic svg{stroke:#a8700c}
+.ac.done .aic{background:#f6e3a6}.ac.done .aic svg{stroke:#8a5a08}
+.ac .ab{flex:1;min-width:0}
+.an{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.an b{font-size:15px}
+.ab>small{display:block;font-size:12px;color:var(--soft);line-height:1.35;margin-top:2px}
+.mds{display:inline-flex;gap:3px}
+.md{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper2)}
+.md.t1.on{background:#c98a5a;border-color:#a86a3a}.md.t2.on{background:#c7ced6;border-color:#98a2ad}.md.t3.on{background:#f2c94c;border-color:#c99a12}
+.md.ready{border-color:var(--gold);animation:pulse 1.4s ease-in-out infinite}
+.abar{height:6px;border-radius:3px;background:var(--paper2);margin:6px 0 2px;overflow:hidden}
+.abar i{display:block;height:100%;border-radius:3px;background:var(--leaf);transition:width .4s}
+.ac.ready .abar i,.ac.done .abar i{background:var(--gold)}
+.anum{font-size:11px !important}
+.ac button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:2px;font-weight:700}
+.adone{flex:none;font-style:normal;font-size:12px;color:var(--gold);font-weight:700}
+.ttl{font-style:normal;color:var(--gold);font-weight:700}
 /* ---------- workshop ---------- */
 .shoph{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;font-size:14px;color:var(--soft)}
 .shoph .have{display:inline-flex;align-items:center;gap:6px;font:700 20px/1 system-ui,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px}
@@ -475,7 +504,7 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .fsb{width:38px;height:38px;min-height:38px}
   .fsb svg{width:18px;height:18px}
   .pill{font-size:12px;padding:2px 10px}
-  .pills{max-width:calc(100vw - 340px)}
+  .pills{max-width:calc(100vw - 390px)}
   .gcard{padding:10px 14px 10px}.gcard h2{font-size:24px}.gcard p{font-size:14px;margin:4px 0 6px}.gdemo{height:64px}.gdemo .gc{width:56px;height:36px}.gdemo .gh{width:40px;height:33px;margin-left:-20px}
   .ph{padding-top:8px;padding-bottom:6px}
   .ph h2{font-size:26px}

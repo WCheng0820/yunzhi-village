@@ -52,6 +52,7 @@ Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, �
 | --- | --- |
 | 📋 **Today** | Daily tasks, check-in streak and the reward chest |
 | 📖 **Weather book** | Every weather you've made, with a picture recipe of the clouds to bump together. Each base cloud also shows the weathers it goes into |
+| 🏆 **Achievements** | 10 long-term goals (wishes, combos, gloom clouds, storms, balloons, Cloud Rushes, seasons and more), each with bronze, silver and gold coin rewards. Reach gold to wear it as a title next to your level |
 | 🏠 **Workshop** | A daily deal, upgrades that show exactly what the next level does, and weather jars |
 | ❓ **Guide** | The beginner's guide, again |
 | ⚙️ **Settings** | Language, account, music and sound, how to play |
@@ -81,6 +82,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | ⚡ | **Cloud Rush** | Every so often the whole village wishes at once: the sky glows gold, wishes run out faster, more houses wish and clouds pour in, but every wish pays ×1.5 or more. It comes more often and moves faster as you level up |
 | 🛠️ | **Workshop** | Stronger wind, more clouds, richer houses, slower falling weather, and 🫙 weather jars |
 | 💤 | **Offline income** | Your village keeps earning while you're away: the first hour in full, then slower and slower, up to 8 hours. You get half when you come back. Grant 3 wishes within 3 minutes for the other half, with every wish paying ×1.5 meanwhile |
+| 🏆 | **Achievements & titles** | Goals for long-time players, from 100 wishes up to 5000 wishes and a million coins earned. Each tier pays coins, and gold unlocks a title shown beside your village level |
 | 🎈 | **Hot-air balloons** | They drift by now and then. Tap one for a gift! |
 | 🎵 | **Music & sound** | Each season has its own soundtrack: a spring music box with birdsong, a summer marimba with a shaker, an autumn guitar with rustling wind, and a winter celesta with sleigh bells. There are also rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
 

@@ -56,7 +56,8 @@ function rng(seed) { let s = 7; for (const ch of seed) s = (s * 31 + ch.charCode
 function wpick(o) { let s = 0; for (const k in o) s += o[k]; let r = rand() * s, last; for (const k in o) { last = k; r -= o[k]; if (r <= 0) return k; } return last; }
 
 const fresh = () => ({ coins: 40, xp: 0, lv: 1, up: { wind: 0, spring: 0, build: 0, slow: 0 }, bottle: 1, found: {}, made: {},
-  lots: [0, 0, 0, 0, 0], guided: 0, daily: null, login: { last: '', streak: 0, claimed: '' }, seen: Date.now(), tut: 0, hint: {}, gold: 0, bestCombo: 0, total: 0, dexSeen: {} });
+  lots: [0, 0, 0, 0, 0], guided: 0, daily: null, login: { last: '', streak: 0, claimed: '' }, seen: Date.now(), tut: 0, hint: {}, gold: 0, bestCombo: 0, total: 0, dexSeen: {},
+  stat: {}, ach: {}, title: '' });
 let S = fresh();
 
 /* ---------- canvas & runtime ---------- */
@@ -532,7 +533,9 @@ function hitGloom(p) {
   // phones also feel each tap: a tick per hit, a longer buzz when it flees (off along with sound effects)
   if (sound.sfx && navigator.vibrate) try { navigator.vibrate(q.hp <= 0 ? [25, 40, 60] : 15); } catch (e) { /* not allowed */ }
   if (q.hp <= 0) {
-    const pay = Math.round(GLOOM_PAY * max / 3) * (q.storm && !(q.stormIn > 0) ? 2 : 1); // tougher clouds pay more; taming it once the storm gusts have come pays double
+    const tamed = q.storm && !(q.stormIn > 0);
+    addSt('gloom'); if (tamed) addSt('storm');
+    const pay = Math.round(GLOOM_PAY * max / 3) * (tamed ? 2 : 1); // tougher clouds pay more; taming it once the storm gusts have come pays double
     burst(q.x, q.y, '#f2cf5b', 20); burst(q.x, q.y, '#6e6780', 26);
     fx.push({ k: 'ring', x: q.x, y: q.y, t: 0, max: 0.6, c: '#f2cf5b', r: 80 * sc * (q.big || 1) });
     S.coins += pay; S.total += pay; flyCoins(q.x, q.y, pay);
@@ -734,7 +737,7 @@ function update(dt) {
     // wishes wait patiently while a beginner is being coached
     } else if (!(coachOn && S.tut < 2) && (l.req.t -= dt * (rushOn() ? rushPace() : 1)) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
   }
-  helpTick(dt); rushTick(dt); wakeTick(dt);
+  helpTick(dt); rushTick(dt); wakeTick(dt); achTick(dt);
   mischief(dt); syncGloomTune();
   for (const p of pend) if ((p.t -= dt) <= 0) resolve(p);
   pend = pend.filter(p => p.t > 0);
@@ -1216,7 +1219,7 @@ function rushTick(dt) {
   if (!S.hint.rush) introRush(); else startRush();
 }
 function startRush() {
-  rushLen = rushLeft = rushDur(); spawnT = 0;
+  rushLen = rushLeft = rushDur(); spawnT = 0; addSt('rush');
   for (let k = 0; k < 4; k++) if (clouds.length < 20) spawnHelp(wpick(baseWeights()), k % 2); // a burst of clouds sweeps in
   for (const l of L.slice(0, N)) if (!l.req) l.cool = Math.min(l.cool, 0.3 + rand() * 1.5); // wishes start pouring in
   banner = { txt: t('rush'), t: 0, max: 2.4 }; sfx('rush');
@@ -1483,7 +1486,7 @@ function tap(p) {
     const gift = rand() < 0.75 ? { c: 20 + Math.floor(rand() * 40) } : { b: 1 };
     if (gift.c) S.coins += gift.c; if (gift.b) S.bottle += gift.b;
     burst(balloon.x, balloon.y, '#d9694f', 18); floatT(balloon.x, balloon.y - 30, rtxt(gift), '#b0760c', 16);
-    toast(t('balloon'), rtxt(gift)); sfx('balloon'); bump('balloon'); balloon = null; mark(); return;
+    toast(t('balloon'), rtxt(gift)); sfx('balloon'); bump('balloon'); addSt('balloon'); balloon = null; mark(); return;
   }
   if (hitGloom(p)) return;
   let best = null, bd = 1e9;
@@ -1691,12 +1694,76 @@ function shopHTML() {
   <p class="info">${t('stats', { a: S.total, b: S.bestCombo })}</p>`;
 }
 
+/* ---------- achievements: bronze, silver and gold goals; gold earns a title ---------- */
+// v() reads the player's progress. Most come from what the save already keeps, so old villages start with credit;
+// the S.stat counters (gloom clouds, storms, balloons, rushes, seasons) only count from now on.
+const st = k => (S.stat && S.stat[k]) || 0;
+const addSt = (k, n = 1) => { S.stat = S.stat || {}; S.stat[k] = st(k) + n; };
+const bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+const ACH = [
+  { id: 'wish', n: [100, 1000, 5000], v: () => S.lots.reduce((a, b) => a + b, 0),
+    i: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>' },
+  { id: 'combo', n: [10, 20, 30], v: () => S.bestCombo, i: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>' },
+  { id: 'gloom', n: [10, 100, 500], v: () => st('gloom'),
+    i: '<path d="M7 18a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 17 18z"/><path d="M9.5 12.5l2 1.2M14.5 12.5l-2 1.2"/>' },
+  { id: 'storm', n: [1, 10, 50], v: () => st('storm'),
+    i: '<path d="M7 15a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 17 15"/><path d="M12.5 12 10 16.5h3l-1.5 4.5"/>' },
+  { id: 'found', n: [6, 9, 12], v: () => WEA.filter(w => S.found[w]).length,
+    i: '<path d="M3 5c3-1.4 6-1.4 9 1 3-2.4 6-2.4 9-1v14c-3-1.4-6-1.4-9 1-3-2.4-6-2.4-9-1z"/><path d="M12 6v14"/>' },
+  { id: 'master', n: [1, 10, 30], v: () => Math.min(...WEA.map(w => S.made[w] || 0)),
+    i: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>' },
+  { id: 'rich', n: [1e4, 1e5, 1e6], v: () => S.total,
+    i: '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>' },
+  { id: 'balloon', n: [5, 25, 100], v: () => st('balloon'),
+    i: '<path d="M12 3a6 6 0 0 1 6 6c0 4-3.5 7-6 8-2.5-1-6-4-6-8a6 6 0 0 1 6-6z"/><path d="M10 18.5h4l-1 2.5h-2z"/>' },
+  { id: 'rush', n: [5, 25, 100], v: () => st('rush'), i: '<path d="M4 6l7 6-7 6M12 6l7 6-7 6"/>' },
+  { id: 'seasons', n: [4], v: () => bits(st('sea')),
+    i: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>' },
+];
+const ACH_PAY = [150, 500, 1500], ACH_ONE = 800; // coins for bronze, silver, gold; a one-step goal pays ACH_ONE
+const achPay = (a, k) => (a.n.length === 1 ? ACH_ONE : ACH_PAY[k]);
+const reached = a => a.n.filter(n => a.v() >= n).length;
+const claimed = a => (S.ach && S.ach[a.id]) || 0;
+const achReady = () => ACH.filter(a => reached(a) > claimed(a)).length;
+const titleOk = id => { const a = ACH.find(x => x.id === id); return !!a && claimed(a) >= a.n.length; };
+const fmt = n => (n >= 1e6 ? n / 1e6 + 'M' : n >= 1e4 ? n / 1e3 + 'k' : String(n));
+// a tier coming within reach gets a notice right away; the reward waits in the achievements panel
+let achSeen = null, achT = 0;
+function achTick(dt) {
+  if ((achT -= dt) > 0) return; achT = 1;
+  const now = Object.fromEntries(ACH.map(a => [a.id, reached(a)]));
+  if (achSeen) for (const a of ACH) if (now[a.id] > achSeen[a.id] && now[a.id] > claimed(a)) {
+    toast(t('achNew'), t('an.' + a.id) + ' · ' + t('achTier' + (a.n.length === 1 ? 3 : now[a.id]))); sfx('claim'); mark();
+  }
+  achSeen = now;
+}
+function achHTML() {
+  const titles = ACH.filter(a => titleOk(a.id));
+  const tl = `<div class="ttls"><h3>${t('achTitle')}</h3><div class="tchips">
+    <button type="button" data-a="title" data-id=""${S.title ? '' : ' class="on"'}>${t('achNoTitle')}</button>
+    ${titles.map(a => `<button type="button" data-a="title" data-id="${a.id}"${S.title === a.id ? ' class="on"' : ''}>${t('an.' + a.id)}</button>`).join('')}</div>
+    ${titles.length ? '' : `<small>${t('achTitleHint')}</small>`}</div>`;
+  const rows = ACH.map(a => {
+    const v = a.v(), r = reached(a), c = claimed(a), m = a.n.length, all = c >= m;
+    const next = a.n[Math.min(c, m - 1)], pct = all ? 100 : Math.min(100, v / next * 100); // toward the next tier not yet claimed
+    const medals = a.n.map((_, k) => `<i class="md t${m === 1 ? 3 : k + 1}${k < c ? ' on' : k < r ? ' ready' : ''}"></i>`).join('');
+    const btn = r > c ? `<button class="pri" data-a="ach" data-id="${a.id}">${t('achClaim')} ${price(achPay(a, c))}</button>`
+      : all ? `<em class="adone">${t('achDone')}</em>` : '';
+    return `<div class="ac${all ? ' done' : r > c ? ' ready' : ''}" data-k="${a.id}"><span class="aic"><svg viewBox="0 0 24 24" aria-hidden="true">${a.i}</svg></span>
+      <div class="ab"><div class="an"><b>${t('an.' + a.id)}</b><span class="mds">${medals}</span></div>
+      <small>${t('ad.' + a.id, { n: fmt(next) })}</small>
+      <div class="abar"><i style="width:${pct}%"></i></div><small class="anum">${fmt(Math.min(v, next))} / ${fmt(next)}</small></div>${btn}</div>`;
+  }).join('');
+  const done = ACH.reduce((s, a) => s + claimed(a), 0), total = ACH.reduce((s, a) => s + a.n.length, 0);
+  return `${tl}<h3>${t('tab.ach')} <small>${done} / ${total}</small></h3>${rows}`;
+}
+
 function renderPanel(animate = false) {
   panelDirty = false;
   if (!openTab || openTab === 'settings') return;
   const st = pane.scrollTop;
   pane.classList.toggle('quiet', !animate);
-  pane.innerHTML = tab === 'today' ? todayHTML() : tab === 'dex' ? dexHTML() : shopHTML();
+  pane.innerHTML = tab === 'today' ? todayHTML() : tab === 'dex' ? dexHTML() : tab === 'ach' ? achHTML() : shopHTML();
   pane.scrollTop = animate ? 0 : st; updCD();
 }
 
@@ -1725,6 +1792,15 @@ pane.addEventListener('click', e => {
       toast(t('upgraded', { n: t('up.' + u.id), lv: S.up[u.id] }), t('upd.' + u.id)); sfx('buy');
       justUp = u.id; confettiSmall();
     }
+  } else if (a === 'ach') {
+    const x = ACH.find(q => q.id === b.dataset.id), c = claimed(x);
+    if (x && reached(x) > c) {
+      const pay = achPay(x, c); S.ach = S.ach || {}; S.ach[x.id] = c + 1;
+      S.coins += pay; S.total += pay; sfx('level'); confettiSmall();
+      toast(t('an.' + x.id) + ' · ' + t('achTier' + (x.n.length === 1 ? 3 : c + 1)), t('coinsN', { n: pay }) + (S.ach[x.id] >= x.n.length ? ' · ' + t('achTitleNew') : ''));
+    }
+  } else if (a === 'title') {
+    S.title = b.dataset.id && titleOk(b.dataset.id) ? b.dataset.id : ''; sfx('open'); lastTop = '';
   } else if (a === 'deal' && !dealGot()) {
     const d = deal();
     if (S.coins >= d.cost) {
@@ -1762,6 +1838,7 @@ function badges() {
   const got = d.q.filter(q => q.got).length;
   setBadge('bdg-today', (S.login.claimed !== d.date ? 1 : 0) + d.q.filter(q => q.done && !q.got).length + (got === 3 && !d.chest ? 1 : 0), true);
   setBadge('bdg-dex', WEA.filter(w => S.found[w] && !S.dexSeen[w]).length);
+  setBadge('bdg-ach', achReady(), true);
   setBadge('bdg-shop', UPG.filter(u => S.up[u.id] < u.max && S.coins >= upCost(u)).length + (!dealGot() && S.coins >= deal().cost ? 1 : 0));
   const bn = $('#bottleN');
   if (bn.textContent !== String(S.bottle)) { if (S.bottle > +bn.textContent) { retrigger(bn, 'pop'); retrigger($('#bottle'), 'shake'); } bn.textContent = S.bottle; }
@@ -1784,13 +1861,15 @@ function renderTop() {
     const el = $('#envc'), first = !lastEnv;
     lastEnv = envKey; el.textContent = '';
     el.dataset.s = season();
+    addSt('sea', 0); S.stat.sea |= 1 << SEASONS.indexOf(season()); // for the four-seasons achievement
     const b = document.createElement('b'); b.textContent = t('sea.' + season());
     el.append(b, ' · ' + t('tod.' + tod()) + ' · ' + t('amb.' + amb));
     if (!first) retrigger(el, 'bump');
   }
-  const m = mod(), key = [S.lv, S.xp, m, goldOn(), lang()].join('|');
+  const m = mod(), key = [S.lv, S.xp, m, goldOn(), lang(), S.title].join('|');
   if (key === lastTop) return; lastTop = key;
-  $('#lvTxt').textContent = t('lvl', { n: S.lv });
+  const lv = $('#lvTxt'); lv.textContent = t('lvl', { n: S.lv });
+  if (S.title && titleOk(S.title)) { const tt = document.createElement('em'); tt.className = 'ttl'; tt.textContent = t('an.' + S.title); lv.append(' · ', tt); }
   $('#xpb').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
   $('#coins').textContent = shownCoins;
   const mc = $('#modc'); mc.textContent = '';
@@ -1864,6 +1943,10 @@ function normalise(d) {
   s.daily = cleanDaily(d.daily);
   if (d.seaOff !== undefined) s.seaOff = int(d.seaOff, -1e6, 1e6, 0);
   s.deal = day(d.deal); // the day today's deal was bought
+  s.stat = pick(d.stat, ['gloom', 'storm', 'balloon', 'rush', 'sea'], v => int(v, 0, BIG, undefined)); if (s.stat.sea !== undefined) s.stat.sea &= 15;
+  s.ach = pick(d.ach, ACH.map(a => a.id), v => int(v, 0, 3, undefined));
+  for (const a of ACH) if (s.ach[a.id] !== undefined) s.ach[a.id] = Math.min(s.ach[a.id], a.n.length);
+  s.title = typeof d.title === 'string' && ACH.some(a => a.id === d.title) ? d.title : '';
   if (isObj(d.wake) && int(d.wake.t, 0, WAKE_T, 0) > 0) s.wake = { c: int(d.wake.c, 0, 1e7, 0), n: int(d.wake.n, 0, WAKE_N, 0), t: int(d.wake.t, 0, WAKE_T, 0) };
   if (isObj(d.seaDay) && day(d.seaDay.d)) s.seaDay = { d: d.seaDay.d, n: int(d.seaDay.n, 0, 1000, 0) };
   return s;
