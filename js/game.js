@@ -865,9 +865,20 @@ const DECO = [
   { id: 'tree', c: 6000, layer: 'back', k: 1.15, at: () => [(lotX(1) + lotX(2)) / 2, backY(0.22)], d: drawTree },
   { id: 'star', c: 12000, layer: 'back', k: 0.9, at: () => [Math.min(W - 22 * sc, lotX(N - 1) + lw * 0.34), backY(0.1)], d: drawObservatory },
   { id: 'gold', c: 20000, layer: 'none', d: () => {} }, // paints the windmill's sails gold, see drawLot
+  // achievement rewards: not for sale, they arrive when that tier of the goal is claimed
+  { id: 'arch', ach: ['found', 3], layer: 'sky', raw: true, d: drawArch },
+  { id: 'flag', ach: ['gloom', 2], layer: 'back', k: 1, at: () => [lotX(1) - lw * 0.3, backY(0.42)], d: drawFlag },
+  { id: 'aurora', ach: ['master', 2], layer: 'back', k: 1.1, at: () => [lotX(3) + lw * 0.3, backY(0.45)], d: drawAuroraLamp },
+  { id: 'stars', ach: ['combo', 2], layer: 'over', raw: true, d: drawStarChime },
+  { id: 'cup', ach: ['rush', 2], layer: 'front', at: () => [lotX(3) + lw * 0.33, baseY], d: drawCup },
 ];
-const decoOwn = id => !!(S.deco && S.deco[id]);
-const decoOn = id => !!(S.deco && S.deco[id] === 1);
+const DECO_BY = Object.fromEntries(DECO.map(o => [o.id, o]));
+const decoOwn = id => {
+  const o = DECO_BY[id]; if (!o) return false;
+  if (o.ach) { const a = ACH.find(x => x.id === o.ach[0]); return claimed(a) >= o.ach[1]; }
+  return !!(S.deco && S.deco[id]);
+};
+const decoOn = id => decoOwn(id) && !(S.deco && S.deco[id] === 2);
 function drawDecos(layer) {
   for (const o of DECO) if (o.layer === layer && decoOn(o.id) && (!o.only || o.only())) {
     g.save();
@@ -890,6 +901,11 @@ function drawDecoGlow(n) {
     const [x, y] = DECO.find(o => o.id === 'lamp').at(), k = sc * 1.2;
     glow(x, y - 62 * k, 34 * k, 0.55 * a); glow(x, y - 4 * k, 30 * k, 0.22 * a);
   }
+  if (decoOn('aurora')) {
+    const o = DECO_BY.aurora, [x, y] = o.at(), k = sc * o.k;
+    glow(x, y - 30 * k, 30 * k, 0.6 * a, auroraCol());
+  }
+  if (decoOn('stars')) for (const p of starPts()) glow(p.x, p.y, 9 * sc, 0.55 * a * (0.6 + 0.4 * Math.sin(clock * 3 + p.i)), '255,230,140');
   if (decoOn('lantern')) for (const p of lanternPts().pts) glow(p.x, p.y + 4 * sc, 16 * sc, 0.5 * a, '255,150,100');
   if (decoOn('star')) {
     const o = DECO.find(d => d.id === 'star'), [x, y] = o.at(), k = sc * o.k;
@@ -1099,6 +1115,92 @@ function drawObservatory() {
   inkPath('#8a6a2a', () => g.rect(15, -3, 3.5, 6));
   g.restore();
   if (season() === 'winter') inkPath('#fbfdff', () => { g.moveTo(-12, -28); g.quadraticCurveTo(-11, -39, 0, -39); g.quadraticCurveTo(-6, -33, -12, -28); g.closePath(); });
+}
+// a soft rainbow that always arches over the village, behind the hills and the clouds
+function drawArch() {
+  const cx = W * 0.5, cy = gT + 8 * sc, r = Math.min(W * 0.38, (gT - skyTop) * 0.8), n = night();
+  const a = (0.24 + Math.sin(clock * 0.6) * 0.04) * (1 - n * 0.6);
+  // thin pastel bands that fade out before they reach the hills
+  [[232, 88, 74], [242, 154, 74], [242, 210, 74], [124, 192, 106], [90, 154, 214], [138, 106, 200]].forEach((col, j) => {
+    const rr = r - j * 4.2 * sc, gr = g.createLinearGradient(0, cy - rr, 0, cy);
+    gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.6, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.strokeStyle = gr; g.lineWidth = 4.4 * sc;
+    g.beginPath(); g.arc(cx, cy, rr, Math.PI, 0); g.stroke();
+  });
+  // a few sparkles drifting along the bow
+  g.fillStyle = 'rgba(255,255,255,.85)';
+  for (let j = 0; j < 4; j++) {
+    const t2 = 0.15 + ((clock * 0.04 + j / 4) % 1) * 0.7, ang = Math.PI + t2 * Math.PI, rr = r - 10 * sc, s = (1 - Math.abs(t2 - 0.5) * 2) * 2.4 * sc;
+    g.beginPath(); g.arc(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr, s, 0, 6.283); g.fill();
+  }
+}
+// the gloom buster's flag: a grumpy cloud with a star stamped on it, flying behind the cottage
+function drawFlag() {
+  g.scale(-1, 1); // flies to the left, away from the cottage's wish bubble
+  g.fillStyle = 'rgba(60,90,40,.15)'; g.beginPath(); g.ellipse(0, 1, 8, 2, 0, 0, 6.283); g.fill();
+  inkPath('#8a6448', () => g.rect(-1.3, -52, 2.6, 52));
+  inkPath('#f2c94c', () => g.arc(0, -53, 2.4, 0, 6.283));
+  const wv = (x, y) => [x, y + Math.sin(clock * 4 - x * 0.25) * (1.2 + AI.wind * 2) * (x / 26)];
+  const pts = [[1, -50], [27, -50], [27, -34], [1, -34]].map(([x, y]) => wv(x, y));
+  inkPath('#5b6fb0', () => { g.moveTo(...pts[0]); g.quadraticCurveTo(...wv(14, -51), ...pts[1]); g.lineTo(...pts[2]); g.quadraticCurveTo(...wv(14, -35), ...pts[3]); g.closePath(); });
+  const [fx, fy] = wv(13, -42);
+  g.fillStyle = '#7d7f93'; g.beginPath(); g.arc(fx - 3, fy, 3.2, 0, 6.283); g.arc(fx + 1, fy - 1.6, 3.8, 0, 6.283); g.arc(fx + 4.5, fy + 0.3, 3, 0, 6.283); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 0.8;
+  g.beginPath(); g.moveTo(fx - 2, fy - 1); g.lineTo(fx, fy); g.moveTo(fx + 3, fy - 1); g.lineTo(fx + 1, fy); g.stroke();
+  g.fillStyle = '#f2c94c'; g.beginPath();
+  for (let k = 0; k < 10; k++) { const r = k % 2 ? 1.6 : 3.6, an = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(fx + 8 + Math.cos(an) * r, fy - 4 + Math.sin(an) * r); }
+  g.fill();
+}
+// the weather master's stone lantern, its light slowly turning through aurora colours
+const auroraCol = () => { const p = clock * 0.35; return [Math.round(110 + 60 * Math.sin(p + 2)), Math.round(200 + 50 * Math.sin(p)), Math.round(190 + 60 * Math.sin(p + 4))].join(','); };
+function drawAuroraLamp() {
+  g.fillStyle = 'rgba(60,90,40,.15)'; g.beginPath(); g.ellipse(0, 1, 12, 2.6, 0, 0, 6.283); g.fill();
+  inkPath('#cfc8ba', () => g.rect(-9, -4, 18, 4));
+  inkPath('#cfc8ba', () => g.rect(-3.5, -20, 7, 16));
+  inkPath('#cfc8ba', () => g.rect(-8, -23, 16, 3));
+  inkPath('#cfc8ba', () => g.rect(-6, -35, 12, 12));
+  inkPath(`rgb(${auroraCol()})`, () => g.rect(-3.5, -33, 7, 8));
+  inkPath('#b7ae9e', () => { g.moveTo(-12, -35); g.lineTo(12, -35); g.lineTo(4, -42); g.lineTo(-4, -42); g.closePath(); });
+  inkPath('#b7ae9e', () => g.arc(0, -43.5, 2.2, 0, 6.283));
+  if (season() === 'winter') inkPath('#fbfdff', () => { g.moveTo(-11, -36); g.quadraticCurveTo(0, -44, 11, -36); g.closePath(); });
+}
+// the combo star's chime: little gold stars hanging from the cottage's eave
+function starPts() {
+  const x0 = lotX(1) - 24 * sc, y0 = baseY - (34 + lotLv(1) * 9) * sc;
+  return [[-5, 14], [0, 22], [5, 17]].map(([dx, len], i) => {
+    const a = Math.sin(clock * (1.8 + i * 0.4) + i) * (0.1 + AI.wind * 0.3) + windDir * AI.wind * 0.2;
+    return { i, sx: x0 + dx * sc, sy: y0, x: x0 + dx * sc + Math.sin(a) * len * sc, y: y0 + Math.cos(a) * len * sc };
+  });
+}
+function drawStarChime() {
+  const x0 = lotX(1) - 24 * sc, y0 = baseY - (34 + lotLv(1) * 9) * sc;
+  g.strokeStyle = 'rgba(70,55,40,.55)'; g.lineWidth = 1.2 * sc;
+  g.beginPath(); g.moveTo(x0 - 7 * sc, y0 + 1 * sc); g.lineTo(x0 + 7 * sc, y0 + 1 * sc); g.stroke();
+  for (const p of starPts()) {
+    g.strokeStyle = 'rgba(70,55,40,.4)'; g.lineWidth = 0.8 * sc;
+    g.beginPath(); g.moveTo(p.sx, p.sy + 1 * sc); g.lineTo(p.x, p.y); g.stroke();
+    g.save(); g.translate(p.x, p.y + 3 * sc); g.rotate(Math.sin(clock * 2 + p.i) * 0.3); g.scale(sc, sc);
+    g.strokeStyle = 'rgba(150,100,20,.7)'; g.lineWidth = 0.8;
+    inkPath(p.i === 1 ? '#ffd65a' : '#f2c94c', () => { for (let k = 0; k < 10; k++) { const r = k % 2 ? 1.8 : 4.2, an = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(Math.cos(an) * r, Math.sin(an) * r); } g.closePath(); });
+    g.restore();
+  }
+}
+// the cloud rush trophy: a gold cup on a stone plinth, catching the light now and then
+function drawCup() {
+  g.fillStyle = 'rgba(60,90,40,.18)'; g.beginPath(); g.ellipse(0, 1, 11, 2.6, 0, 0, 6.283); g.fill();
+  inkPath('#cfc8ba', () => g.rect(-8, -9, 16, 9));
+  inkPath('#b7ae9e', () => g.rect(-9.5, -11, 19, 2.5));
+  g.strokeStyle = 'rgba(150,100,20,.75)';
+  inkPath('#e0a92e', () => g.rect(-4.5, -14, 9, 3));
+  inkPath('#e0a92e', () => g.rect(-1.5, -19, 3, 5));
+  g.lineWidth = 1.6; g.beginPath(); g.arc(-8, -26, 3.4, Math.PI * 0.5, Math.PI * 1.5); g.stroke(); g.beginPath(); g.arc(8, -26, 3.4, -Math.PI * 0.5, Math.PI * 0.5); g.stroke();
+  g.lineWidth = 1.1;
+  inkPath('#f2c94c', () => { g.moveTo(-8, -31); g.lineTo(8, -31); g.quadraticCurveTo(8, -19, 0, -19); g.quadraticCurveTo(-8, -19, -8, -31); g.closePath(); });
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(-5.5, -29.5, 1.6, 7);
+  g.strokeStyle = 'rgba(150,100,20,.7)'; g.lineWidth = 0.9; // two little chevrons, the rush's sign
+  g.beginPath(); g.moveTo(-3, -28); g.lineTo(0, -25.5); g.lineTo(-3, -23); g.moveTo(1, -28); g.lineTo(4, -25.5); g.lineTo(1, -23); g.stroke();
+  const tw = Math.max(0, Math.sin(clock * 1.3)) ** 8; // a glint every few seconds
+  if (tw > 0.05) { g.strokeStyle = `rgba(255,255,255,${tw})`; g.lineWidth = 1; g.beginPath(); g.moveTo(5, -34); g.lineTo(5, -28); g.moveTo(2, -31); g.lineTo(8, -31); g.stroke(); }
 }
 // a string of paper lanterns from the cottage's roof to the windmill, drawn in screen units
 function lanternPts() {
@@ -1398,7 +1500,7 @@ function draw() {
   // the village and its clouds go on their own layer so dusk and night can tint them too
   const tint = mn < 0.97;
   if (tint) { g = wg; wg.save(); wg.setTransform(1, 0, 0, 1, 0, 0); wg.clearRect(0, 0, wl.width, wl.height); wg.restore(); }
-  drawDecos('back'); drawDecos('front');
+  drawDecos('sky'); drawDecos('back'); drawDecos('front');
   for (let i = 0; i < N; i++) drawLot(i);
   drawDecos('over');
   for (const f of fx) if (f.k === 'bow') {
@@ -1949,6 +2051,11 @@ const UICON = {
   tree: '<path d="M12 22v-8M12 17l-3-3M12 16l3-3"/><circle cx="12" cy="9" r="6"/>',
   star: '<path d="M5 21h14M7 21v-8h10v8M7 13a5 5 0 0 1 10 0"/><path d="M13 9l6-5M18 2l.5 1.5L20 4l-1.5.5L18 6"/>',
   gold: '<path d="M10 21l1-9h2l1 9"/><path d="M12 11 6.5 5.5M12 11l5.5-5.5M12 11l-5.5 5.5M12 11l5.5 5.5"/>',
+  arch: '<path d="M3 19a9 9 0 0 1 18 0"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M10 19a2 2 0 0 1 4 0"/>',
+  flag: '<path d="M6 21V3"/><path d="M6 4h12l-2.5 4L18 12H6"/><path d="M10 8.5h4"/>',
+  aurora: '<path d="M7 21h10M10 21v-6h4v6M8 15h8M8.5 15V9h7v6M6 9h12l-3-4H9z"/><path d="M11 11h2v2h-2z"/>',
+  stars: '<path d="M4 3h16M8 3v5M12 3v9M16 3v6"/><path d="m8 9 1 2 2 .3-1.5 1.4.4 2L8 13.8l-1.9.9.4-2L5 11.3 7 11z"/><path d="m16 10 .8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/>',
+  cup: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v3M8 21h8M9 17h6v4H9z"/>',
 };
 const icon = k => `<span class="uic" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${UICON[k]}</svg></span>`;
 // what each level actually does, worked out from the same numbers the game uses
@@ -1974,6 +2081,15 @@ function dealHTML() {
   return `<div class="deal${got ? ' got' : ''}"><span class="rib">${t('dealT')}</span>${icon(d.k === 'jar' ? 'jar' : d.u)}
     <div class="ub"><b>${what}</b><small>${got ? t('dealGot') : t('dealLeft', { t: seasonLeft() })}</small></div>${buy}</div>`;
 }
+function decoRow(o) {
+  const own = decoOwn(o.id), on = decoOn(o.id), hot = justUp === 'deco.' + o.id;
+  const ctl = own
+    ? `<button type="button" class="sw" role="switch" data-a="decoT" data-id="${o.id}" aria-checked="${on}" aria-label="${t('dn.' + o.id)} · ${t('decoShow')}"><i></i></button>`
+    : o.ach ? `<span class="dlock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`
+    : `<button data-a="deco" data-id="${o.id}" ${S.coins < o.c ? 'disabled' : ''} aria-label="${t('dn.' + o.id)} · ${t('coinsN', { n: o.c })}">${price(o.c)}</button>`;
+  const need = o.ach && !own ? `<small class="dneed">${t('decoNeed', { a: t('an.' + o.ach[0]), t: t('achTier' + o.ach[1]) })}</small>` : '';
+  return `<div class="uc deco${own ? ' own' : ''}${o.ach ? ' ex' : ''}${o.ach && !own ? ' locked' : ''}${hot ? ' just' : ''}">${icon(o.id)}<div class="ub"><div class="un"><b>${t('dn.' + o.id)}</b>${own ? `<small>${t(on ? 'decoOn' : 'decoOff')}</small>` : ''}</div><p class="ufx">${t('dd.' + o.id)}</p>${need}</div>${ctl}</div>`;
+}
 function shopHTML() {
   const rows = UPG.map(u => { const lv = S.up[u.id], cost = upCost(u), max = lv >= u.max, hot = justUp === u.id;
     const fx = max ? `<b>${UFX[u.id](lv)}</b>` : `${UFX[u.id](lv)} <i aria-hidden="true">→</i> <b>${UFX[u.id](lv + 1)}</b>`;
@@ -1989,11 +2105,9 @@ function shopHTML() {
   <div class="uc" data-k="jar">${icon('jar')}<div class="ub"><div class="un"><b>${t('bottleItem')}</b><small>×${S.bottle}</small></div><p class="ufx">${t('bottleD')}</p></div>
     <button data-a="bottle" ${S.coins < BOTTLE_PRICE ? 'disabled' : ''} aria-label="${t('bottleItem')} · ${t('coinsN', { n: BOTTLE_PRICE })}">${price(BOTTLE_PRICE)}</button></div>
   <h3>${t('decoHead')}</h3><p class="info dhint">${t('decoHint')}</p>
-  ${DECO.map(o => { const own = decoOwn(o.id), on = decoOn(o.id), hot = justUp === 'deco.' + o.id;
-    const ctl = own
-      ? `<button type="button" class="sw" role="switch" data-a="decoT" data-id="${o.id}" aria-checked="${on}" aria-label="${t('dn.' + o.id)} · ${t('decoShow')}"><i></i></button>`
-      : `<button data-a="deco" data-id="${o.id}" ${S.coins < o.c ? 'disabled' : ''} aria-label="${t('dn.' + o.id)} · ${t('coinsN', { n: o.c })}">${price(o.c)}</button>`;
-    return `<div class="uc deco${own ? ' own' : ''}${hot ? ' just' : ''}">${icon(o.id)}<div class="ub"><div class="un"><b>${t('dn.' + o.id)}</b>${own ? `<small>${t(on ? 'decoOn' : 'decoOff')}</small>` : ''}</div><p class="ufx">${t('dd.' + o.id)}</p></div>${ctl}</div>`; }).join('')}
+  ${DECO.filter(o => !o.ach).map(decoRow).join('')}
+  <h3>${t('decoExHead')}</h3><p class="info dhint">${t('decoExHint')}</p>
+  ${DECO.filter(o => o.ach).map(decoRow).join('')}
   <p class="info">${t('income', { n: income().toFixed(1) })}</p>
   <p class="info">${t('stats', { a: S.total, b: S.bestCombo })}</p>`;
 }
@@ -2023,9 +2137,13 @@ const ACH = [
   { id: 'rush', n: [5, 25, 100], v: () => st('rush'), i: '<path d="M4 6l7 6-7 6M12 6l7 6-7 6"/>' },
   { id: 'seasons', n: [4], v: () => bits(st('sea')),
     i: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>' },
+  { id: 'collect', n: [5, 10, 16], v: () => DECO.filter(o => decoOwn(o.id)).length,
+    i: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-5h6v5M8 11h.01M16 11h.01"/>' },
+  { id: 'grand', n: [1], pay: 5000, v: () => (ACH.every(a => a.id === 'grand' || claimed(a) >= a.n.length) ? 1 : 0),
+    i: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/>' },
 ];
 const ACH_PAY = [150, 500, 1500], ACH_ONE = 800; // coins for bronze, silver, gold; a one-step goal pays ACH_ONE
-const achPay = (a, k) => (a.n.length === 1 ? ACH_ONE : ACH_PAY[k]);
+const achPay = (a, k) => a.pay || (a.n.length === 1 ? ACH_ONE : ACH_PAY[k]);
 const reached = a => a.n.filter(n => a.v() >= n).length;
 const claimed = a => (S.ach && S.ach[a.id]) || 0;
 const achReady = () => ACH.filter(a => reached(a) > claimed(a)).length;
@@ -2041,6 +2159,12 @@ function achTick(dt) {
   }
   achSeen = now;
 }
+const achDeco = a => DECO.find(o => o.ach && o.ach[0] === a.id);
+function achDecoHTML(a) {
+  const o = achDeco(a); if (!o) return '';
+  const got = claimed(a) >= o.ach[1];
+  return `<small class="arew${got ? ' got' : ''}">${t(got ? 'achDecoGot' : 'achDeco', { d: t('dn.' + o.id), t: t('achTier' + o.ach[1]) })}</small>`;
+}
 function achHTML() {
   const titles = ACH.filter(a => titleOk(a.id));
   const tl = `<div class="ttls"><h3>${t('achTitle')}</h3><div class="tchips">
@@ -2055,7 +2179,7 @@ function achHTML() {
       : all ? `<em class="adone">${t('achDone')}</em>` : '';
     return `<div class="ac${all ? ' done' : r > c ? ' ready' : ''}" data-k="${a.id}"><span class="aic"><svg viewBox="0 0 24 24" aria-hidden="true">${a.i}</svg></span>
       <div class="ab"><div class="an"><b>${t('an.' + a.id)}</b><span class="mds">${medals}</span></div>
-      <small>${t('ad.' + a.id, { n: fmt(next) })}</small>
+      <small>${t('ad.' + a.id, { n: fmt(next) })}</small>${achDecoHTML(a)}
       <div class="abar"><i style="width:${pct}%"></i></div><small class="anum">${fmt(Math.min(v, next))} / ${fmt(next)}</small></div>${btn}</div>`;
   }).join('');
   const done = ACH.reduce((s, a) => s + claimed(a), 0), total = ACH.reduce((s, a) => s + a.n.length, 0);
@@ -2101,7 +2225,8 @@ pane.addEventListener('click', e => {
     if (x && reached(x) > c) {
       const pay = achPay(x, c); S.ach = S.ach || {}; S.ach[x.id] = c + 1;
       S.coins += pay; S.total += pay; sfx('level'); confettiSmall();
-      toast(t('an.' + x.id) + ' · ' + t('achTier' + (x.n.length === 1 ? 3 : c + 1)), t('coinsN', { n: pay }) + (S.ach[x.id] >= x.n.length ? ' · ' + t('achTitleNew') : ''));
+      const dz = achDeco(x), unlock = dz && dz.ach[1] === c + 1;
+      toast(t('an.' + x.id) + ' · ' + t('achTier' + (x.n.length === 1 ? 3 : c + 1)), t('coinsN', { n: pay }) + (unlock ? ' · ' + t('decoUnlock', { d: t('dn.' + dz.id) }) : S.ach[x.id] >= x.n.length ? ' · ' + t('achTitleNew') : ''));
     }
   } else if (a === 'title') {
     S.title = b.dataset.id && titleOk(b.dataset.id) ? b.dataset.id : ''; sfx('open'); lastTop = '';
