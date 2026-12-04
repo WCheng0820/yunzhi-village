@@ -298,10 +298,27 @@ const FX = {
     for (const f of [55, 58.3]) tone(f, t, 1.6, { type: 'sawtooth', gain: 0.05, attack: 0.3, lp: 320 });
     tone(mtof(63), t + 0.3, 0.5, { type: 'triangle', gain: 0.05, lp: 1200 }); tone(mtof(60), t + 0.6, 0.8, { type: 'triangle', gain: 0.05, lp: 1200 }); },
   eat() { const t = ctx.currentTime; tone(340, t, 0.3, { to: 70, glide: 0.25, gain: 0.16 }); tone(90, t + 0.05, 0.3, { type: 'sawtooth', gain: 0.03, lp: 250 }); },
-  gloomHit(o) { const t = ctx.currentTime, h = (o && o.hp) || 0, mx = (o && o.max) || 3;
-    // the thump climbs towards the last tap, however many it takes
-    tone(140 + (1 - h / mx) * 90, t, 0.18, { to: 60, gain: 0.18 }); noise(t, 0.12, { f0: 500, gain: 0.08 }); },
-  gloomGone() { const t = ctx.currentTime; noise(t, 0.5, { f0: 400, f1: 4000, gain: 0.06 }); arp([79, 83, 86, 91, 95], t + 0.1, 0.06, 0.06, 0.8, 'triangle'); },
+  // a tap on the gloom cloud: a soft punch into cloud, a grumpy "hmph", and a note that climbs a step with every tap
+  gloomHit(o) { const t = ctx.currentTime, h = (o && o.hp) || 0, mx = (o && o.max) || 3, p = 1 - h / mx, j = 1 + (Math.random() - 0.5) * 0.08;
+    tone((150 + p * 110) * j, t, 0.22, { to: 55, glide: 0.16, gain: 0.22 });                      // punch
+    noise(t, 0.2, { f0: 1400, f1: 280, q: 0.9, gain: 0.13, attack: 0.003 });                     // poof of cloud
+    noise(t, 0.035, { type: 'highpass', f0: 5000, gain: 0.05, attack: 0.001 });                   // crisp edge for small speakers
+    const v = mtof(46 + p * 8) * j;                                                               // the cloud grumbles, higher as it weakens
+    for (const dt of [-14, 14]) tone(v, t + 0.03, 0.2, { type: 'sawtooth', to: v * 0.7, glide: 0.18, gain: 0.035, attack: 0.02, lp: 1100, detune: dt });
+    const steps = [67, 69, 71, 72, 74, 76, 79], n = steps[Math.min(steps.length - 1, Math.round(p * (steps.length - 1)))];
+    tone(mtof(n + 12), t + 0.05, 0.3, { type: 'triangle', gain: 0.055, attack: 0.004 });            // climbing note
+    tone(mtof(n + 24), t + 0.05, 0.12, { gain: 0.02, attack: 0.003 }); },
+  // a storm gust rips a piece off it
+  gloomTear() { const t = ctx.currentTime;
+    noise(t, 0.4, { f0: 500, f1: 3500, q: 3, gain: 0.12, attack: 0.02 });
+    tone(220, t, 0.25, { type: 'sawtooth', to: 80, glide: 0.22, gain: 0.04, lp: 1000 });
+    tone(mtof(55), t + 0.05, 0.25, { type: 'sawtooth', to: mtof(48), glide: 0.2, gain: 0.03, attack: 0.02, lp: 900 }); },
+  // the last tap: a big poof, the cloud whizzes off, and a sparkle of coins
+  gloomGone() { const t = ctx.currentTime;
+    tone(130, t, 0.45, { to: 38, glide: 0.35, gain: 0.26 });
+    noise(t, 0.6, { f0: 300, f1: 5000, q: 0.8, gain: 0.12, attack: 0.004 });
+    tone(380, t + 0.08, 0.5, { to: 1700, glide: 0.45, gain: 0.04, type: 'triangle' });
+    arp([79, 83, 86, 91, 95], t + 0.12, 0.06, 0.07, 0.8, 'triangle'); },
   balloon() { const t = ctx.currentTime; noise(t, 0.08, { f0: 2000, type: 'highpass', gain: 0.18, attack: 0.002 }); arp([88, 91, 96], t + 0.06, 0.07, 0.06, 0.6); },
   buy() { const t = ctx.currentTime; noise(t, 0.1, { f0: 5000, type: 'highpass', gain: 0.06, attack: 0.002 }); arp([91, 96], t + 0.04, 0.09, 0.07, 0.6, 'triangle'); },
   claim() { const t = ctx.currentTime; arp([84, 88, 91, 96], t, 0.06, 0.06, 0.6, 'triangle'); },

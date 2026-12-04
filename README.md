@@ -75,6 +75,7 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | 📖 | **Weather book** | 12 weathers and 6 base clouds to collect. Each new one pops up with an animated card and a coin reward |
 | ⏱️ | **Rising pressure** | The higher your village, the shorter each wish's timer and the more houses wish at once |
 | 🌀 | **Turbulence** | From Lv 3, a swirl flings nearby clouds about. Watch for the red warning ring! Higher levels bring up to three at once |
+| ⛈️ | **Storm** | From Lv 8, a gloom cloud sometimes brings a storm. A few seconds later, gusts come after it and each one tears off a piece. Guard your clouds, then tap the gloom cloud away yourself for double coins |
 | 😠 | **Gloom cloud** | From Lv 5, a grumpy cloud drifts in and swallows other clouds. Blow clouds away from it, or tap it to chase it off for 🪙. It starts at 3 taps and grows bigger and tougher as your village levels up |
 | ⚡ | **Cloud Rush** | Every so often the whole village wishes at once: the sky glows gold, wishes run out faster, more houses wish and clouds pour in, but every wish pays ×1.5 or more. It comes more often and moves faster as you level up |
 | 🛠️ | **Workshop** | Stronger wind, more clouds, richer houses, slower falling weather, and 🌈 rainbow jars |

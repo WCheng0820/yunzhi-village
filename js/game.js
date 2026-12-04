@@ -394,7 +394,7 @@ let misT = 45, turbs = [], gloom = null;
 const GLOOM_PAY = 15;
 // how many gusts at once: one at first, up to two from lv5 and three from lv9
 const turbMax = () => (S.lv >= 9 ? 3 : S.lv >= 5 ? 2 : 1);
-function spawnTurb() {
+function spawnTurb(o = {}) {
   const top = skyTop + 20, bot = Math.max(top + 10, relY - 70), r = 120 * cs, max = turbMax();
   const n = max === 1 ? 1 : rand() < 0.7 ? max : max - 1;
   for (let k = 0; k < n; k++) {
@@ -407,9 +407,10 @@ function spawnTurb() {
       if (d > r * 1.8) break;
     }
     // later gusts start a moment after the first, so the warnings pop up one by one
-    turbs.push({ ...best, r, t: -k * 0.45, phase: 'warn', dir: rand() < 0.5 ? 1 : -1, vx: (rand() - 0.5) * 50 });
+    turbs.push({ ...best, r, t: -k * 0.45, phase: 'warn', dir: rand() < 0.5 ? 1 : -1, vx: (rand() - 0.5) * 50, chase: !!o.chase });
   }
-  toast(t('turbWarn'), t('turbWarnD')); sfx('turb');
+  if (o.chase) toast(t('gStorm'), t('gStormD')); else toast(t('turbWarn'), t('turbWarnD'));
+  sfx('turb');
 }
 // the higher the village, the harder the sky: mischief comes sooner, gloom clouds are likelier, faster, stay longer,
 // and from lv8 they can bring turbulence along
@@ -430,7 +431,8 @@ function spawnGloom() {
 function mischief(dt) {
   if (S.lv >= 3 && !turbs.length && !gloom && (misT -= dt) <= 0) {
     misT = misGap();
-    if (S.lv >= 5 && rand() < gloomOdds()) { spawnGloom(); if (rand() < comboOdds()) spawnTurb(); }
+    // a storm: the gloom cloud comes first, then once it is well into the sky the gusts arrive and hunt it down
+    if (S.lv >= 5 && rand() < gloomOdds()) { spawnGloom(); if (rand() < comboOdds()) { gloom.storm = true; gloom.stormIn = 5 + rand() * 3; } }
     else spawnTurb();
   }
   for (const u of turbs) {
@@ -438,8 +440,13 @@ function mischief(dt) {
     if (u.t < 0) continue; // not started yet
     if (u.phase === 'warn') { if (u.t >= 1.4) { u.phase = 'blow'; u.t = 0; } }
     else {
+      // storm gusts drift towards the gloom cloud
+      if (u.chase && gloom) { const k = Math.min(1, 0.9 * dt); u.x += (gloom.x - u.x) * k; u.y += (gloom.y - u.y) * k; }
       u.x = clamp(u.x + u.vx * dt, u.r * 0.4, W - u.r * 0.4);
       const ramp = Math.min(1, u.t * 3, (2.5 - u.t) * 3);
+      // a gust that catches the gloom cloud tears a piece off it (never the last one: that tap is the player's)
+      const q = gloom;
+      if (q && !u.tore && q.hp > 1 && ramp > 0.5 && Math.hypot(q.x - u.x, q.y - u.y) < u.r * 0.8 + q.r * 0.5) { u.tore = true; tearGloom(q, u); }
       for (const c of clouds) {
         const dx = c.x - u.x, dy = c.y - u.y, d = Math.hypot(dx, dy) || 1;
         if (d > u.r + c.r * 0.5) continue;
@@ -459,6 +466,7 @@ function mischief(dt) {
     const q = gloom;
     q.t += dt; q.hit = Math.max(0, q.hit - dt * 3);
     const leaving = q.t > q.life;
+    if (q.stormIn > 0 && (q.stormIn -= dt) <= 0 && !leaving) spawnTurb({ chase: true });
     // lazily drift towards the nearest cloud so it is a real threat
     let near = null, nd = 1e9;
     if (!leaving) for (const c of clouds) { const d = Math.hypot(c.x - q.x, c.y - q.y); if (d < nd) { nd = d; near = c; } }
@@ -491,20 +499,32 @@ function mischief(dt) {
 }
 let gloomTune = false; // keep the gloom theme in step with whether a gloom cloud is about
 function syncGloomTune() { if (!!gloom !== gloomTune) { gloomTune = !!gloom; sound.setGloom(gloomTune); } }
+const shrinkGloom = q => { q.hp--; q.hit = 1; q.r = Math.max(28 * cs, q.r * 0.64 ** (1 / (q.max || 3))); }; // about the same size at the last tap, however tough
+// a storm gust rips into the gloom cloud and spins it
+function tearGloom(q, u) {
+  shrinkGloom(q);
+  const dx = q.x - u.x, dy = q.y - u.y, d = Math.hypot(dx, dy) || 1;
+  q.vx = -dy / d * u.dir * 120; q.vy = dx / d * u.dir * 120; q.stun = 0.9;
+  burst(q.x, q.y, '#6e6780', 16); burst(q.x, q.y, '#bfe0f5', 10);
+  floatT(q.x, q.y - q.r - 6, t('torn'), '#3f7fb5', 16);
+  sfx('gloomTear');
+}
 function hitGloom(p) {
   const q = gloom;
   if (!q || Math.hypot(p.x - q.x, p.y - q.y) > q.r * 1.1 + 12) return false;
   const max = q.max || 3;
-  q.hp--; q.hit = 1; q.r = Math.max(28 * cs, q.r * 0.64 ** (1 / max)); // shrinks to about the same size at the last tap, however tough
+  shrinkGloom(q);
   q.vx *= 0.2; q.vy *= 0.2; q.stun = 0.8; // a tap stops it for a moment so the next tap lands
   burst(q.x, q.y, '#6e6780', 12);
   sfx(q.hp <= 0 ? 'gloomGone' : 'gloomHit', { hp: q.hp, max });
+  // phones also feel each tap: a tick per hit, a longer buzz when it flees (off along with sound effects)
+  if (sound.sfx && navigator.vibrate) try { navigator.vibrate(q.hp <= 0 ? [25, 40, 60] : 15); } catch (e) { /* not allowed */ }
   if (q.hp <= 0) {
-    const pay = Math.round(GLOOM_PAY * max / 3); // tougher clouds pay more
+    const pay = Math.round(GLOOM_PAY * max / 3) * (q.storm && !(q.stormIn > 0) ? 2 : 1); // tougher clouds pay more; taming it once the storm gusts have come pays double
     burst(q.x, q.y, '#f2cf5b', 20); burst(q.x, q.y, '#6e6780', 26);
     fx.push({ k: 'ring', x: q.x, y: q.y, t: 0, max: 0.6, c: '#f2cf5b', r: 80 * sc * (q.big || 1) });
     S.coins += pay; S.total += pay; flyCoins(q.x, q.y, pay);
-    toast(t('gloomGone'), t('coinsN', { n: pay }));
+    toast(t(q.storm && !(q.stormIn > 0) ? 'stormGone' : 'gloomGone'), t('coinsN', { n: pay }));
     gloom = null; mark();
   }
   return true;
