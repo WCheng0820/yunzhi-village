@@ -46,7 +46,9 @@ const UPG = [
 const LOGIN = [{ c: 30 }, { c: 50 }, { b: 1 }, { c: 80 }, { c: 120 }, { b: 2 }, { c: 200, b: 1 }];
 const QN = { fulfill: [6, 12, 20], make: [2, 3, 5], combo: [3, 5, 8], coins: [80, 160, 300], merge: [8, 15, 25], multi: [1, 3, 5], balloon: [1, 1, 2] };
 const QR = [30, 55, 90];
-const BOTTLE_PRICE = 120;
+const BOTTLE_PRICE = 200;
+// the hard weathers (multi-step or rare: rainbow, aurora, hail, meteor shower, moonbow) take two weather jars
+const jarCost = w => (SLOW_W.includes(w) ? 2 : 1);
 
 const pad = n => String(n).padStart(2, '0');
 const dk = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -1484,11 +1486,37 @@ const endPtr = e => {
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', e => { blow.delete(e.pointerId); extra.delete(e.pointerId); });
 
-$('#bottle').addEventListener('click', () => {
-  if (S.bottle <= 0) { toast(t('noBottle')); return; }
-  S.bottle--; sfx('jar'); spawnWeather('rainbow', W / 2, Math.max(H * 0.18, 130)); clouds[clouds.length - 1].born = true;
-  burst(W / 2, Math.max(H * 0.18, 130), '#d68fb0', 24); retrigger($('#bottle'), 'shake'); mark();
-});
+// the weather jar: the sky pauses and the player picks any weather they have already found.
+// Weathers a villager is waiting for right now come first, tagged, most urgent first.
+function openJar() {
+  if (modalHold || paused || held) return;
+  if (S.bottle <= 0) { toast(t('noBottle')); sfx('wrong'); return; }
+  const found = WEA.filter(w => S.found[w]);
+  if (!found.length) { toast(t('jarNone')); sfx('wrong'); return; }
+  const wants = L.slice(0, N).filter(l => l.req).sort((a, b) => a.req.t - b.req.t).map(l => l.req.type);
+  const list = [...new Set(wants.filter(w => S.found[w])), ...found.filter(w => !wants.includes(w))];
+  closePanel();
+  const m = $('#modal');
+  modalHold = true; dropPtrs(); trail = []; sfx('open');
+  m.innerHTML = `<div class="card jarc" role="dialog" aria-modal="true" aria-labelledby="jarQ">
+    <h2 id="jarQ">${t('jarT')}</h2><p>${t('jarD', { n: S.bottle })}</p>
+    <div class="jarg">${list.map(w => { const n = jarCost(w), short = n > S.bottle;
+      return `<button type="button" class="jw${wants.includes(w) ? ' want' : ''}" data-w="${w}"${short ? ' disabled' : ''} aria-label="${wn(w)} · ${t('jarCost', { n })}">${n > 1 ? `<span class="jn">×${n}</span>` : ''}${cloudSVG(w, true)}<b>${wn(w)}</b>${wants.includes(w) ? `<em>${t('jarWant')}</em>` : ''}</button>`; }).join('')}</div>
+    <button type="button" class="wide" data-k="no">${t('jarNo')}</button></div>`;
+  m.hidden = false;
+  const done = w => {
+    m.hidden = true; modalHold = false; removeEventListener('keydown', key, true); m.onclick = null;
+    if (!w || !S.found[w] || S.bottle < jarCost(w)) return;
+    const x = W / 2, y = Math.max(skyTop + 40, H * 0.18);
+    S.bottle -= jarCost(w); sfx('jar'); spawnWeather(w, x, y); clouds[clouds.length - 1].born = true;
+    burst(x, y, T[w].d, 24); retrigger($('#bottle'), 'shake'); mark();
+  };
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); } };
+  addEventListener('keydown', key, true);
+  m.onclick = e => { const b = e.target.closest('[data-w],[data-k]'); if (b) done(b.dataset.w || null); else if (e.target === m) done(null); };
+  (m.querySelector('.jw:not(:disabled)') || m.querySelector('[data-k]')).focus({ preventScroll: true });
+}
+$('#bottle').addEventListener('click', openJar);
 
 /* ---------- panel ---------- */
 const pane = $('#pane'), sheet = $('#sheet'), setPane = $('#settings');
