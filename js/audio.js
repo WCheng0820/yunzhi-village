@@ -228,6 +228,13 @@ const FX = {
   disc() { const t = ctx.currentTime;
     arp([79, 84, 86, 88, 91, 96, 100], t, 0.055, 0.05, 0.8);
     tone(mtof(91), t + 0.42, 1.8, { type: 'triangle', gain: 0.04, attack: 0.05 }); },
+  // cloud rush: a rising swoosh into a bright fanfare; and a gentle settle when it ends
+  rush() { const t = ctx.currentTime;
+    noise(t, 0.7, { f0: 500, f1: 5000, q: 1.4, gain: 0.07, attack: 0.55 });
+    arp([72, 76, 79, 84, 88], t + 0.55, 0.07, 0.07, 0.6, 'triangle');
+    for (const m of [84, 88, 91, 96]) tone(mtof(m), t + 0.9, 1.4, { type: 'triangle', gain: 0.035, attack: 0.02 });
+    tone(mtof(48), t + 0.55, 0.5, { to: mtof(36), glide: 0.4, gain: 0.12 }); },
+  rushEnd() { const t = ctx.currentTime; arp([88, 84, 79, 76], t, 0.09, 0.06, 0.7, 'triangle'); },
   turb() { const t = ctx.currentTime;
     noise(t, 4, { f0: 250, f1: 1600, mid: true, q: 1.5, gain: 0.11, attack: 1.2 });
     tone(mtof(43), t, 3.8, { type: 'triangle', gain: 0.03, attack: 1, lp: 300 }); },

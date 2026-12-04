@@ -274,6 +274,7 @@ function resolve(p) {
     if (m === 'cold' && (p.type === 'snow' || p.type === 'fog')) mul = 2;
     if (m === 'rainbow' && p.type === 'rainbow') mul = 3;
     if (m === 'storm' && (p.type === 'storm' || p.type === 'hail')) mul = 2;
+    if (rushOn()) mul *= rushPay();
     const v = Math.round(T[p.type].v * (1 + lotLv(p.i) * 0.1) * (1 + S.up.build * 0.1) * mul * (1 + Math.min(combo, 10) * 0.1) * (goldOn() ? 2 : 1));
     combo++; S.bestCombo = Math.max(S.bestCombo, combo); sfx('deliver', { combo });
     S.coins += v; S.total += v; S.lots[p.i]++;
@@ -314,7 +315,7 @@ function newReq(i) {
   helpT = Math.min(helpT, 0.8); // check soon whether the sky has what this wish needs
 }
 // how many houses may be wishing at the same time
-const maxActive = () => Math.min(N, 1 + Math.ceil(S.lv / 2));
+const maxActive = () => Math.min(N, 1 + Math.ceil(S.lv / 2) + (rushOn() ? 1 : 0)); // a cloud rush gets one more house wishing
 const coolMul = () => Math.max(0.5, 1 - S.lv * 0.04);
 
 /* ---------- effects ---------- */
@@ -618,9 +619,10 @@ function update(dt) {
   updateSky(dt);
   spawnT -= dt;
   if (spawnT <= 0) {
-    spawnT = Math.max(1.3, 3.4 - S.up.spring * 0.33) * (0.7 + rand() * 0.6);
-    const maxBase = Math.min(5 + S.up.spring, W < 560 ? 6 : 11);
-    if (clouds.filter(c => !c.w).length < maxBase && clouds.length < 14) spawnBase(wpick(baseWeights()), null, skyTop + rand() * Math.max(20, relY - 60 - skyTop));
+    const rush = rushOn(); // during a cloud rush clouds pour in more than twice as fast, with room for more
+    spawnT = Math.max(1.3, 3.4 - S.up.spring * 0.33) * (0.7 + rand() * 0.6) * (rush ? 0.4 : 1);
+    const maxBase = Math.min(5 + S.up.spring, W < 560 ? 6 : 11) + (rush ? 7 : 0);
+    if (clouds.filter(c => !c.w).length < maxBase && clouds.length < (rush ? 20 : 14)) spawnBase(wpick(baseWeights()), null, skyTop + rand() * Math.max(20, relY - 60 - skyTop));
   }
   const fall = Math.max(4, (13 - S.up.slow * 2.2) * (mod() === 'calm' ? 0.6 : 1));
   for (const c of clouds) {
@@ -660,12 +662,12 @@ function update(dt) {
     if (l.shake) l.shake = Math.max(0, l.shake - dt * 2.2);
     if (l.req) l.req.age += dt;
     if (!l.req) {
-      l.cool -= dt;
+      l.cool -= dt * (rushOn() ? 3 : 1);
       if (l.cool <= 0) { if (active < maxActive()) { newReq(i); active++; } else l.cool = 1 + rand() * 2; }
     // wishes wait patiently while a beginner is being coached
-    } else if (!(coachOn && S.tut < 2) && (l.req.t -= dt) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
+    } else if (!(coachOn && S.tut < 2) && (l.req.t -= dt * (rushOn() ? rushPace() : 1)) <= 0) { floatT(lotX(i), reqY(i), t('tooLate'), '#6b5f52', 14); sfx('late'); combo = 0; l.req = null; l.cool = (3 + rand() * 4) * coolMul(); }
   }
-  helpTick(dt);
+  helpTick(dt); rushTick(dt);
   mischief(dt); syncGloomTune();
   for (const p of pend) if ((p.t -= dt) <= 0) resolve(p);
   pend = pend.filter(p => p.t > 0);
@@ -1121,9 +1123,67 @@ function draw() {
     g.fillStyle = '#b0760c'; g.fillText(t('combo', { n: combo }), 0, 0);
     g.restore();
   }
+  drawRush();
   drawCoach();
   drawCoins();
   drawBanner();
+}
+
+/* ---------- cloud rush: every so often the whole village wishes at once ---------- */
+// Wishes run out faster, more houses wish, clouds pour in and every delivery pays more.
+// Every level gets it; higher levels get it more often, for longer, with a faster pace and a bigger payout.
+let rushLeft = 0, rushLen = 0, rushNext = 110 + rand() * 40, introHold = false;
+const rushOn = () => rushLeft > 0;
+const rushGap = () => Math.max(55, 150 - S.lv * 8) + rand() * Math.max(25, 45 - S.lv * 1.5); // lv1 ≈ 142–186 s, lv6 ≈ 102–138 s, lv12+ ≈ 55–82 s
+const rushDur = () => Math.min(32, 20 + S.lv);                // lv1 21 s … lv12+ 32 s
+const rushPace = () => 1.35 + Math.min(0.75, S.lv * 0.06);    // wishes run out lv1 ×1.4 … lv13+ ×2.1 faster
+const rushPay = () => 1.5 + Math.min(0.5, S.lv * 0.04);       // coins lv1 ×1.5 … lv13+ ×2
+const payTxt = () => (Math.round(rushPay() * 10) / 10).toString();
+function rushTick(dt) {
+  if (rushLeft > 0) { if ((rushLeft -= dt) <= 0) endRush(); return; }
+  if (S.tut < 3 || (rushNext -= dt) > 0) return; // not while a beginner is still being coached
+  rushNext = rushGap();
+  if (!S.hint.rush) introRush(); else startRush();
+}
+function startRush() {
+  rushLen = rushLeft = rushDur(); spawnT = 0;
+  for (let k = 0; k < 4; k++) if (clouds.length < 20) spawnHelp(wpick(baseWeights()), k % 2); // a burst of clouds sweeps in
+  for (const l of L.slice(0, N)) if (!l.req) l.cool = Math.min(l.cool, 0.3 + rand() * 1.5); // wishes start pouring in
+  banner = { txt: t('rush'), t: 0, max: 2.4 }; sfx('rush');
+  toast(t('rush'), t('rushD', { n: payTxt() }));
+}
+function endRush() {
+  rushLeft = 0;
+  floatT(W / 2, skyTop + 30, t('rushEnd'), '#b0760c', 18); sfx('rushEnd');
+}
+// the first time: stop the sky and explain, then start the rush when they are ready
+function introRush() {
+  introHold = true; ptr = null; trail = [];
+  showModal(`<div class="card rushc"><div class="rbolt" aria-hidden="true">${'<i></i>'.repeat(5)}</div><h2>${t('rushT')}</h2>
+    <p>${t('rushIntro', { s: rushDur(), n: payTxt() })}</p><button class="pri wide" type="button">${t('rushGo')}</button></div>`,
+    () => { introHold = false; S.hint.rush = 1; mark(); startRush(); });
+}
+// a golden glow round the sky and a countdown pill while it lasts
+function drawRush() {
+  if (!rushOn()) return;
+  const left = rushLeft, a = Math.min(1, (rushLen - left) * 2, left * 1.5), pulse = 0.75 + Math.sin(clock * 6) * 0.25;
+  g.save(); g.globalAlpha = a;
+  const e = Math.min(W, H) * 0.09;
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, 0, e, 0, 0, W, e], [0, H, 0, H - e, 0, H - e, W, e], [0, 0, e, 0, 0, 0, e, H], [W, 0, W - e, 0, W - e, 0, e, H]]) {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, `rgba(255,196,80,${0.32 * pulse})`); gr.addColorStop(1, 'rgba(255,196,80,0)');
+    g.fillStyle = gr; g.fillRect(rx, ry, rw, rh);
+  }
+  // countdown pill under the status panels
+  const label = `${t('rushHud')} ×${payTxt()} · ${Math.ceil(left)}s`;
+  g.font = `700 ${clamp(Math.round(13 * cs + 2), 14, 18)}px "Noto Sans SC","Noto Sans KR",sans-serif`;
+  const tw = g.measureText(label).width, pw = tw + 34, ph = 30, px = W / 2 - pw / 2, py = Math.max(8, skyTop - 30);
+  g.fillStyle = 'rgba(255,248,230,.92)'; g.strokeStyle = 'rgba(201,138,18,.85)'; g.lineWidth = 2;
+  g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.fill(); g.stroke();
+  g.save(); g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.clip();
+  g.fillStyle = 'rgba(242,182,74,.35)'; g.fillRect(px, py, pw * (left / rushLen), ph); g.restore();
+  g.fillStyle = '#8a5a08'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, W / 2, py + ph / 2 + 1);
+  g.restore();
 }
 
 /* ---------- coach: arrows and floating words (no box) that walk a beginner through the first moves ---------- */
@@ -1532,7 +1592,7 @@ pane.addEventListener('pointerdown', () => { paneDown = true; });
 window.addEventListener('pointerup', () => { paneDown = false; });
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (paused || held) { // freeze the world, but let the coin flights and sparkles finish
+  if (paused || held || introHold) { // freeze the world, but let the coin flights and sparkles finish
     for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.drag) { p.vx *= 0.94; p.vy *= 0.94; } }
     parts = parts.filter(p => p.t < p.max);
   } else update(dt);

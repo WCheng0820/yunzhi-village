@@ -17,6 +17,7 @@ const STEPS = [
   { k: 'shop', el: '[data-open=shop]' },
   { k: 'jar', el: '#bottle' },
   { k: 'mischief', demo: 'gloom' },
+  { k: 'rush', demo: 'rush' },
   { k: 'help', el: '#guideBtn' },
 ];
 
@@ -36,6 +37,8 @@ function demo(kind) {
   if (kind === 'wish') return `<div class="gdemo wish"><div class="bub"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ring"/></svg><span>${t('g.rain')}</span></div>${HOUSE}</div>`;
   if (kind === 'drop') return `<div class="gdemo drop">${cloud('rain', 'fall')}<i class="drops"></i>${HOUSE}<b class="coin">+6</b></div>`;
   if (kind === 'gloom') return `<div class="gdemo gloom">${cloud('water', 'prey')}${cloud('gloom', 'eat')}</div>`;
+  // cloud rush: clouds pour in from both sides, the wish ring races, and the coins come out doubled
+  if (kind === 'rush') return `<div class="gdemo rush">${cloud('water', 'c1')}${cloud('warm', 'c2')}${cloud('water', 'c3')}${cloud('warm', 'c4')}<div class="bub"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ring"/></svg><span>${t('g.rain')}</span></div><b class="mul">×1.5+</b></div>`;
   return '';
 }
 

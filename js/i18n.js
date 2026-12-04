@@ -33,6 +33,7 @@ const zhCN = {
   'gt.shop': '工坊', 'gd.shop': '用金币升级风力、云泉、房子和慢降，或者购买彩虹瓶。买得起的时候，按钮上会出现数字提醒。',
   'gt.jar': '彩虹瓶', 'gd.jar': '点一下就会立刻召唤一朵彩虹云，适合救急。彩虹瓶可以在工坊购买，也能从任务和宝箱里获得。',
   'gt.mischief': '小心天气捣乱', 'gd.mischief': '3 级起会出现乱流：先出现红色虚线圈，接着把附近的云甩开。5 级起会有乌云飘进来，吞掉碰到的云。把云吹开，或者连点乌云把它赶走（等级越高乌云越大，要点更多下），还能拿到金币。',
+  'gt.rush': '云集时刻', 'gd.rush': '时不时，全村会一起许愿：天空泛起金光，上方出现倒计时。这段时间愿望过期得更快、更多房子同时许愿，云朵也会大量飘来，每次满足愿望的金币也更多（×1.5 起）。等级越高，云集时刻越频繁、越久、节奏越快，奖励也越多。',
   'gt.help': '随时回来看看', 'gd.help': '点这个按钮可以再看一次指南。设置里可以换语言、开关音乐和音效，还能登录来同步存档。准备好了就开始吧！',
   seasonLbl: '季节', 'sea.spring': '春', 'sea.summer': '夏', 'sea.autumn': '秋', 'sea.winter': '冬',
   seasonLeft: '{n} 天后换季', seasonNew: '{s}天来了！',
@@ -118,6 +119,9 @@ const zhCN = {
   'co.push': '合成了「{w}」！把它吹到发光的房子上方', 'co.tap': '点一下，让它落下来',
   'co.done': '漂亮！满足村民的愿望就能赚金币。点这里随时重看指南', 'co.gloom': '乌云会吃掉云朵！快连点它 {n} 下赶走它',
   'co.balloon': '热气球！点一下领取礼物',
+  rush: '云集时刻！', rushHud: '云集时刻', rushD: '愿望来得更快，云更多，金币 ×{n}', rushEnd: '云集时刻结束',
+  rushT: '云集时刻来了！', rushGo: '开始吧！',
+  rushIntro: '时不时，全村的人会一起许愿！接下来 {s} 秒：愿望过期得更快，会有更多房子同时许愿，天上也会飘来更多云，每次满足愿望的金币 ×{n}。等级越高，云集时刻来得越频繁、时间越长，节奏也越快。',
   back: '欢迎回来', away: '你离开的 {t} 里，村庄攒下了', collect: '收下', dur: '{h} 小时 {m} 分钟',
 };
 
@@ -143,6 +147,7 @@ const zhTW = {
   'gt.shop': '工坊', 'gd.shop': '用金幣升級風力、雲泉、房子和慢降，或者購買彩虹瓶。買得起的時候，按鈕上會出現數字提醒。',
   'gt.jar': '彩虹瓶', 'gd.jar': '點一下就會立刻召喚一朵彩虹雲，適合救急。彩虹瓶可以在工坊購買，也能從任務和寶箱裡獲得。',
   'gt.mischief': '小心天氣搗亂', 'gd.mischief': '3 級起會出現亂流：先出現紅色虛線圈，接著把附近的雲甩開。5 級起會有烏雲飄進來，吞掉碰到的雲。把雲吹開，或者連點烏雲把它趕走（等級越高烏雲越大，要點更多下），還能拿到金幣。',
+  'gt.rush': '雲集時刻', 'gd.rush': '時不時，全村會一起許願：天空泛起金光，上方出現倒數計時。這段時間願望過期得更快、更多房子同時許願，雲朵也會大量飄來，每次滿足願望的金幣也更多（×1.5 起）。等級越高，雲集時刻越頻繁、越久、節奏越快，獎勵也越多。',
   'gt.help': '隨時回來看看', 'gd.help': '點這個按鈕可以再看一次指南。設定裡可以換語言、開關音樂和音效，還能登入來同步存檔。準備好了就開始吧！',
   seasonLbl: '季節', 'sea.spring': '春', 'sea.summer': '夏', 'sea.autumn': '秋', 'sea.winter': '冬',
   seasonLeft: '{n} 天後換季', seasonNew: '{s}天來了！',
@@ -227,6 +232,9 @@ const zhTW = {
   'co.push': '合成了「{w}」！把它吹到發光的房子上方', 'co.tap': '點一下，讓它落下來',
   'co.done': '漂亮！滿足村民的願望就能賺金幣。點這裡隨時重看指南', 'co.gloom': '烏雲會吃掉雲朵！快連點它 {n} 下趕走它',
   'co.balloon': '熱氣球！點一下領取禮物',
+  rush: '雲集時刻！', rushHud: '雲集時刻', rushD: '願望來得更快，雲更多，金幣 ×{n}', rushEnd: '雲集時刻結束',
+  rushT: '雲集時刻來了！', rushGo: '開始吧！',
+  rushIntro: '時不時，全村的人會一起許願！接下來 {s} 秒：願望過期得更快，會有更多房子同時許願，天上也會飄來更多雲，每次滿足願望的金幣 ×{n}。等級越高，雲集時刻來得越頻繁、時間越長，節奏也越快。',
   back: '歡迎回來', away: '你離開的 {t} 裡，村莊攢下了', collect: '收下', dur: '{h} 小時 {m} 分鐘',
 };
 
@@ -251,6 +259,7 @@ const en = {
   'gt.shop': 'Workshop', 'gd.shop': 'Spend coins to upgrade wind, cloud spring, houses and slow fall, or buy rainbow jars. A number appears on the button when you can afford something.',
   'gt.jar': 'Rainbow jar', 'gd.jar': 'Tap it to summon a rainbow cloud at once, handy in a pinch. Buy jars in the workshop, or earn them from tasks and chests.',
   'gt.mischief': 'Watch out for mischief', 'gd.mischief': 'From level 3, turbulence appears: first a red dashed ring, then it flings nearby clouds away. From level 5, a gloom cloud drifts in and swallows any cloud it touches. Blow clouds away from it, or tap it to chase it off and earn coins. Higher levels bring bigger gloom clouds that need more taps.',
+  'gt.rush': 'Cloud Rush', 'gd.rush': 'Every so often the whole village wishes at once: the sky glows gold and a countdown appears at the top. Wishes run out faster, more houses wish together and clouds pour in, but every granted wish pays more (from ×1.5). Higher levels bring rushes more often, for longer, at a faster pace and with bigger rewards.',
   'gt.help': 'Come back any time', 'gd.help': 'Tap this button to see the guide again. In Settings you can change the language, turn music and effects on or off, and sign in to sync your save. Ready? Let\'s go!',
   seasonLbl: 'Season', 'sea.spring': 'Spring', 'sea.summer': 'Summer', 'sea.autumn': 'Autumn', 'sea.winter': 'Winter',
   seasonLeft: 'changes in {n} day(s)', seasonNew: '{s} has arrived!',
@@ -336,6 +345,9 @@ const en = {
   'co.push': 'You made {w}! Blow it over the glowing house', 'co.tap': 'Tap it to let it fall',
   'co.done': 'Lovely! Grant wishes to earn coins. Tap here to see the guide again any time', 'co.gloom': 'A gloom cloud eats clouds! Tap it {n} times to chase it off',
   'co.balloon': 'A hot-air balloon! Tap it for a gift',
+  rush: 'Cloud Rush!', rushHud: 'Cloud Rush', rushD: 'Wishes come faster, more clouds, coins ×{n}', rushEnd: 'Cloud Rush is over',
+  rushT: 'A Cloud Rush!', rushGo: "Let's go!",
+  rushIntro: 'Every so often the whole village makes wishes at once! For the next {s} seconds, wishes run out faster, more houses wish at the same time, more clouds drift in, and every granted wish pays ×{n} coins. The higher your level, the more often a Cloud Rush comes, the longer it lasts and the faster it goes.',
   back: 'Welcome back', away: 'While you were away for {t}, the village made', collect: 'Collect', dur: '{h} h {m} min',
 };
 
@@ -361,6 +373,7 @@ const ja = {
   'gt.shop': '工房', 'gd.shop': 'コインで風・雲の泉・家・ゆっくり降下を強化したり、虹のびんを買ったりできます。買えるものがあるとボタンに数字が出ます。',
   'gt.jar': '虹のびん', 'gd.jar': 'タップするとすぐに虹の雲を呼べる、いざというときの切り札。工房で買えるほか、タスクや宝箱でももらえます。',
   'gt.mischief': '天気のいたずらに注意', 'gd.mischief': 'レベル 3 から乱気流が起こります。まず赤い点線の輪が出て、そのあと近くの雲をはじき飛ばします。レベル 5 からは黒雲がやって来て、触れた雲を飲み込みます。雲を吹き飛ばして離すか、黒雲をタップして追い払えばコインがもらえます。レベルが上がるほど黒雲は大きくなり、必要なタップも増えます。',
+  'gt.rush': 'クラウドラッシュ', 'gd.rush': 'ときどき村じゅうがいっせいに願います。空が金色に光り、上にカウントダウンが出ます。そのあいだ願いの期限は早く切れ、同時に願う家が増え、雲もどんどん流れてきますが、願いをかなえるたびのコインが増えます（×1.5 から）。レベルが上がるほど、回数・長さ・速さ・ごほうびが増えます。',
   'gt.help': 'いつでも見返せます', 'gd.help': 'このボタンでガイドをもう一度見られます。設定では言語の切り替え、BGM と効果音のオン・オフ、ログインしてのセーブ同期ができます。準備ができたら始めよう！',
   seasonLbl: '季節', 'sea.spring': '春', 'sea.summer': '夏', 'sea.autumn': '秋', 'sea.winter': '冬',
   seasonLeft: 'あと {n} 日で季節が変わる', seasonNew: '{s}が来た！',
@@ -446,6 +459,9 @@ const ja = {
   'co.push': '「{w}」ができた！光っている家の上まで運ぼう', 'co.tap': 'タップして降らせよう',
   'co.done': 'すばらしい！願いをかなえるとコインがもらえる。ここからいつでもガイドを見られるよ', 'co.gloom': '黒雲は雲を食べちゃう！{n} 回タップして追い払おう',
   'co.balloon': '熱気球だ！タップしてプレゼントをもらおう',
+  rush: 'クラウドラッシュ！', rushHud: 'クラウドラッシュ', rushD: '願いが早く、雲も多い。コイン ×{n}', rushEnd: 'クラウドラッシュ終了',
+  rushT: 'クラウドラッシュだ！', rushGo: 'はじめよう！',
+  rushIntro: 'ときどき村じゅうがいっせいに願いごとをします！これから {s} 秒のあいだ、願いの期限が早く切れ、同時に願う家が増え、雲もたくさん流れてきます。願いをかなえるたびにコイン ×{n}。レベルが上がるほど、クラウドラッシュはよく起こり、長く、速くなります。',
   back: 'おかえりなさい', away: '留守の {t} の間に、村はこれだけ貯めました', collect: '受け取る', dur: '{h} 時間 {m} 分',
 };
 
@@ -471,6 +487,7 @@ const ko = {
   'gt.shop': '공방', 'gd.shop': '코인으로 바람, 구름 샘, 집, 천천히 내리기를 강화하거나 무지개 병을 살 수 있어요. 살 수 있는 게 있으면 버튼에 숫자가 떠요.',
   'gt.jar': '무지개 병', 'gd.jar': '탭하면 바로 무지개 구름을 불러와요. 급할 때 쓰기 좋아요. 공방에서 사거나 임무와 상자에서 얻을 수 있어요.',
   'gt.mischief': '날씨 장난을 조심하세요', 'gd.mischief': '3레벨부터 난기류가 나타나요. 먼저 빨간 점선 고리가 보이고, 이어서 근처 구름을 날려 버려요. 5레벨부터는 먹구름이 날아와 닿는 구름을 삼켜요. 구름을 멀리 불어 보내거나, 먹구름을 탭해서 쫓아내면 코인을 받아요. 레벨이 높을수록 먹구름이 커지고 더 많이 탭해야 해요.',
+  'gt.rush': '구름 러시', 'gd.rush': '가끔 온 마을이 한꺼번에 소원을 빌어요. 하늘이 금빛으로 빛나고 위쪽에 카운트다운이 나타나요. 이때는 소원이 더 빨리 끝나고 더 많은 집이 함께 소원을 빌며 구름이 쏟아지지만, 소원을 들어줄 때마다 코인을 더 받아요(×1.5부터). 레벨이 높을수록 더 자주, 더 길게, 더 빠르게 오고 보상도 커져요.',
   'gt.help': '언제든 다시 볼 수 있어요', 'gd.help': '이 버튼을 누르면 가이드를 다시 볼 수 있어요. 설정에서 언어를 바꾸고, 배경 음악과 효과음을 켜고 끄고, 로그인해서 저장을 동기화할 수 있어요. 준비됐으면 시작해요!',
   seasonLbl: '계절', 'sea.spring': '봄', 'sea.summer': '여름', 'sea.autumn': '가을', 'sea.winter': '겨울',
   seasonLeft: '{n}일 뒤 계절이 바뀌어요', seasonNew: '{s}이 왔어요!',
@@ -556,6 +573,9 @@ const ko = {
   'co.push': '「{w}」 완성! 빛나는 집 위로 보내세요', 'co.tap': '탭해서 떨어뜨리세요',
   'co.done': '멋져요! 소원을 들어주면 코인을 받아요. 언제든 여기서 가이드를 다시 볼 수 있어요', 'co.gloom': '먹구름이 구름을 먹어요! {n}번 탭해서 쫓아내세요',
   'co.balloon': '열기구예요! 탭해서 선물을 받으세요',
+  rush: '구름 러시!', rushHud: '구름 러시', rushD: '소원이 더 빨리, 구름도 더 많이, 코인 ×{n}', rushEnd: '구름 러시 끝',
+  rushT: '구름 러시가 왔어요!', rushGo: '시작!',
+  rushIntro: '가끔 온 마을이 한꺼번에 소원을 빌어요! 앞으로 {s}초 동안 소원이 더 빨리 끝나고, 더 많은 집이 동시에 소원을 빌고, 구름도 더 많이 흘러와요. 소원을 들어줄 때마다 코인 ×{n}. 레벨이 높을수록 구름 러시가 더 자주, 더 길게, 더 빠르게 와요.',
   back: '다시 오셨네요', away: '{t} 동안 마을이 모은 코인', collect: '받기', dur: '{h}시간 {m}분',
 };
 
@@ -581,6 +601,7 @@ const ms = {
   'gt.shop': 'Bengkel', 'gd.shop': 'Belanjakan syiling untuk menaik taraf angin, mata air awan, rumah dan turun perlahan, atau beli balang pelangi. Nombor muncul pada butang apabila anda mampu membeli.',
   'gt.jar': 'Balang pelangi', 'gd.jar': 'Ketik untuk memanggil awan pelangi serta-merta, berguna ketika terdesak. Beli balang di bengkel, atau dapatkan daripada tugasan dan peti.',
   'gt.mischief': 'Awas gangguan cuaca', 'gd.mischief': 'Dari tahap 3, gelora angin muncul: mula-mula gelang putus-putus merah, kemudian ia mencampakkan awan berdekatan. Dari tahap 5, awan gelap datang dan menelan awan yang disentuhnya. Tiup awan menjauhinya, atau ketik ia untuk menghalaunya dan dapatkan syiling. Tahap lebih tinggi membawa awan gelap lebih besar yang perlu lebih banyak ketikan.',
+  'gt.rush': 'Serbuan Awan', 'gd.rush': 'Sesekali seluruh desa berhajat serentak: langit bercahaya keemasan dan kiraan detik muncul di atas. Hajat tamat lebih cepat, lebih banyak rumah berhajat bersama dan awan mencurah masuk, tetapi setiap hajat yang ditunaikan membayar lebih (dari ×1.5). Tahap lebih tinggi membawa serbuan lebih kerap, lebih lama, lebih laju dan ganjaran lebih besar.',
   'gt.help': 'Kembali bila-bila masa', 'gd.help': 'Ketik butang ini untuk melihat panduan sekali lagi. Dalam Tetapan anda boleh menukar bahasa, menghidupkan atau mematikan muzik dan kesan bunyi, serta log masuk untuk menyegerakkan simpanan. Sedia? Jom!',
   seasonLbl: 'Musim', 'sea.spring': 'Musim bunga', 'sea.summer': 'Musim panas', 'sea.autumn': 'Musim luruh', 'sea.winter': 'Musim sejuk',
   seasonLeft: 'bertukar dalam {n} hari', seasonNew: '{s} telah tiba!',
@@ -666,6 +687,9 @@ const ms = {
   'co.push': 'Anda menghasilkan {w}! Tiup ke atas rumah yang bercahaya', 'co.tap': 'Ketik untuk menurunkannya',
   'co.done': 'Hebat! Tunaikan hajat penduduk untuk dapat syiling. Ketik di sini untuk lihat panduan semula', 'co.gloom': 'Awan gelap memakan awan! Ketik {n} kali untuk menghalaunya',
   'co.balloon': 'Belon udara panas! Ketik untuk hadiah',
+  rush: 'Serbuan Awan!', rushHud: 'Serbuan Awan', rushD: 'Hajat datang lebih cepat, lebih banyak awan, syiling ×{n}', rushEnd: 'Serbuan Awan tamat',
+  rushT: 'Serbuan Awan!', rushGo: 'Jom!',
+  rushIntro: 'Sesekali seluruh desa membuat hajat serentak! Selama {s} saat seterusnya, hajat tamat lebih cepat, lebih banyak rumah berhajat pada masa yang sama, lebih banyak awan datang, dan setiap hajat yang ditunaikan membayar ×{n} syiling. Lebih tinggi tahap anda, lebih kerap Serbuan Awan datang, lebih lama dan lebih laju.',
   back: 'Selamat kembali', away: 'Semasa anda tiada selama {t}, desa mengumpul', collect: 'Ambil', dur: '{h} jam {m} min',
 };
 

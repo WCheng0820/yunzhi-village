@@ -293,9 +293,9 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @keyframes gmr{0%{transform:none;opacity:1}45%{transform:translateX(calc(min(380px,100vw) * -.26));opacity:1}50%,100%{opacity:0}}
 @keyframes gmres{0%,46%{opacity:0;transform:scale(.3)}62%{opacity:1;transform:scale(1.2)}75%,92%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes gpoof{0%,45%{opacity:0;transform:scale(.5)}50%{opacity:1}75%,100%{opacity:0;transform:scale(7)}}
-.wish .bub{position:absolute;left:50%;top:4px;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fffaf0;border:1.3px solid rgba(70,55,40,.5);display:grid;place-items:center;font:400 20px/1 var(--disp);color:#26384e;animation:float 2s ease-in-out infinite}
-.wish .bub svg{position:absolute;inset:-5px;width:50px;height:50px;transform:rotate(-90deg)}
-.wish .ring{fill:none;stroke:#5f7a98;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:120;animation:gring 4s linear infinite}
+.wish .bub,.rush .bub{position:absolute;left:50%;top:4px;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fffaf0;border:1.3px solid rgba(70,55,40,.5);display:grid;place-items:center;font:400 20px/1 var(--disp);color:#26384e;animation:float 2s ease-in-out infinite}
+.wish .bub svg,.rush .bub svg{position:absolute;inset:-5px;width:50px;height:50px;transform:rotate(-90deg)}
+.wish .ring,.rush .ring{fill:none;stroke:#5f7a98;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:120;animation:gring 4s linear infinite}
 @keyframes gring{0%{stroke-dashoffset:0;stroke:#5f7a98}70%{stroke:#5f7a98}75%,85%,95%{stroke:#c0392b}80%,90%,100%{stroke:#5f7a98}100%{stroke-dashoffset:120}}
 .wish .gh{bottom:2px}
 .drop .fall{left:50%;top:-4px;margin-left:-34px;animation:gfall 2.8s ease-in infinite}
@@ -308,6 +308,26 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .gloom .eat{left:10%;top:14px;width:84px;height:54px;animation:geat 3s ease-in-out infinite}
 @keyframes gprey{0%,30%{transform:none;opacity:1}55%{transform:translateX(-40px) scale(.4);opacity:0}100%{opacity:0}}
 @keyframes geat{0%{transform:none}40%{transform:translateX(30px)}55%{transform:translateX(34px) scale(1.15)}75%{transform:translateX(30px) scale(1.1)}100%{transform:none}}
+/* cloud rush demo: golden sky, clouds streaming in from both sides, the wish ring racing, a big multiplier */
+.gdemo.rush{background:linear-gradient(#ffe2a6,#f8eccd 80%,#cfe2b4 80%);box-shadow:inset 0 0 18px rgba(242,170,60,.6)}
+.rush .gc{width:52px;height:34px;top:6px}
+.rush .c1{left:-60px;animation:gin-l 2.4s linear infinite}.rush .c2{right:-60px;top:34px;animation:gin-r 2.4s linear infinite .6s}
+.rush .c3{left:-60px;top:40px;animation:gin-l 2.4s linear infinite 1.2s}.rush .c4{right:-60px;animation:gin-r 2.4s linear infinite 1.8s}
+@keyframes gin-l{0%{transform:none;opacity:0}15%{opacity:1}100%{transform:translateX(min(220px,46vw));opacity:0}}
+@keyframes gin-r{0%{transform:none;opacity:0}15%{opacity:1}100%{transform:translateX(max(-220px,-46vw));opacity:0}}
+.rush .bub{top:22px}.rush .ring{animation-duration:1.6s}
+.rush .mul{position:absolute;right:12px;bottom:6px;font:700 20px/1 system-ui,sans-serif;color:#b0760c;text-shadow:0 1px 0 #fff8e6;animation:gmul 1.2s var(--ease) infinite}
+@keyframes gmul{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+/* first cloud rush: explanation card */
+.modal .rushc{border-color:rgba(201,138,18,.7);box-shadow:0 8px 0 rgba(201,138,18,.18),0 0 40px rgba(255,196,80,.45)}
+.rushc h2{color:#b0760c}
+.rushc p{line-height:1.6;text-align:left;margin:0 0 16px}
+.rbolt{display:flex;justify-content:center;gap:6px;height:30px;margin-bottom:6px}
+.rbolt i{width:22px;height:14px;margin-top:8px;border-radius:50%;background:#8ea7c2;box-shadow:-7px 3px 0 -1px #8ea7c2,7px 3px 0 -1px #8ea7c2;animation:rbob 1s ease-in-out infinite}
+.rbolt i:nth-child(2n){background:#f2a477;box-shadow:-7px 3px 0 -1px #f2a477,7px 3px 0 -1px #f2a477;animation-delay:.2s}
+.rbolt i:nth-child(3){animation-delay:.4s}.rbolt i:nth-child(4){animation-delay:.6s}.rbolt i:nth-child(5){animation-delay:.8s}
+@keyframes rbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion: reduce){.rush .gc,.rush .mul,.rbolt i{animation:none}.rush .c1,.rush .c2,.rush .c3,.rush .c4{opacity:1;position:absolute}.rush .c1{left:6%}.rush .c2{right:6%}.rush .c3,.rush .c4{display:none}}
 
 /* ---------- small screens ---------- */
 @media(max-width:640px){
