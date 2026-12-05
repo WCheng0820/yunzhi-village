@@ -342,6 +342,14 @@ const FX = {
     arp([72, 76, 79, 84], t, 0.11, 0.08, 0.5, 'triangle');
     for (const m of [84, 88, 91]) tone(mtof(m), t + 0.46, 1.6, { type: 'triangle', gain: 0.045, attack: 0.02 });
     noise(t + 0.46, 1.2, { f0: 6000, type: 'highpass', gain: 0.02 }); },
+  // a legendary weather: a slow golden harp sweep up into a held major chord with a shimmer;
+  // short is the quick version for every later merge of one already found
+  legend(o) { const t = ctx.currentTime, short = o && o.short;
+    if (short) { arp([84, 88, 91, 96, 100], t + 0.1, 0.05, 0.05, 0.7, 'triangle'); noise(t + 0.1, 0.7, { f0: 7000, type: 'highpass', gain: 0.02 }); return; }
+    arp([67, 72, 76, 79, 84, 88, 91, 96], t, 0.07, 0.06, 0.9, 'triangle');
+    for (const m of [72, 76, 79, 84]) tone(mtof(m), t + 0.6, 2.6, { type: 'triangle', gain: 0.035, attack: 0.08 });
+    for (const m of [96, 100, 103]) tone(mtof(m), t + 0.75, 1.8, { gain: 0.012, attack: 0.3 });
+    noise(t + 0.55, 2.2, { f0: 7000, type: 'highpass', gain: 0.025, attack: 0.4 }); },
   disc() { const t = ctx.currentTime;
     arp([79, 84, 86, 88, 91, 96, 100], t, 0.055, 0.05, 0.8);
     tone(mtof(91), t + 0.42, 1.8, { type: 'triangle', gain: 0.04, attack: 0.05 }); },

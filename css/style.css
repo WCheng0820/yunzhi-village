@@ -202,6 +202,15 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dc small{display:block;font-size:12px;color:var(--soft);line-height:1.35}
 .dc.unk b{color:var(--soft)}
 .dc.new{border-color:var(--roof);box-shadow:0 0 0 2px rgba(217,105,79,.2)}
+/* legendary weathers in the dex: gold-edged cards, a riddle until found */
+.legh{color:#9a6a08}
+.legp{margin:-4px 0 10px;font-size:13px;color:var(--soft);line-height:1.5}
+.dc.leg{position:relative;border:2px solid #e0b54a;background:linear-gradient(160deg,#fffbea,#fff 55%);overflow:hidden}
+.dc.leg:not(.unk){box-shadow:0 0 0 3px rgba(242,201,76,.22)}
+.dc.leg:not(.unk)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) 0 0/300% 100% no-repeat;animation:tsweep 4s ease-in-out infinite}
+.dc.leg.shut{border-style:dashed;border-color:#e3cf9a;background:#fffdf6}
+.dc .riddle{font-style:italic;color:#8a6a2a;margin-top:4px}
+.jw.leg{border:2px solid #e0b54a;background:linear-gradient(160deg,#fff6d6,#fff 60%)}
 /* recipe pictures in the weather book */
 .rcp{display:flex;align-items:flex-start;justify-content:center;gap:2px;margin:6px 0 2px;padding:6px 4px 4px;border-radius:10px;background:var(--paper)}
 .rcp em{font:700 16px/1 system-ui,sans-serif;color:var(--soft);font-style:normal;margin-top:9px}
@@ -430,6 +439,12 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .ddesc{margin:0 0 12px;animation:rise .5s 1.15s both}
 .drew{display:inline-block;background:#fff4d6;border:1.5px solid var(--gold);border-radius:999px;padding:4px 14px;font-weight:700;color:#8a5a08;margin-bottom:14px;animation:pop .5s 1.3s var(--ease) both}
 .dcard button{animation:rise .5s 1.4s both}
+/* a legendary discovery: a gold frame with a light running round it, gold rays and a gold title */
+.dcard.leg{border:3px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(90deg,#c98a12,#ffe08a,#e0a52a,#fff4c2,#c98a12) 0 0/300% 100% border-box;
+  animation:cardIn .7s var(--ease),tflow 3s linear infinite;box-shadow:0 10px 0 rgba(59,50,40,.14),0 0 40px rgba(242,201,76,.55)}
+.dcard.leg .dkick{color:#b5760a;font-size:28px}
+.dcard.leg .rays{background:repeating-conic-gradient(rgba(242,201,76,.6) 0 9deg,transparent 9deg 30deg)}
+.dcard.leg h2{background:linear-gradient(90deg,#8c5c04,#d89a1c,#b5760a,#e9b53a,#8c5c04) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .5s .3s both,tflow 2.6s linear infinite}
 @keyframes cardIn{0%{transform:scale(.2) rotate(-10deg);opacity:0}100%{transform:none;opacity:1}}
 @keyframes cardOut{to{transform:scale(.6) translateY(30px);opacity:0}}
 @keyframes heroIn{0%{transform:scale(0) translateY(40px)}100%{transform:none}}

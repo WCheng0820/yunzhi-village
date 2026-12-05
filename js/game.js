@@ -27,14 +27,24 @@ const T = {
   star:    { c: '#7d7fc4', l: '#c3c4ee', d: '#4f519a', tc: '#fff4c2', lv: 8 },
   meteor:  { c: '#5f6ab0', l: '#a7aee0', d: '#3b4486', tc: '#ffe58a', v: 45, lv: 8 },
   moonbow: { c: '#cfd6f5', l: '#f4f6ff', d: '#8f9ad6', tc: '#4b3f9a', v: 90, lv: 8 },
+  // legendary weathers (leg): a third layer of recipes, two hard weathers bumped together
+  mirage:  { c: '#f3c79c', l: '#fff1de', d: '#cf8550', tc: '#7a3a10', v: 120, lv: 15, leg: 1 },
+  galaxy:  { c: '#5c51aa', l: '#a99de8', d: '#372c7c', tc: '#fff2b8', v: 140, lv: 16, leg: 1 },
+  diamond: { c: '#cfe8f6', l: '#ffffff', d: '#7fb3d4', tc: '#24577c', v: 160, lv: 17, leg: 1 },
+  neon:    { c: '#e8a4d4', l: '#ffe2f3', d: '#b0569a', tc: '#561650', v: 180, lv: 18, leg: 1 },
+  brocade: { c: '#f0d48a', l: '#fff6d8', d: '#c08e26', tc: '#7c1f30', v: 400, lv: 20, leg: 1 },
 };
 const BASES = ['water', 'warm', 'cold', 'spark', 'dust', 'star'];
 const WEA = ['rain', 'sun', 'rainbow', 'snow', 'fog', 'storm', 'hail', 'aurora', 'glow', 'heat', 'meteor', 'moonbow'];
 const RCP = { 'warm+water': 'rain', 'cold+water': 'snow', 'warm+warm': 'sun', 'cold+warm': 'fog',
   'spark+water': 'storm', 'rain+sun': 'rainbow', 'snow+spark': 'hail', 'cold+spark': 'aurora',
-  'dust+sun': 'glow', 'dust+warm': 'heat', 'star+water': 'meteor', 'rainbow+star': 'moonbow' };
+  'dust+sun': 'glow', 'dust+warm': 'heat', 'star+water': 'meteor', 'rainbow+star': 'moonbow',
+  'heat+rainbow': 'mirage', 'aurora+meteor': 'galaxy', 'aurora+hail': 'diamond', 'glow+moonbow': 'neon', 'galaxy+neon': 'brocade' };
+const LEG = ['mirage', 'galaxy', 'diamond', 'neon', 'brocade'];
+const ALLW = [...WEA, ...LEG]; // WEA stays the twelve everyday weathers (the dex count and achievements go by it)
+const isLeg = w => !!(T[w] && T[w].leg);
 const SLOW_W = ['rainbow', 'aurora', 'hail', 'meteor', 'moonbow']; // multi-step weathers get extra time
-const STARRY = ['star', 'meteor', 'moonbow'];
+const STARRY = ['star', 'meteor', 'moonbow', 'galaxy', 'brocade'];
 const pair = (a, b) => [a, b].sort().join('+');
 const wn = k => t('w.' + k);
 const ingr = w => Object.keys(RCP).find(k => RCP[k] === w).split('+');
@@ -66,6 +76,7 @@ let g = mainG; // painting target: the screen, or the world layer that gets tint
 const wl = document.createElement('canvas'), wg = wl.getContext('2d');
 const bg = document.createElement('canvas'), bx = bg.getContext('2d');
 const DPR = Math.min(2, window.devicePixelRatio || 1);
+let mirC = null; // the mirage town, painted on first use
 let W = 600, H = 420, gT = 300, N = 5, lw = 120, sc = 1, cs = 1, relY = 200, baseY = 380, skyTop = 100, comboY = 170;
 // keep clouds out from under the status pills, and the combo label under the right-hand buttons
 function measureHud() {
@@ -105,7 +116,7 @@ function resize() {
   sc = clamp(Math.min(lw / 115, H / (short ? 470 : 540)), 0.6, 1.6);
   cs = clamp(Math.min(W, H) / 520, 0.9, 1.35);
   gT = H * (short ? 0.76 : 0.72); baseY = H * (short ? 0.95 : 0.92); relY = gT - 92 * sc;
-  measureHud();
+  measureHud(); mirC = null;
   for (const c of clouds) { c.x = clamp(c.x, -80, W + 80); c.y = Math.min(c.y, relY); }
   const r = rng('stars');
   stars = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: r() * W, y: r() * gT * 0.62, s: 0.6 + r() * 1.4, ph: r() * 6 }));
@@ -249,10 +260,16 @@ function spawnWeather(type, x, y) {
 function merge(a, b, res) {
   a.dead = b.dead = true;
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const leg = isLeg(res);
   clouds.push({ x: mx, y: my, vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2, dr: 0, born: true,
-    r: Math.min(50 * cs, Math.max(a.r, b.r) * 1.15), type: res, w: true, age: 0, ph: rand() * 6, p: puffs() });
+    r: leg ? Math.min(58 * cs, Math.max(a.r, b.r) * 1.25) : Math.min(50 * cs, Math.max(a.r, b.r) * 1.15), type: res, w: true, age: 0, ph: rand() * 6, p: puffs() });
   burst(mx, my, T[res].d, 16); sfx('merge', { tier: Math.round(T[res].v / 10) });
   fx.push({ k: 'ring', x: mx, y: my, t: 0, max: 0.6, c: T[res].d, r: 60 * sc });
+  if (leg) { // a legendary weather: gold sparks, a second wide ring and its own chime
+    burst(mx, my, '#f2c94c', 30); burst(mx, my, '#fff4c2', 14);
+    fx.push({ k: 'ring', x: mx, y: my, t: 0, max: 1, c: '#e0a52a', r: 110 * sc });
+    if (S.found[res]) sfx('legend', { short: true });
+  }
   S.made[res] = (S.made[res] || 0) + 1;
   bump('merge'); bump('make', 1, res);
   if (!S.found[res]) { S.found[res] = 1; discover(res, false); }
@@ -266,6 +283,15 @@ function release(c) {
   for (let k = 0; k < 28; k++) parts.push({ x: c.x + (rand() - 0.5) * c.r * 1.6, y: c.y + c.r * 0.3, vx: (rand() - 0.5) * (snow ? 30 : 10),
     vy: snow ? 90 + rand() * 50 : 230 + rand() * 90, t: 0, max: 0.7 + rand() * 0.3, c: T[c.type].d, k: snow ? 'dot' : 'line', sz: 2 + rand() * 2 });
   if (c.type === 'storm') fx.push({ k: 'bolt', x: c.x, y: c.y, i, t: 0, max: 0.35 });
+  if (isLeg(c.type)) { // the whole sky shows it for a while
+    for (const f of fx) if (f.k === 'leg') f.t = Math.max(f.t, f.max - 1.2); // an earlier one fades out
+    fx.push({ k: 'leg', w: c.type, x: lotX(i), t: 0, max: c.type === 'brocade' ? 15 : 12 });
+    for (let k = 0; k < 60; k++) { const a = rand() * 6.283, s = 60 + rand() * 260; // a gold burst where it breaks
+      parts.push({ x: c.x, y: c.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, max: 1 + rand() * 0.9, c: k % 3 ? '#f2c94c' : '#fff4c2', k: 'dot', sz: 1.5 + rand() * 2.5, drag: 1 }); }
+    for (let k = 0; k < 30; k++) parts.push({ x: lotX(i) + (rand() - 0.5) * 90 * sc, y: baseY - rand() * 20, vx: (rand() - 0.5) * 30, vy: -40 - rand() * 120, // sparks rising from the house
+      t: 0, max: 1.6 + rand(), c: k % 2 ? '#ffe08a' : '#fffaf0', k: 'dot', sz: 1.2 + rand() * 2 });
+    sfx('legend'); confettiSmall();
+  }
   pend.push({ i, type: c.type, t: 0.6 }); sfx('drop');
 }
 function resolve(p) {
@@ -307,6 +333,7 @@ function gainXP(x) {
     confetti();
     toast(t('lvUp', { n: S.lv }), t('lvUpD', { n: b }));
     for (const base of BASES) if (T[base].lv === S.lv) discover(base, true);
+    if (LEG.some(w => T[w].lv === S.lv)) setTimeout(() => toast(t('legOpen'), t('legOpenD')), 2600); // a new legendary recipe can be found now
   }
 }
 function newReq(i) {
@@ -348,8 +375,8 @@ function nextDisc() {
   const rec = d.isBase ? null : Object.keys(RCP).find(x => RCP[x] === d.type).split('+');
   const ing = (w, cls) => `<span class="ing ${cls}">${cloudSVG(w, true)}<small>${wn(w)}</small></span>`;
   const stars = [1, 2, 3, 4, 5, 6].map(i => `<i class="sp s${i}"></i>`).join('');
-  el.innerHTML = `<div class="dcard" role="dialog" aria-modal="true" aria-labelledby="discT" style="--c:${k.c};--d:${k.d}">
-    <div class="dkick">${t(d.isBase ? 'discBase' : 'discNew')}</div>
+  el.innerHTML = `<div class="dcard${k.leg ? ' leg' : ''}" role="dialog" aria-modal="true" aria-labelledby="discT" style="--c:${k.c};--d:${k.d}">
+    <div class="dkick">${t(d.isBase ? 'discBase' : k.leg ? 'discLeg' : 'discNew')}</div>
     <div class="dhero"><div class="rays"></div>${cloudSVG(d.type, true)}${stars}</div>
     <h2 id="discT">${wn(d.type)}</h2>
     ${rec ? `<div class="drec">${ing(rec[0], 'a')}<b class="plus">+</b>${ing(rec[1], 'b')}<b class="eq">=</b>${ing(d.type, 'r')}</div>`
@@ -358,8 +385,10 @@ function nextDisc() {
     <div class="drew">${t('discReward', { n: reward })}</div>
     <button class="pri wide" type="button">${t('discGo')}</button></div>`;
   el.classList.remove('closing'); el.hidden = false;
-  setTimeout(() => sfx('disc'), 120);
+  setTimeout(() => sfx(k.leg ? 'legend' : 'disc'), 120);
   if (!calm) for (let k2 = 0; k2 < 40; k2++) parts.push({ x: W / 2, y: H / 2, vx: (rand() - 0.5) * 600, vy: (rand() - 0.5) * 600, t: 0, max: 0.9, c: k.d, k: 'dot', sz: 2 + rand() * 3, drag: 1 });
+  if (k.leg) { confetti(); if (!calm) for (let k2 = 0; k2 < 50; k2++) { const a = rand() * 6.283, s = 120 + rand() * 380;
+    parts.push({ x: W / 2, y: H / 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, max: 1.4, c: k2 % 3 ? '#f2c94c' : '#fff4c2', k: 'dot', sz: 2 + rand() * 3, drag: 1 }); } }
   const b = el.querySelector('button');
   setTimeout(() => b.focus({ preventScroll: true }), 300);
   b.addEventListener('click', () => {
@@ -746,13 +775,15 @@ function update(dt) {
       c.vx += (c.dr - c.vx) * Math.min(1, 0.9 * dt); c.vy += -c.vy * Math.min(1, 1.1 * dt);
       if (c.y > relY - 50) c.vy -= 70 * dt; if (c.y < skyTop - 10) c.vy += 110 * dt;
     } else {
-      c.vx += -c.vx * Math.min(1, 0.7 * dt); c.vy += (fall - c.vy) * Math.min(1, 0.8 * dt);
+      c.vx += -c.vx * Math.min(1, 0.7 * dt); c.vy += (fall * (T[c.type].leg ? 0.6 : 1) - c.vy) * Math.min(1, 0.8 * dt); // a legendary cloud sinks slower
       if (c.x < c.r) { c.x = c.r; c.vx = Math.abs(c.vx) * 0.5; }
       if (c.x > W - c.r) { c.x = W - c.r; c.vx = -Math.abs(c.vx) * 0.5; }
       const ceil = Math.max(c.r, skyTop - 30);
       if (c.y < ceil) { c.y = ceil; c.vy = Math.abs(c.vy) * 0.5; }
     }
     c.x += c.vx * dt; c.y += c.vy * dt;
+    if (c.w && T[c.type].leg && rand() < dt * 16) { const a = rand() * 6.283; // a legendary cloud sheds gold glints as it goes
+      parts.push({ x: c.x + Math.cos(a) * c.r, y: c.y + Math.sin(a) * c.r * 0.6, vx: (rand() - 0.5) * 20, vy: 15 + rand() * 25, t: 0, max: 0.9 + rand() * 0.6, c: rand() < 0.5 ? '#f2c94c' : '#fff4c2', k: 'dot', sz: 1.2 + rand() * 1.6 }); }
     if (c.w && c.y >= relY) release(c);
     if (!c.w && c.age > 4 && (c.x < -100 || c.x > W + 100)) c.dead = true;
   }
@@ -1296,6 +1327,7 @@ function drawCloud(c) {
   else { const br = 1 + Math.sin(clock * 2 + c.ph) * 0.02; g.scale(br, 2 - br); }
   if (!c.born && c.age < 0.6) g.globalAlpha = c.age / 0.6;
   g.fillStyle = 'rgba(60,80,100,.08)'; g.beginPath(); g.ellipse(0, c.r * 0.78, c.r * 1.2, c.r * 0.2, 0, 0, 6.283); g.fill();
+  if (k.leg) drawLegHalo(c);
   for (const p of c.p) {
     const px = p[0] * c.r, py = p[1] * c.r, rr = p[2] * c.r;
     const gr = g.createRadialGradient(px - rr * 0.25, py - rr * 0.3, rr * 0.1, px, py, rr);
@@ -1323,6 +1355,7 @@ function drawCloud(c) {
   if (c.type === 'moonbow') {
     ['#c9b8f0', '#b8d4f5', '#c8f0e0', '#f5ecc0'].forEach((col, j) => { g.strokeStyle = col; g.lineWidth = 2.4; g.beginPath(); g.arc(0, c.r * 0.55, c.r * 0.9 - j * 3, 3.6, 5.8); g.stroke(); });
   }
+  if (k.leg) drawLegCloud(c, k, al);
   if (c.w) {
     g.strokeStyle = k.d; g.globalAlpha = 0.45; g.lineWidth = 1.5;
     for (let j = -1; j <= 1; j++) { const o = (clock * 30 + j * 13) % 14; g.beginPath(); g.moveTo(j * c.r * 0.4, c.r * 0.5 + o); g.lineTo(j * c.r * 0.4 - 1, c.r * 0.5 + o + 5); g.stroke(); }
@@ -1330,6 +1363,354 @@ function drawCloud(c) {
   }
   glyph(c.type, 0, c.r * 0.06, c.r * 0.72, k.tc);
   g.restore();
+}
+
+/* ---------- legendary weathers: the cloud, and what the sky does when one is sent down ---------- */
+// a four-pointed glint
+function sparkle(x, y, s, col) {
+  g.fillStyle = col; g.beginPath();
+  g.moveTo(x, y - s * 2); g.quadraticCurveTo(x, y, x + s * 2, y); g.quadraticCurveTo(x, y, x, y + s * 2); g.quadraticCurveTo(x, y, x - s * 2, y); g.quadraticCurveTo(x, y, x, y - s * 2);
+  g.fill();
+}
+const hash = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+function drawLegCloud(c, k, al) {
+  const r = c.r;
+  if (c.type === 'mirage') { // heat haze rippling through it, and a pale rainbow underneath
+    g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1.6;
+    for (let j = 0; j < 3; j++) {
+      const y0 = r * (0.02 + j * 0.16); g.globalAlpha = (0.5 - j * 0.1) * al; g.beginPath();
+      for (let x = -r * 0.7; x <= r * 0.7; x += 4) g.lineTo(x, y0 + Math.sin(x * 0.12 + clock * 4 + j * 2) * 2.2);
+      g.stroke();
+    }
+    g.globalAlpha = 0.6 * al;
+    ['#e8584a', '#f2b64a', '#7cc06a', '#5a9ad6'].forEach((col, j) => { g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath(); g.arc(0, r * 0.95, r * 0.62 - j * 2.4, 3.75, 5.67); g.stroke(); });
+  }
+  if (c.type === 'galaxy') { // a little milky way running through it
+    g.save(); g.rotate(-0.35); g.globalAlpha = 0.85 * al;
+    const gr = g.createLinearGradient(0, -r * 0.22, 0, r * 0.22);
+    gr.addColorStop(0, 'rgba(255,190,240,0)'); gr.addColorStop(0.5, 'rgba(255,205,245,.55)'); gr.addColorStop(1, 'rgba(160,190,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r * 0.85, r * 0.22, 0, 0, 6.283); g.fill();
+    g.fillStyle = '#fffaf0';
+    for (let j = 0; j < 14; j++) { g.globalAlpha = (0.4 + 0.6 * Math.max(0, Math.sin(clock * 3 + j * 1.7))) * al;
+      g.beginPath(); g.arc((hash(j + 1) - 0.5) * r * 1.5, (hash(j + 9) - 0.5) * r * 0.3, 0.7 + hash(j + 4) * 1.1, 0, 6.283); g.fill(); }
+    g.restore();
+  }
+  if (c.type === 'diamond') { // little ice crystals turning and flashing every colour
+    for (let j = 0; j < 8; j++) {
+      const tw = Math.max(0, Math.sin(clock * 2.6 + j * 1.9 + c.ph)), x = (hash(j + 20) - 0.5) * r * 1.4, y = (hash(j + 30) - 0.5) * r * 0.7, s = (2 + hash(j + 40) * 3) * (0.6 + 0.5 * tw);
+      g.globalAlpha = (0.55 + 0.45 * tw) * al; g.fillStyle = `hsl(${(clock * 80 + j * 47) % 360},80%,68%)`; g.strokeStyle = '#ffffff'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, y - s * 1.5); g.lineTo(x + s, y); g.lineTo(x, y + s * 1.5); g.lineTo(x - s, y); g.closePath(); g.fill(); g.stroke();
+      if (tw > 0.9) sparkle(x, y, 2.4, '#ffffff');
+    }
+  }
+  if (c.type === 'neon') { // three silk ribbons flowing through it
+    ['#ff86cc', '#b088ff', '#ffcf6e'].forEach((col, j) => {
+      g.globalAlpha = 0.8 * al; g.strokeStyle = col; g.lineWidth = 3.2; g.lineCap = 'round'; g.beginPath();
+      for (let x = -r * 0.8; x <= r * 0.8; x += 3) g.lineTo(x, r * (-0.16 + j * 0.16) + Math.sin(x * 0.09 + clock * 2.4 + j * 1.3) * r * 0.08);
+      g.stroke();
+    });
+  }
+  if (c.type === 'brocade') { // woven threads in silk colours, a gold weft and a rainbow hem
+    const cols = ['#c0303a', '#e0a52a', '#2f5aa0', '#e0a52a', '#2e8a5a', '#e0a52a', '#7d3fb0'];
+    g.lineWidth = 2.4;
+    cols.forEach((col, j) => { const y = (j - 3) * r * 0.11, half = r * 0.78 * Math.sqrt(Math.max(0, 1 - (y / (r * 0.55)) ** 2));
+      g.globalAlpha = 0.6 * al; g.strokeStyle = col; g.beginPath(); g.moveTo(-half, y); g.lineTo(half, y); g.stroke(); });
+    g.globalAlpha = 0.45 * al; g.strokeStyle = '#fff2b8'; g.lineWidth = 1;
+    for (let x = -r * 0.6; x <= r * 0.6; x += r * 0.15) { g.beginPath(); g.moveTo(x - r * 0.08, -r * 0.33); g.lineTo(x + r * 0.08, r * 0.33); g.stroke(); }
+    g.globalAlpha = 0.7 * al;
+    ['#e8584a', '#f2b64a', '#7cc06a', '#5a9ad6', '#8a6ac8'].forEach((col, j) => { g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath(); g.arc(0, r * 0.95, r * 0.66 - j * 2.2, 3.75, 5.67); g.stroke(); });
+  }
+  // every legendary cloud: a breathing gold rim and three glints circling it
+  g.globalAlpha = (0.55 + 0.25 * Math.sin(clock * 3 + c.ph)) * al; g.strokeStyle = '#f2c94c'; g.lineWidth = 2.4;
+  for (const p of c.p) { g.beginPath(); g.arc(p[0] * r, p[1] * r, p[2] * r * 0.98, 3.3, 6.1); g.stroke(); }
+  for (let j = 0; j < 3; j++) {
+    const a = clock * 1.2 + j * 2.094 + c.ph, z = Math.sin(a);
+    g.globalAlpha = (0.55 + 0.45 * z) * al;
+    sparkle(Math.cos(a) * r * 1.12, z * r * 0.5 - r * 0.05, 1.8 + z * 0.9, j ? '#fff4c2' : '#f2c94c');
+  }
+  g.globalAlpha = al;
+}
+// the mirage: a far-off town drawn once as a silhouette (again after a resize), then shown in rippling slices above the hills
+function mirageTown() {
+  const h = Math.round(110 * sc), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(W * DPR)); c.height = Math.max(1, Math.round(h * DPR));
+  const x = c.getContext('2d'), r = rng('mirage'); x.scale(DPR, DPR); x.fillStyle = '#000';
+  for (let px = W * 0.06; px < W * 0.94;) {
+    const kind = r(), w = (18 + r() * 26) * sc, bh = (28 + r() * 48) * sc;
+    if (kind < 0.35) { // domed house with a little finial
+      x.fillRect(px, h - bh * 0.6, w, bh * 0.6); x.beginPath(); x.arc(px + w / 2, h - bh * 0.6 + 1, w / 2, Math.PI, 0); x.fill();
+      x.fillRect(px + w / 2 - 1, h - bh * 0.6 - w / 2 - 7 * sc, 2, 8 * sc);
+    } else if (kind < 0.6) { // slim tower with a pointed roof
+      const tw = w * 0.5; x.fillRect(px, h - bh, tw, bh);
+      x.beginPath(); x.moveTo(px - 2, h - bh); x.lineTo(px + tw / 2, h - bh - 16 * sc); x.lineTo(px + tw + 2, h - bh); x.fill();
+    } else if (kind < 0.8) { // palm tree
+      const tx = px + w / 2, ty = h - bh * 0.75; x.fillRect(tx - 1.5, ty, 3, bh * 0.75);
+      for (let k = 0; k < 6; k++) { const a = 3.4 + k * 0.52; x.beginPath(); x.ellipse(tx + Math.cos(a) * 8 * sc, ty + Math.sin(a) * 3 * sc + 3, 10 * sc, 2.4 * sc, a, 0, 6.283); x.fill(); }
+    } else { // long wall with arches
+      const ww = w * 1.5, wh = bh * 0.38; x.fillRect(px, h - wh, ww, wh);
+      x.globalCompositeOperation = 'destination-out';
+      for (let ax = px + 5 * sc; ax < px + ww - 8 * sc; ax += 11 * sc) { x.beginPath(); x.arc(ax + 3 * sc, h - wh * 0.45, 3 * sc, Math.PI, 0); x.rect(ax, h - wh * 0.45, 6 * sc, wh * 0.45); x.fill(); }
+      x.globalCompositeOperation = 'source-over';
+    }
+    px += w + (3 + r() * 12) * sc;
+  }
+  x.globalCompositeOperation = 'source-in';
+  const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#b4785e'); gr.addColorStop(1, '#e9b88e');
+  x.fillStyle = gr; x.fillRect(0, 0, W, h);
+  return (mirC = { c, h });
+}
+// behind a legendary cloud: a warm glow and slowly turning rays of light
+function drawLegHalo(c) {
+  const r = c.r;
+  g.save();
+  const gl = g.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 2.1);
+  gl.addColorStop(0, 'rgba(255,220,120,.55)'); gl.addColorStop(1, 'rgba(255,220,120,0)');
+  g.fillStyle = gl; g.beginPath(); g.arc(0, 0, r * 2.1, 0, 6.283); g.fill();
+  g.rotate(clock * 0.4 + c.ph);
+  for (let j = 0; j < 10; j++) {
+    g.rotate(0.6283); const len = r * (1.7 + 0.35 * Math.sin(clock * 2 + j * 1.3));
+    const gr = g.createLinearGradient(0, 0, len, 0); gr.addColorStop(0, 'rgba(255,230,150,.5)'); gr.addColorStop(1, 'rgba(255,230,150,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(r * 0.3, -r * 0.09); g.lineTo(len, 0); g.lineTo(r * 0.3, r * 0.09); g.fill();
+  }
+  g.restore();
+}
+const legA = f => Math.max(0, Math.min(1, f.t / 1.2, (f.max - f.t) / 2));
+// the sky while a legendary weather is out (drawn behind the village)
+function drawLegSky() {
+  for (const f of fx) {
+    if (f.k !== 'leg') continue;
+    const a = legA(f);
+    g.save();
+    if (f.w === 'galaxy') {
+      // the sky darkens to a deep night, even at noon, so the galaxy can shine
+      let gr = g.createLinearGradient(0, 0, 0, gT + 20 * sc);
+      gr.addColorStop(0, `rgba(16,14,52,${0.72 * a})`); gr.addColorStop(1, `rgba(52,36,104,${0.45 * a})`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, gT + 20 * sc);
+      for (let j = 0; j < 90; j++) { // the night's own stars all over
+        g.globalAlpha = a * (0.3 + 0.7 * Math.max(0, Math.sin(clock * 2.4 + j * 2.1)));
+        g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(hash(j + 300) * W, hash(j + 400) * gT * 0.95, 0.6 + hash(j + 500) * 1.1, 0, 6.283); g.fill();
+      }
+      g.globalAlpha = 1;
+      g.translate(W / 2, gT * 0.42); g.rotate(-0.32);
+      const L2 = Math.hypot(W, gT) * 0.8, bh = 70 * sc + 34;
+      // a wide soft glow, then the bright core of the band
+      gr = g.createLinearGradient(0, -bh * 1.6, 0, bh * 1.6);
+      gr.addColorStop(0, 'rgba(110,90,210,0)'); gr.addColorStop(0.5, `rgba(140,120,240,${0.4 * a})`); gr.addColorStop(1, 'rgba(110,90,210,0)');
+      g.fillStyle = gr; g.fillRect(-L2, -bh * 1.6, L2 * 2, bh * 3.2);
+      gr = g.createLinearGradient(0, -bh * 0.6, 0, bh * 0.6);
+      gr.addColorStop(0, 'rgba(255,200,240,0)'); gr.addColorStop(0.35, `rgba(255,190,235,${0.55 * a})`); gr.addColorStop(0.5, `rgba(255,248,230,${0.75 * a})`);
+      gr.addColorStop(0.65, `rgba(170,200,255,${0.55 * a})`); gr.addColorStop(1, 'rgba(170,200,255,0)');
+      g.fillStyle = gr; g.fillRect(-L2, -bh * 0.6, L2 * 2, bh * 1.2);
+      for (let j = 0; j < 6; j++) { // coloured nebulae along it
+        const nx = (hash(j + 40) * 2 - 1) * L2 * 0.8, ny = (hash(j + 50) - 0.5) * bh, nr = (40 + hash(j + 60) * 60) * sc;
+        const ng = g.createRadialGradient(nx, ny, 0, nx, ny, nr);
+        ng.addColorStop(0, j % 2 ? `rgba(255,140,210,${0.35 * a})` : `rgba(120,200,255,${0.35 * a})`); ng.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = ng; g.fillRect(nx - nr, ny - nr, nr * 2, nr * 2);
+      }
+      g.strokeStyle = `rgba(40,30,80,${0.3 * a})`; g.lineWidth = 5 * sc; g.beginPath(); // a dark dust lane down the middle
+      for (let x = -L2; x <= L2; x += 12) g.lineTo(x, Math.sin(x * 0.02) * 6 * sc + Math.sin(x * 0.007) * 10 * sc);
+      g.stroke();
+      for (let j = 0; j < 240; j++) { // stars crowd towards the middle of the band
+        const tw = 0.5 + 0.5 * Math.sin(clock * (2 + hash(j + 7) * 3) + j);
+        g.globalAlpha = a * (0.35 + 0.65 * tw);
+        const sx = (hash(j + 1) * 2 - 1) * L2, sy = (hash(j + 2) + hash(j + 3) - 1) * bh * 1.1;
+        if (j % 16 === 0) sparkle(sx, sy, 2 + tw * 2.2, j % 32 ? '#fffaf0' : '#ffe6a8');
+        else { g.fillStyle = j % 6 ? '#fffaf0' : '#ffe6a8'; g.beginPath(); g.arc(sx, sy, 0.6 + hash(j + 4) * 1.6, 0, 6.283); g.fill(); }
+      }
+      g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = 1;
+      // shooting stars, three at a time
+      if (f.t > 0.8 && f.t < f.max - 1.5) for (let s = 0; s < 3; s++) {
+        const per = 1.3 + s * 0.4, n = Math.floor((f.t + s * 0.7) / per), p = ((f.t + s * 0.7) % per) / per;
+        if (p > 0.6) continue;
+        const q = p / 0.6, x0 = hash(n * 7 + s) * W * 1.1, y0 = hash(n * 13 + s) * gT * 0.5, dx = -170 * sc, dy = 90 * sc;
+        const hx = x0 + dx * q, hy = y0 + dy * q, tl = 0.35;
+        const sg = g.createLinearGradient(hx, hy, hx - dx * tl, hy - dy * tl);
+        sg.addColorStop(0, `rgba(255,250,230,${a * Math.sin(q * Math.PI)})`); sg.addColorStop(1, 'rgba(255,250,230,0)');
+        g.strokeStyle = sg; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx - dx * tl, hy - dy * tl); g.stroke();
+        g.globalAlpha = a * Math.sin(q * Math.PI); sparkle(hx, hy, 2.2, '#fffaf0'); g.globalAlpha = 1;
+      }
+    } else if (f.w === 'mirage') {
+      // the whole sky turns golden and hazy, the sun flares on the horizon
+      const m = mirC || mirageTown(), yb = gT - 58 * sc, step = 2;
+      let gr = g.createLinearGradient(0, 0, 0, gT + 20 * sc);
+      gr.addColorStop(0, `rgba(255,196,120,${0.22 * a})`); gr.addColorStop(0.7, `rgba(255,186,120,${0.38 * a})`); gr.addColorStop(1, `rgba(255,226,170,${0.6 * a})`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, gT + 20 * sc);
+      const fr = Math.max(W, H) * 0.55, fx0 = W * 0.5, fy0 = yb - 30 * sc;
+      gr = g.createRadialGradient(fx0, fy0, 0, fx0, fy0, fr);
+      gr.addColorStop(0, `rgba(255,248,220,${0.7 * a})`); gr.addColorStop(0.3, `rgba(255,220,160,${0.3 * a})`); gr.addColorStop(1, 'rgba(255,220,160,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, gT + 20 * sc);
+      // the far town, rippling, with its upside-down reflection
+      for (let sy = 0; sy < m.h; sy += step) {
+        const wob = Math.sin(sy * 0.13 + clock * 3.2) * 4 * sc, k = sy / m.h;
+        g.globalAlpha = a * 0.78 * (0.45 + 0.55 * k);
+        g.drawImage(m.c, 0, sy * DPR, m.c.width, step * DPR, wob, yb - m.h + sy, W, step);
+        g.globalAlpha = a * 0.38 * k * k;
+        g.drawImage(m.c, 0, sy * DPR, m.c.width, step * DPR, -wob * 1.6, yb + (m.h - sy) * 0.5, W, step * 0.5 + 0.5);
+      }
+      g.globalAlpha = 1;
+      gr = g.createLinearGradient(0, yb - 10 * sc, 0, yb + 12 * sc); // a bright shimmering line where town meets reflection
+      gr.addColorStop(0, 'rgba(255,244,220,0)'); gr.addColorStop(0.5, `rgba(255,244,220,${0.85 * a})`); gr.addColorStop(1, 'rgba(255,244,220,0)');
+      g.fillStyle = gr; g.fillRect(0, yb - 10 * sc, W, 22 * sc);
+      g.strokeStyle = `rgba(255,255,255,${0.35 * a})`; g.lineWidth = 1.5; // heat shimmer running across the sky
+      for (let j = 0; j < 9; j++) {
+        const y0 = yb - 20 * sc - j * 18 * sc; g.beginPath();
+        for (let x = 0; x <= W; x += 6) g.lineTo(x, y0 + Math.sin(x * 0.03 + clock * (2 + j * 0.3) + j) * 3 * sc);
+        g.stroke();
+      }
+      for (let j = 0; j < 50; j++) { // golden motes drifting up
+        const yy = ((hash(j + 70) * gT - clock * (12 + hash(j + 80) * 18)) % gT + gT) % gT;
+        g.globalAlpha = a * (0.4 + 0.6 * Math.max(0, Math.sin(clock * 3 + j)));
+        g.fillStyle = j % 3 ? '#ffe08a' : '#fffaf0'; g.beginPath(); g.arc(hash(j + 90) * W + Math.sin(clock + j) * 8, yy, 1 + hash(j + 95) * 1.6, 0, 6.283); g.fill();
+      }
+    } else if (f.w === 'diamond') {
+      // a crisp icy sky, a sun with a ring halo and two sun dogs, and the air full of rainbow-flashing ice
+      let gr = g.createLinearGradient(0, 0, 0, gT + 20 * sc);
+      gr.addColorStop(0, `rgba(190,225,255,${0.45 * a})`); gr.addColorStop(1, `rgba(245,252,255,${0.6 * a})`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, gT + 20 * sc);
+      const sx = W * 0.7, sy = Math.max(skyTop + 40, gT * 0.3), R = 92 * sc;
+      gr = g.createRadialGradient(sx, sy, 0, sx, sy, R * 0.7);
+      gr.addColorStop(0, `rgba(255,255,250,${a})`); gr.addColorStop(0.25, `rgba(255,250,230,${0.8 * a})`); gr.addColorStop(1, 'rgba(255,250,230,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, R * 0.7, 0, 6.283); g.fill();
+      gr = g.createLinearGradient(sx, sy - R * 1.8, sx, sy + R * 1.8); // a pillar of light through the sun
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${0.55 * a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(sx - 5 * sc, sy - R * 1.8, 10 * sc, R * 3.6);
+      [['255,170,170', 0], ['255,236,160', 3.5], ['170,220,255', 7]].forEach(([col, o]) => { // the ring halo, red on the inside edge
+        g.strokeStyle = `rgba(${col},${0.45 * a})`; g.lineWidth = 4 * sc; g.beginPath(); g.arc(sx, sy, R + o * sc, 0, 6.283); g.stroke(); });
+      for (const d of [-1, 1]) { // sun dogs, each with a short rainbow tail
+        const dx = sx + d * (R + 4 * sc);
+        gr = g.createRadialGradient(dx, sy, 0, dx, sy, 14 * sc); gr.addColorStop(0, `rgba(255,255,240,${0.95 * a})`); gr.addColorStop(1, 'rgba(255,240,200,0)');
+        g.fillStyle = gr; g.beginPath(); g.ellipse(dx, sy, 9 * sc, 14 * sc, 0, 0, 6.283); g.fill();
+        gr = g.createLinearGradient(dx, 0, dx + d * 40 * sc, 0); gr.addColorStop(0, `rgba(255,190,170,${0.5 * a})`); gr.addColorStop(0.5, `rgba(190,230,200,${0.35 * a})`); gr.addColorStop(1, 'rgba(170,200,255,0)');
+        g.fillStyle = gr; g.fillRect(Math.min(dx, dx + d * 40 * sc), sy - 2.5 * sc, 40 * sc, 5 * sc);
+      }
+      for (let j = 0; j < 200; j++) { // ice crystals drifting down, each flashing its own colour as it turns
+        const yy = (hash(j + 600) * gT + clock * (6 + hash(j + 700) * 12)) % (gT + 30 * sc), xx = hash(j + 800) * W + Math.sin(clock * 0.8 + j) * 10;
+        const fl = Math.max(0, Math.sin(clock * (1.6 + hash(j + 900) * 2.4) + j)) ** 6;
+        g.globalAlpha = a * (0.35 + 0.65 * fl);
+        if (fl > 0.55 && j % 3 === 0) sparkle(xx, yy, 1.6 + fl * 2.6, `hsl(${(clock * 90 + j * 37) % 360},90%,85%)`);
+        else { g.fillStyle = fl > 0.3 ? `hsl(${(clock * 90 + j * 37) % 360},90%,88%)` : '#ffffff'; g.beginPath(); g.arc(xx, yy, 0.8 + hash(j + 950) * 1.4, 0, 6.283); g.fill(); }
+      }
+    } else if (f.w === 'neon') {
+      // a dusk of rose, violet and gold, and silk ribbons of light rolling across it
+      const gr = g.createLinearGradient(0, 0, 0, gT + 20 * sc);
+      gr.addColorStop(0, `rgba(110,56,150,${0.5 * a})`); gr.addColorStop(0.55, `rgba(236,110,170,${0.38 * a})`); gr.addColorStop(1, `rgba(255,190,120,${0.5 * a})`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, gT + 20 * sc);
+      silkRibbons(a, 4, 1);
+    } else if (f.w === 'brocade') {
+      // the ultimate: a deep dusk sky with stars and silk light, and a brocade woven across it from end to end
+      const gr = g.createLinearGradient(0, 0, 0, gT + 20 * sc);
+      gr.addColorStop(0, `rgba(40,28,96,${0.68 * a})`); gr.addColorStop(0.6, `rgba(150,70,130,${0.42 * a})`); gr.addColorStop(1, `rgba(255,176,110,${0.55 * a})`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, gT + 20 * sc);
+      for (let j = 0; j < 110; j++) {
+        g.globalAlpha = a * (0.3 + 0.7 * Math.max(0, Math.sin(clock * 2.2 + j * 2.3)));
+        g.fillStyle = j % 5 ? '#fffaf0' : '#ffe6a8'; g.beginPath(); g.arc(hash(j + 300) * W, hash(j + 400) * gT * 0.9, 0.6 + hash(j + 500) * 1.2, 0, 6.283); g.fill();
+      }
+      g.globalAlpha = 1;
+      silkRibbons(a * 0.6, 3, 0);
+      brocadeBand(f, a);
+      for (let j = 0; j < 40; j++) { // gold petals drifting down
+        const yy = (hash(j + 1100) * H + clock * (20 + hash(j + 1200) * 25)) % (gT + 20 * sc), xx = hash(j + 1300) * W + Math.sin(clock * 1.3 + j) * 14;
+        g.save(); g.translate(xx, yy); g.rotate(clock * (1 + hash(j + 1400)) + j); g.globalAlpha = a * 0.85;
+        g.fillStyle = j % 3 ? '#f2c94c' : '#ffb3c8'; g.beginPath(); g.ellipse(0, 0, 3.4 * sc, 1.6 * sc, 0, 0, 6.283); g.fill(); g.restore();
+      }
+    }
+    g.restore();
+  }
+}
+// silk ribbons of light rolling across the sky, twisting as they go (neon dusk, and fainter behind the brocade)
+const SILK = [['#ff86cc', '#b088ff', '#ffcf6e'], ['#ffd27a', '#ff8fb8', '#a58cff'], ['#9fd4ff', '#d58cff', '#ffb0d8'], ['#ffcf6e', '#ff86cc', '#7fd6c0']];
+function silkRibbons(a, n, k0) {
+  for (let i = 0; i < n; i++) {
+    const k = i + k0, y0 = Math.max(skyTop + 10, gT * (0.12 + 0.19 * k)), amp = (22 + 9 * k) * sc, fq = 0.006 + k * 0.0015, sp = 0.6 + k * 0.25, th0 = (13 + 4 * (k % 2)) * sc;
+    const mid = x => y0 + Math.sin(x * fq + clock * sp + k * 1.7) * amp, th = x => th0 * Math.abs(Math.sin(x * 0.007 + clock * 0.7 + k)) + 1.5;
+    const gr = g.createLinearGradient(0, 0, W, 0);
+    SILK[k % 4].forEach((c, j) => gr.addColorStop(j / 2, c));
+    g.globalAlpha = 0.6 * a; g.fillStyle = gr; g.beginPath();
+    for (let x = -8; x <= W + 8; x += 8) g.lineTo(x, mid(x) - th(x));
+    for (let x = W + 8; x >= -8; x -= 8) g.lineTo(x, mid(x) + th(x));
+    g.closePath(); g.fill();
+    g.globalAlpha = 0.5 * a; g.strokeStyle = '#fffaf0'; g.lineWidth = 1.2; g.beginPath();
+    for (let x = -8; x <= W + 8; x += 8) g.lineTo(x, mid(x) - th(x));
+    g.stroke();
+    for (let m = 0; m < 3; m++) { const x = ((clock * 70 * sc + m * W / 3 + k * 50) % (W + 40)) - 20; g.globalAlpha = a; sparkle(x, mid(x), 2.6, '#fffaf0'); }
+  }
+  g.globalAlpha = 1;
+}
+// the sky brocade: silk stripes woven in from the left by a glowing shuttle, with gold lozenges and cloud scrolls
+const BROC = ['#b8282f', '#e0a52a', '#2f5aa0', '#e0a52a', '#c0303a', '#e0a52a', '#2e8a5a', '#e0a52a', '#7d3fb0'];
+function brocadeBand(f, a) {
+  const prog = Math.min(1, f.t / 3.2), ww = W * prog, yc = Math.max(skyTop + 70 * sc, gT * 0.4), hh = 40 * sc + 14, n = BROC.length, sh = 2 * hh / n;
+  const wy = x => Math.sin(x * 0.011 + clock * 0.9) * 9 * sc + Math.sin(x * 0.004 - clock * 0.5) * 6 * sc;
+  const edge = (y, back) => { const xs = []; for (let x = 0; x <= ww + 8; x += 8) xs.push(x); if (back) xs.reverse(); for (const x of xs) g.lineTo(x, y + wy(x)); };
+  g.save(); g.globalAlpha = a;
+  g.fillStyle = 'rgba(255,220,140,.35)'; g.beginPath(); edge(yc - hh - 12 * sc); edge(yc + hh + 12 * sc, true); g.closePath(); g.fill(); // its glow
+  g.lineWidth = sh + 0.8;
+  BROC.forEach((col, s) => { g.strokeStyle = col; g.beginPath(); edge(yc - hh + (s + 0.5) * sh); g.stroke(); });
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1; // the weft, a fine texture across the stripes
+  for (let x = 0; x < ww; x += 5 * sc) { g.beginPath(); g.moveTo(x, yc - hh + wy(x)); g.lineTo(x + 3 * sc, yc + hh + wy(x)); g.stroke(); }
+  for (let m = 0, x = 30 * sc; x < ww; x += 37 * sc, m++) { // motifs: gold lozenges and auspicious cloud scrolls, taking turns
+    const y = yc + wy(x) + (m % 2 ? hh * 0.45 : -hh * 0.45) * (m % 4 < 2 ? 1 : -1), s = 8 * sc;
+    if (m % 2) { g.fillStyle = '#f6d77a'; g.strokeStyle = '#8a5a08'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s * 0.8, y); g.lineTo(x, y + s); g.lineTo(x - s * 0.8, y); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#b8282f'; g.beginPath(); g.arc(x, y, s * 0.28, 0, 6.283); g.fill(); }
+    else { g.strokeStyle = '#fff2b8'; g.lineWidth = 2.2 * sc; g.lineCap = 'round';
+      g.beginPath(); g.arc(x - s * 0.7, y, s * 0.7, 0.2, 5.6); g.stroke(); g.beginPath(); g.arc(x + s * 0.7, y, s * 0.7, Math.PI + 0.2, Math.PI + 5.6); g.stroke(); }
+  }
+  for (const [y, c, w] of [[yc - hh, '#8a5a08', 5], [yc - hh, '#f2c94c', 2.6], [yc + hh, '#8a5a08', 5], [yc + hh, '#f2c94c', 2.6]]) { // gold hems
+    g.strokeStyle = c; g.lineWidth = w * sc; g.beginPath(); edge(y); g.stroke(); }
+  if (prog >= 1) { // once woven, a light runs along it now and then
+    const p = ((f.t - 3.2) * 0.3) % 1, sx = p * (W + 240) - 120;
+    const gr = g.createLinearGradient(sx - 50, 0, sx + 50, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,240,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); edge(yc - hh); edge(yc + hh, true); g.closePath(); g.save(); g.clip(); g.fillRect(sx - 50, 0, 100, H); g.restore();
+  } else { // the shuttle at the weaving edge, trailing its thread
+    const x = ww, y = yc + wy(x), gr = g.createRadialGradient(x, y, 0, x, y, 30 * sc);
+    gr.addColorStop(0, 'rgba(255,250,220,.95)'); gr.addColorStop(1, 'rgba(255,220,140,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, 30 * sc, 0, 6.283); g.fill();
+    sparkle(x, y, 5 * sc, '#ffffff');
+    g.strokeStyle = 'rgba(255,240,190,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 18 * sc, y - 22 * sc, x + 6 * sc, y - 46 * sc); g.stroke();
+  }
+  g.restore();
+}
+// in front of everything when it lands: a flash, a pillar of light onto the house, and the weather's name in gold
+function drawLegFront() {
+  for (const f of fx) {
+    if (f.k !== 'leg') continue;
+    g.save();
+    if (f.t < 0.7) { g.fillStyle = `rgba(255,246,215,${(0.7 - f.t) / 0.7 * 0.6})`; g.fillRect(0, 0, W, H); }
+    if (f.t < 3) {
+      const p = Math.min(1, f.t * 4) * (1 - f.t / 3), pw = 46 * sc;
+      let gr = g.createLinearGradient(f.x - pw, 0, f.x + pw, 0);
+      gr.addColorStop(0, 'rgba(255,226,140,0)'); gr.addColorStop(0.5, `rgba(255,244,205,${0.75 * p})`); gr.addColorStop(1, 'rgba(255,226,140,0)');
+      g.fillStyle = gr; g.fillRect(f.x - pw, 0, pw * 2, baseY);
+      gr = g.createRadialGradient(f.x, baseY - 10 * sc, 0, f.x, baseY - 10 * sc, 110 * sc);
+      gr.addColorStop(0, `rgba(255,236,170,${0.7 * p})`); gr.addColorStop(1, 'rgba(255,236,170,0)');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(f.x, baseY - 10 * sc, 110 * sc, 50 * sc, 0, 0, 6.283); g.fill();
+    }
+    if (f.t > 0.25 && f.t < 4.6) {
+      const tt = f.t - 0.25, s = tt < 0.6 ? 1 - Math.cos(tt / 0.6 * Math.PI * 2.5) * (1 - tt / 0.6) : 1, out = Math.min(1, (4.35 - tt) * 2.5);
+      g.globalAlpha = out; g.translate(W / 2, Math.max(skyTop + 90, H * 0.38)); g.scale(s, s); // below the notices at the top
+      const fs = clamp(W / 7, 44, 92), name = wn(f.w);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      // rays behind the name
+      g.save(); g.rotate(clock * 0.3);
+      for (let j = 0; j < 14; j++) { g.rotate(0.4488); const gr = g.createLinearGradient(0, 0, fs * 2.6, 0);
+        gr.addColorStop(0, 'rgba(255,224,130,.55)'); gr.addColorStop(1, 'rgba(255,224,130,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(0, -fs * 0.08); g.lineTo(fs * 2.6, -fs * 0.3); g.lineTo(fs * 2.6, fs * 0.3); g.lineTo(0, fs * 0.08); g.fill(); }
+      g.restore();
+      g.font = Math.round(fs * 0.36) + 'px ' + glyphFont();
+      g.strokeStyle = 'rgba(80,50,10,.55)'; g.lineWidth = 4; g.strokeText(t('discLeg'), 0, -fs * 0.82);
+      g.fillStyle = '#fff4c2'; g.fillText(t('discLeg'), 0, -fs * 0.82);
+      g.font = fs + 'px ' + glyphFont();
+      let w = g.measureText(name).width; if (w > W * 0.86) { g.font = Math.round(fs * W * 0.86 / w) + 'px ' + glyphFont(); w = W * 0.86; }
+      g.strokeStyle = 'rgba(80,50,10,.6)'; g.lineWidth = 9; g.strokeText(name, 0, 0);
+      g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.strokeText(name, 0, 0);
+      const sh = (clock * 0.8) % 2 - 0.5, gr = g.createLinearGradient(-w / 2, 0, w / 2, 0); // a light sweeping through the gold
+      gr.addColorStop(0, '#a86a08'); gr.addColorStop(clamp(sh - 0.12, 0, 1), '#d99a1c'); gr.addColorStop(clamp(sh, 0, 1), '#fff2b8'); gr.addColorStop(clamp(sh + 0.12, 0, 1), '#d99a1c'); gr.addColorStop(1, '#a86a08');
+      g.fillStyle = gr; g.fillText(name, 0, 0);
+      for (let j = 0; j < 6; j++) { const an = clock * 1.4 + j * 1.047, z = Math.sin(an * 1.7 + j);
+        g.globalAlpha = out * (0.5 + 0.5 * z); sparkle(Math.cos(an) * (w / 2 + fs * 0.4), Math.sin(an) * fs * 0.7, 3 + z * 2, j % 2 ? '#fffaf0' : '#ffe08a'); }
+    }
+    g.restore();
+  }
 }
 
 function drawTurb(u) {
@@ -1535,7 +1916,7 @@ function draw() {
     gr.addColorStop(0, 'rgba(255,150,110,0)'); gr.addColorStop(1, `rgba(255,150,110,${0.4 * lt.warm * (1 - AI.cloudy * 0.6)})`);
     g.fillStyle = gr; g.fillRect(0, 0, W, gT + 20 * sc);
   }
-  drawSun(p); drawNightSky(p, lt.n); drawWisps();
+  drawSun(p); drawNightSky(p, lt.n); drawWisps(); drawLegSky();
   drawBirds();
   for (const c of clouds) if (c.w) { // aim guide
     const i = clamp(Math.floor(c.x / lw), 0, N - 1), ok = L[i].req && L[i].req.type === c.type;
@@ -1557,7 +1938,7 @@ function draw() {
   }
   for (const u of turbs) if (u.t >= 0) drawTurb(u);
   for (const c of clouds) if (!c.w && !c.dead) drawCloud(c);
-  for (const c of clouds) if (c.w && !c.dead) drawCloud(c);
+  for (const c of clouds) if (c.w && !c.dead && !T[c.type].leg) drawCloud(c);
   if (gloom) drawGloom(gloom);
   if (balloon) drawBalloon(balloon);
   if (tint) {
@@ -1566,6 +1947,7 @@ function draw() {
     wg.fillStyle = `rgba(${k.join(',')},${a})`; wg.fillRect(0, 0, W, H); wg.restore();
     g = mainG; g.drawImage(wl, 0, 0, W, H);
   }
+  for (const c of clouds) if (c.w && !c.dead && T[c.type].leg) drawCloud(c); // legendary clouds shine through dusk and night
   if (lt.n > 0.3) { // lamps in the windows
     g.save(); g.globalCompositeOperation = 'lighter';
     const a = (lt.n - 0.3) / 0.7 * 0.38;
@@ -1630,6 +2012,7 @@ function draw() {
     g.fillStyle = '#b0760c'; g.fillText(t('combo', { n: combo }), 0, 0);
     g.restore();
   }
+  drawLegFront();
   drawRush();
   drawWake();
   drawCoach();
@@ -2010,7 +2393,7 @@ function openPanel(name) {
   $('#panelT').textContent = panelTitle();
   setPane.hidden = name !== 'settings'; pane.hidden = name === 'settings';
   if (name === 'settings') retrigger(setPane, 'pane'); else renderPanel(true);
-  if (name === 'dex') { for (const w of WEA) if (S.found[w]) S.dexSeen[w] = 1; changed(); }
+  if (name === 'dex') { for (const w of ALLW) if (S.found[w]) S.dexSeen[w] = 1; changed(); }
   $('#panelX').focus({ preventScroll: true });
 }
 function closePanel() {
@@ -2073,7 +2456,14 @@ function dexHTML() {
     const body = k ? recipeHTML(w) + `<small>${t('made', { n: S.made[w] || 0 })}</small>`
       : `<small>${T[w].lv > S.lv ? t('lockLv', { n: T[w].lv }) : w === 'rainbow' || w === 'moonbow' ? t('tryWeather') : t('tryMix')}</small>`;
     return `<div class="dc${k ? '' : ' unk'}${k && !S.dexSeen[w] ? ' new' : ''}">${cloudSVG(w, k)}<b>${k ? wn(w) : t('unknown')}</b>${body}</div>`; }).join('');
+  // legendary: locked → level needed; open but not found → a riddle for the recipe; found → the recipe and how many made
+  const ln = LEG.filter(w => S.found[w]).length;
+  const leg = LEG.map(w => { const k = !!S.found[w], open = T[w].lv <= S.lv;
+    const body = k ? recipeHTML(w) + `<small>${t('made', { n: S.made[w] || 0 })}</small>`
+      : open ? `<small class="riddle">${t('rd.' + w)}</small>` : `<small>${t('lockLv', { n: T[w].lv })}</small>`;
+    return `<div class="dc leg${k ? '' : ' unk'}${k && !S.dexSeen[w] ? ' new' : ''}${open ? '' : ' shut'}">${cloudSVG(w, k)}<b>${k ? wn(w) : t('unknown')}</b>${body}</div>`; }).join('');
   return `<h3>${t('weathers')} <small>${t('found', { n, m: WEA.length })}</small></h3><div class="dex">${wea}</div>
+  <h3 class="legh">${t('legHead')} <small>${t('found', { n: ln, m: LEG.length })}</small></h3><p class="legp">${t('legHint')}</p><div class="dex">${leg}</div>
   <h3>${t('baseClouds')}</h3><div class="dex">${base}</div>`;
 }
 
@@ -2326,7 +2716,7 @@ function badges() {
   if (!d) return;
   const got = d.q.filter(q => q.got).length;
   setBadge('bdg-today', (S.login.claimed !== d.date ? 1 : 0) + d.q.filter(q => q.done && !q.got).length + (got === 3 && !d.chest ? 1 : 0), true);
-  setBadge('bdg-dex', WEA.filter(w => S.found[w] && !S.dexSeen[w]).length);
+  setBadge('bdg-dex', ALLW.filter(w => S.found[w] && !S.dexSeen[w]).length);
   setBadge('bdg-ach', achReady(), true);
   setBadge('bdg-shop', UPG.filter(u => S.up[u.id] < u.max && S.coins >= upCost(u)).length + (!dealGot() && S.coins >= deal().cost ? 1 : 0));
   const bn = $('#bottleN');
@@ -2430,8 +2820,8 @@ function normalise(d) {
   s.bestCombo = int(d.bestCombo, 0, 1e6, 0); s.total = int(d.total, 0, BIG, 0);
   s.up = { ...s.up, ...pick(d.up, UPG.map(u => u.id), v => int(v, 0, 99, undefined)) };
   for (const u of UPG) s.up[u.id] = Math.min(s.up[u.id], u.max);
-  s.found = pick(d.found, WEA, flag); s.dexSeen = pick(d.dexSeen, WEA, flag);
-  s.made = pick(d.made, WEA, v => int(v, 0, BIG, undefined));
+  s.found = pick(d.found, ALLW, flag); s.dexSeen = pick(d.dexSeen, ALLW, flag);
+  s.made = pick(d.made, ALLW, v => int(v, 0, BIG, undefined));
   s.hint = pick(d.hint, ['gloom', 'balloon', 'rush', 'zip'], flag);
   if (Array.isArray(d.lots)) s.lots = s.lots.map((_, i) => int(d.lots[i], 0, BIG, 0));
   if (isObj(d.login)) s.login = { last: day(d.login.last), streak: int(d.login.streak, 0, 1e6, 0), claimed: day(d.login.claimed) };
