@@ -268,7 +268,7 @@ function merge(a, b, res) {
   if (leg) { // a legendary weather: gold sparks, a second wide ring and its own chime
     burst(mx, my, '#f2c94c', 30); burst(mx, my, '#fff4c2', 14);
     fx.push({ k: 'ring', x: mx, y: my, t: 0, max: 1, c: '#e0a52a', r: 110 * sc });
-    if (S.found[res]) sfx('legend', { short: true });
+    if (S.found[res]) sfx('legend', { short: true, w: res });
   }
   S.made[res] = (S.made[res] || 0) + 1;
   bump('merge'); bump('make', 1, res);
@@ -290,7 +290,7 @@ function release(c) {
       parts.push({ x: c.x, y: c.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, max: 1 + rand() * 0.9, c: k % 3 ? '#f2c94c' : '#fff4c2', k: 'dot', sz: 1.5 + rand() * 2.5, drag: 1 }); }
     for (let k = 0; k < 30; k++) parts.push({ x: lotX(i) + (rand() - 0.5) * 90 * sc, y: baseY - rand() * 20, vx: (rand() - 0.5) * 30, vy: -40 - rand() * 120, // sparks rising from the house
       t: 0, max: 1.6 + rand(), c: k % 2 ? '#ffe08a' : '#fffaf0', k: 'dot', sz: 1.2 + rand() * 2 });
-    sfx('legend'); confettiSmall();
+    sfx('legend', { w: c.type }); sound.legBed(c.type, c.type === 'brocade' ? 15 : 12); confettiSmall(); // its own sting, then its own bed of sound
   }
   pend.push({ i, type: c.type, t: 0.6 }); sfx('drop');
 }
@@ -389,7 +389,7 @@ function nextDisc() {
     <div class="drew">${t('discReward', { n: reward })}</div>
     <button class="pri wide" type="button">${t('discGo')}</button></div>`;
   el.classList.remove('closing'); el.hidden = false;
-  setTimeout(() => sfx(k.leg ? 'legend' : 'disc'), 120);
+  setTimeout(() => (k.leg ? sfx('legend', { w: d.type }) : sfx('disc')), 120);
   if (!calm) for (let k2 = 0; k2 < 40; k2++) parts.push({ x: W / 2, y: H / 2, vx: (rand() - 0.5) * 600, vy: (rand() - 0.5) * 600, t: 0, max: 0.9, c: k.d, k: 'dot', sz: 2 + rand() * 3, drag: 1 });
   if (k.leg) { confetti(); if (!calm) for (let k2 = 0; k2 < 50; k2++) { const a = rand() * 6.283, s = 120 + rand() * 380;
     parts.push({ x: W / 2, y: H / 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, max: 1.4, c: k2 % 3 ? '#f2c94c' : '#fff4c2', k: 'dot', sz: 2 + rand() * 3, drag: 1 }); } }

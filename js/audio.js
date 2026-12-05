@@ -323,6 +323,101 @@ function startMusic() {
 function stopMusic() { clearInterval(timer); timer = null; }
 
 /* ---------- effects ---------- */
+/* ---------- legendary weathers: a sting each, and a bed of sound while the sky is changed ---------- */
+// a bell: a sine with two inharmonic partials, ringing long
+function bell(m, t0, g, dur = 3, bus) {
+  tone(mtof(m), t0, dur, { gain: g, attack: 0.004, bus });
+  tone(mtof(m) * 2.76, t0, dur * 0.5, { gain: g * 0.32, attack: 0.003, bus });
+  tone(mtof(m) * 5.4, t0, dur * 0.22, { gain: g * 0.14, attack: 0.002, bus });
+}
+// a glass ping: very bright and short
+function ping(m, t0, g, bus) {
+  tone(mtof(m), t0, 0.32, { gain: g, attack: 0.002, bus });
+  tone(mtof(m) * 3.01, t0, 0.14, { gain: g * 0.45, attack: 0.001, bus });
+}
+// a note that bends up into pitch (the mirage's wavering scale)
+const bend = (m, t0, dur, g, bus) => { const f = mtof(m); tone(f * 0.97, t0, dur, { type: 'triangle', to: f, glide: 0.14, gain: g, attack: 0.02, bus });
+  tone(f, t0 + 0.02, dur, { gain: g * 0.5, detune: 9, attack: 0.03, bus }); };
+const HIJAZ = [62, 63, 66, 67, 69, 70, 72, 74, 75, 78, 79, 81]; // D phrygian dominant: a desert colour
+const LEG_STING = {
+  // mirage: a wavering desert scale over a low drone, and a warm gust
+  mirage: {
+    full(t) { HIJAZ.slice(0, 9).forEach((m, i) => bend(m + 12, t + i * 0.09, 0.8, 0.055));
+      tone(mtof(38), t, 3.2, { gain: 0.09, attack: 0.3, to: mtof(38) * 1.01, glide: 3 }); tone(mtof(50), t + 0.2, 3, { type: 'triangle', gain: 0.03, attack: 0.5, lp: 700 });
+      for (const m of [74, 78, 81]) bend(m + 12, t + 0.95, 2.2, 0.03);
+      noise(t, 2.6, { f0: 300, f1: 900, mid: true, q: 0.7, gain: 0.07, attack: 0.8 }); },
+    short(t) { [74, 75, 78, 81, 86].forEach((m, i) => bend(m + 12, t + 0.1 + i * 0.06, 0.6, 0.04)); },
+  },
+  // galaxy: slow, airy bells ringing out into space over a deep pad
+  galaxy: {
+    full(t) { [84, 91, 88, 96, 93, 100].forEach((m, i) => bell(m, t + i * 0.22, 0.05, 3.2));
+      for (const m of [48, 55, 64]) tone(mtof(m), t, 4, { gain: 0.035, attack: 1, bus: sfxBus });
+      tone(2400, t + 1.2, 0.9, { to: 700, glide: 0.8, gain: 0.02 }); noise(t + 1.2, 0.9, { f0: 6000, f1: 1500, type: 'highpass', gain: 0.02 }); },
+    short(t) { [91, 96, 100].forEach((m, i) => bell(m, t + 0.1 + i * 0.14, 0.04, 2)); },
+  },
+  // diamond dust: a cascade of glassy pings climbing and glittering
+  diamond: {
+    full(t) { const P = [96, 98, 100, 103, 105, 108, 110, 112];
+      for (let i = 0; i < 16; i++) ping(P[i % 8] + (i >= 8 ? 2 : 0), t + i * 0.045 + Math.random() * 0.01, 0.045);
+      for (let i = 0; i < 10; i++) ping(P[Math.floor(Math.random() * 8)], t + 0.8 + i * 0.11 + Math.random() * 0.05, 0.022);
+      for (const m of [84, 88, 91, 95]) tone(mtof(m), t + 0.7, 2.4, { gain: 0.018, attack: 0.2 });
+      noise(t + 0.6, 2, { f0: 9000, type: 'highpass', gain: 0.03, attack: 0.3 }); },
+    short(t) { [100, 103, 105, 108, 112].forEach((m, i) => ping(m, t + 0.1 + i * 0.05, 0.035)); },
+  },
+  // silk dusk: a harp glissando sweeping up and floating down, over a soft string swell
+  neon: {
+    full(t) { const G = [60, 64, 67, 71, 74, 76, 79, 83, 86, 88, 91, 95];
+      G.forEach((m, i) => tone(mtof(m), t + i * 0.035, 1.4, { type: 'triangle', gain: 0.05, attack: 0.004 }));
+      G.slice(4).reverse().forEach((m, i) => tone(mtof(m), t + 0.6 + i * 0.07, 1.6, { type: 'triangle', gain: 0.03, attack: 0.004 }));
+      for (const [m, d] of [[53, -8], [57, 6], [60, -5], [64, 8]]) tone(mtof(m), t + 0.2, 3.2, { type: 'sawtooth', gain: 0.022, attack: 1, lp: 1300, detune: d }); },
+    short(t) { [72, 76, 79, 83, 86, 91].forEach((m, i) => tone(mtof(m), t + 0.1 + i * 0.04, 1, { type: 'triangle', gain: 0.04 })); },
+  },
+  // sky brocade: a deep bell, then chords stacking higher and higher, a bright run and a cymbal swell
+  brocade: {
+    full(t) { bell(48, t, 0.12, 4); bell(60, t, 0.05, 3.5);
+      [[60, 64, 67], [65, 69, 72], [67, 71, 74], [72, 76, 79, 84]].forEach((ch, i) =>
+        ch.forEach(m => tone(mtof(m), t + 0.35 + i * 0.42, i === 3 ? 3 : 0.9, { type: 'triangle', gain: i === 3 ? 0.04 : 0.032, attack: 0.02 })));
+      [84, 88, 91, 96, 100, 103, 108].forEach((m, i) => tone(mtof(m), t + 1.6 + i * 0.05, 1.2, { gain: 0.035 }));
+      noise(t + 0.3, 2.2, { f0: 7000, type: 'highpass', gain: 0.04, attack: 1.4 }); },
+    short(t) { bell(60, t + 0.05, 0.05, 2); [72, 76, 79, 84, 88].forEach((m, i) => tone(mtof(m), t + 0.15 + i * 0.05, 1, { type: 'triangle', gain: 0.04 })); },
+  },
+};
+// what plays underneath while each legendary sky lasts (all on one fader per sky, so a newer one can fade the old one out)
+const LEG_BED = {
+  mirage(t, D, bus) { // a warm, breathing wind, and now and then a far-off chime in the desert scale
+    noise(t, D, { f0: 380, f1: 700, mid: true, q: 0.8, gain: 0.07, attack: 2, bus });
+    tone(mtof(38), t, D, { gain: 0.035, attack: 2.5, bus });
+    for (let s = 1.2; s < D - 1.5; s += 2.2 + Math.random() * 1.2) { const m = HIJAZ[3 + Math.floor(Math.random() * 8)] + 12; bend(m, t + s, 1.6, 0.04, bus); bend(m + 3, t + s + 0.18, 1.4, 0.03, bus); }
+  },
+  galaxy(t, D, bus) { // a hushed choir pad, bells far away, and the whistle of falling stars
+    for (const [m, d] of [[60, -6], [67, 5], [72, -4], [76, 7]]) tone(mtof(m), t, D, { gain: 0.026, attack: 2.5, detune: d, bus });
+    for (let s = 0.8; s < D - 1.5; s += 1.1 + Math.random() * 0.9) {
+      if (Math.random() < 0.55) { const f = 1800 + Math.random() * 1200; tone(f, t + s, 0.6, { to: f * 0.35, glide: 0.55, gain: 0.035, bus }); noise(t + s, 0.6, { f0: 7000, f1: 1500, type: 'highpass', gain: 0.025, bus }); }
+      else bell([84, 88, 91, 96][Math.floor(Math.random() * 4)], t + s, 0.038, 2.4, bus);
+    }
+  },
+  diamond(t, D, bus) { // ice crystals tinkling against each other in a frosty hush
+    noise(t, D, { f0: 8000, type: 'highpass', gain: 0.02, attack: 2, bus });
+    const P = [96, 98, 100, 103, 105, 108, 110];
+    for (let s = 0.5; s < D - 1; s += 0.14 + Math.random() * 0.4) ping(P[Math.floor(Math.random() * P.length)] + (Math.random() < 0.3 ? 12 : 0), t + s, 0.025 + Math.random() * 0.03, bus);
+  },
+  neon(t, D, bus) { // warm strings swelling chord to chord like the ribbons rising and falling, with a harp now and then
+    const CH = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];
+    for (let i = 0, s = 0; s < D - 1; i++, s += 3) {
+      for (const m of CH[i % 4]) for (const d of [-7, 7]) tone(mtof(m), t + s, 3.4, { type: 'sawtooth', gain: 0.016, attack: 1.2, lp: 1100, detune: d, bus });
+      [72, 76, 79, 84].forEach((m, j) => tone(mtof(m + (i % 2 ? 2 : 0)), t + s + 1.4 + j * 0.06, 1.2, { type: 'triangle', gain: 0.03, bus }));
+    }
+  },
+  brocade(t, D, bus) { // the loom: wooden clacks while the brocade is woven, a closing chord, then a festive glow of bells
+    for (let s = 0.3, k = 0; s < 3.3; s += 0.27, k++) { marimba(k % 4 === 3 ? 55 : 48, t + s, 0.07, bus); noise(t + s, 0.05, { f0: 2500, q: 2, gain: 0.05, attack: 0.002, bus }); }
+    for (const m of [48, 55, 60, 64, 67, 72, 76]) tone(mtof(m), t + 3.4, 4, { type: 'triangle', gain: 0.03, attack: 0.03, bus });
+    bell(84, t + 3.4, 0.04, 3, bus); bell(91, t + 3.55, 0.03, 3, bus);
+    for (const [m, d] of [[60, -5], [64, 6], [67, -4]]) tone(mtof(m), t + 3.6, D - 3.6, { gain: 0.024, attack: 2, detune: d, bus });
+    for (let s = 5; s < D - 1.5; s += 1.4 + Math.random() * 1.2) celesta([79, 84, 86, 88, 91][Math.floor(Math.random() * 5)], t + s, 0.05, bus);
+  },
+};
+let legBedBus = null, legDuck = 0;
+
 let lastCoin = 0, windAcc = 0, lastWind = 0;
 const FX = {
   merge(o) { const t = ctx.currentTime, up = Math.min(6, (o && o.tier) || 0);
@@ -342,14 +437,9 @@ const FX = {
     arp([72, 76, 79, 84], t, 0.11, 0.08, 0.5, 'triangle');
     for (const m of [84, 88, 91]) tone(mtof(m), t + 0.46, 1.6, { type: 'triangle', gain: 0.045, attack: 0.02 });
     noise(t + 0.46, 1.2, { f0: 6000, type: 'highpass', gain: 0.02 }); },
-  // a legendary weather: a slow golden harp sweep up into a held major chord with a shimmer;
-  // short is the quick version for every later merge of one already found
-  legend(o) { const t = ctx.currentTime, short = o && o.short;
-    if (short) { arp([84, 88, 91, 96, 100], t + 0.1, 0.05, 0.05, 0.7, 'triangle'); noise(t + 0.1, 0.7, { f0: 7000, type: 'highpass', gain: 0.02 }); return; }
-    arp([67, 72, 76, 79, 84, 88, 91, 96], t, 0.07, 0.06, 0.9, 'triangle');
-    for (const m of [72, 76, 79, 84]) tone(mtof(m), t + 0.6, 2.6, { type: 'triangle', gain: 0.035, attack: 0.08 });
-    for (const m of [96, 100, 103]) tone(mtof(m), t + 0.75, 1.8, { gain: 0.012, attack: 0.3 });
-    noise(t + 0.55, 2.2, { f0: 7000, type: 'highpass', gain: 0.025, attack: 0.4 }); },
+  // a legendary weather: each of the five has its own sting (o.w); short is the quick version for every
+  // later merge of one already found. The long one plays on its discovery card and when it lands on a house.
+  legend(o = {}) { const t = ctx.currentTime, L = LEG_STING[o.w] || LEG_STING.galaxy; (o.short ? L.short : L.full)(t); },
   disc() { const t = ctx.currentTime;
     arp([79, 84, 86, 88, 91, 96, 100], t, 0.055, 0.05, 0.8);
     tone(mtof(91), t + 0.42, 1.8, { type: 'triangle', gain: 0.04, attack: 0.05 }); },
@@ -452,6 +542,21 @@ export const sound = {
       else { step = Math.ceil(step / 8) * 8; ramp(calmBus, 1, 1.4); } // and the music box eases back on a fresh bar
       // a bright A major chord: the sky clears
       if (pref.music && unlocked) for (const m of [57, 61, 64, 69]) tone(mtof(m + 12), t + 0.05, 2.2, { type: 'triangle', gain: 0.03, attack: 0.04, bus: musicBus });
+    }
+  },
+  // a legendary weather changes the sky for D seconds: its own bed of sound plays meanwhile, and the music box steps back
+  legBed(w, D) {
+    if (!ctx || ctx.state !== 'running' || !pref.sfx || !LEG_BED[w]) return;
+    const t = ctx.currentTime;
+    if (legBedBus) { const old = legBedBus; ramp(old, 0, 0.8); setTimeout(() => old.disconnect(), 1500); } // an earlier sky fades out
+    const bus = legBedBus = ctx.createGain();
+    bus.gain.setValueAtTime(0, t); bus.gain.linearRampToValueAtTime(1, t + 1.2);
+    bus.gain.setValueAtTime(1, t + D - 2.2); bus.gain.linearRampToValueAtTime(0, t + D);
+    bus.connect(sfxBus);
+    try { LEG_BED[w](t + 0.8, D - 0.8, bus); } catch { /* never let a sound break the game */ }
+    if (!gloomMood && !rushMood) {
+      ramp(calmBus, 0.35, 1.2); clearTimeout(legDuck);
+      legDuck = setTimeout(() => { if (!gloomMood && !rushMood) ramp(calmBus, 1, 2); }, (D - 1.8) * 1000);
     }
   },
   // a cloud rush swaps the music box for its own upbeat festival tune (a gloom cloud still wins while it's about)
