@@ -2075,8 +2075,9 @@ function drawRush() {
   }
   // countdown pill under the status panels
   const label = `${t('rushHud')} ×${payTxt()} · ${Math.ceil(left)}s`;
-  g.font = `700 ${clamp(Math.round(13 * cs + 2), 14, 18)}px "Noto Sans SC","Noto Sans KR",sans-serif`;
-  const tw = g.measureText(label).width, pw = tw + 34, ph = 30, px = W / 2 - pw / 2, py = Math.max(8, skyTop - 30);
+  const small = W < 560; // a slimmer banner on phones
+  g.font = `700 ${small ? 12 : clamp(Math.round(13 * cs + 2), 14, 18)}px "Noto Sans SC","Noto Sans KR",sans-serif`;
+  const tw = g.measureText(label).width, pw = tw + (small ? 24 : 34), ph = small ? 22 : 30, px = W / 2 - pw / 2, py = Math.max(8, skyTop - (small ? 24 : 30));
   g.fillStyle = 'rgba(255,248,230,.92)'; g.strokeStyle = 'rgba(201,138,18,.85)'; g.lineWidth = 2;
   g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.fill(); g.stroke();
   g.save(); g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.clip();
@@ -2114,8 +2115,9 @@ function drawWake() {
   const w = S.wake, s = Math.ceil(w.t), time = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const label = (w.c ? t('wakeHud', { a: w.n, b: WAKE_N }) + ' · ' : '') + t('wakeBoost', { m: WAKE_MUL }) + ' · ' + time;
   g.save();
-  g.font = `700 ${clamp(Math.round(13 * cs + 2), 14, 18)}px "Noto Sans SC","Noto Sans KR",sans-serif`;
-  const tw = g.measureText(label).width, pw = tw + 34, ph = 30, px = W / 2 - pw / 2, py = Math.max(8, skyTop - 30) + (rushOn() ? 36 : 0);
+  const small = W < 560; // a slimmer banner on phones
+  g.font = `700 ${small ? 12 : clamp(Math.round(13 * cs + 2), 14, 18)}px "Noto Sans SC","Noto Sans KR",sans-serif`;
+  const tw = g.measureText(label).width, pw = tw + (small ? 24 : 34), ph = small ? 22 : 30, px = W / 2 - pw / 2, py = Math.max(8, skyTop - (small ? 24 : 30)) + (rushOn() ? (small ? 28 : 36) : 0);
   g.fillStyle = 'rgba(240,250,236,.94)'; g.strokeStyle = 'rgba(95,154,76,.85)'; g.lineWidth = 2;
   g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.fill(); g.stroke();
   g.save(); g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.clip();
@@ -2768,7 +2770,9 @@ function renderTop() {
   $('#xpb').style.width = Math.min(100, S.xp / need(S.lv) * 100) + '%';
   $('#coins').textContent = shownCoins;
   const mc = $('#modc'); mc.textContent = '';
-  if (m) { const b = document.createElement('b'); b.textContent = t('mod.' + m); mc.append(t('modLabel') + ' · ', b); }
+  if (m) { // the "Today's sky ·" label is left out on phones to save room
+    const b = document.createElement('b'), lb = document.createElement('span'); b.textContent = t('mod.' + m); lb.className = 'mlab'; lb.textContent = t('modLabel') + ' · ';
+    b.title = t('modLabel'); mc.append(lb, b); }
   if (goldOn()) mc.append(' · ' + t('chestGold'));
   if (openTab) $('#panelT').textContent = panelTitle();
 }
