@@ -662,3 +662,17 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes slideDown{to{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+/* weather boss: the first-meeting card */
+.modal .bossc{--bc:#d9502a;max-width:360px;border-color:var(--bc);box-shadow:0 8px 0 rgba(59,50,40,.12),0 0 46px color-mix(in srgb,var(--bc) 45%,transparent);max-height:calc(100dvh - 24px);overflow:auto}
+.bossc .bk{display:inline-block;padding:2px 12px;border-radius:99px;background:var(--bc);color:#fffaf0;font-weight:700;letter-spacing:.08em;font-size:12px}
+.bossc .bimg{display:block;width:170px;height:136px;margin:2px auto 0;animation:bbob 2.4s ease-in-out infinite}
+.bossc h2{color:var(--bc);margin:0 0 4px}
+.bossc .bdesc{line-height:1.55;margin:0 0 10px;font-size:14px}
+.bweak{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-bottom:10px}
+.bweak b{font-size:13px}
+.bw{padding:2px 10px;border-radius:99px;border:1.5px solid var(--c);color:var(--c);font-weight:700;font-size:13px;background:rgba(255,255,255,.6)}
+.brules{text-align:left;margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.5}
+.brules li{margin-bottom:3px}
+@keyframes bbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion: reduce){.bossc .bimg{animation:none}}
+@media(max-height:620px){.bossc .bimg{width:120px;height:96px}.bossc .bdesc{font-size:13px;margin-bottom:6px}.brules{margin-bottom:8px}}

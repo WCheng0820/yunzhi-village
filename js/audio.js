@@ -8,7 +8,7 @@ try { Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catc
 if (pref.vol === 0.7) pref.vol = 0.85; // the old default was too quiet on phones
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch { /* private mode */ } };
 
-let ctx = null, master, musicBus, calmBus, gloomBus, rushBus, sfxBus, echo, noiseBuf, timer = null, unlocked = false;
+let ctx = null, master, musicBus, calmBus, gloomBus, rushBus, bossBus, sfxBus, echo, noiseBuf, timer = null, unlocked = false;
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 
 function init() {
@@ -36,6 +36,7 @@ function init() {
   calmBus = ctx.createGain(); calmBus.connect(musicBus);
   gloomBus = ctx.createGain(); gloomBus.gain.value = 0; gloomBus.connect(musicBus);
   rushBus = ctx.createGain(); rushBus.gain.value = 0; rushBus.connect(musicBus);
+  bossBus = ctx.createGain(); bossBus.gain.value = 0; bossBus.connect(musicBus);
   sfxBus = ctx.createGain(); sfxBus.gain.value = pref.sfx ? 1 : 0;
   const sfxWet = ctx.createGain(); sfxWet.gain.value = 0.35;
   sfxBus.connect(master); sfxBus.connect(sfxWet); sfxWet.connect(echo);
@@ -290,8 +291,73 @@ function rushStep(t0, ch, b, s, cycle) {
   if (cycle >= 2 && s % 2 && !n) { const m = ch.tones[(s + b) % 4] + 24;
     tone(mtof(m), t0, 0.6, { gain: 0.022, attack: 0.002, bus: rushBus }); tone(mtof(m) * 3, t0, 0.2, { gain: 0.006, attack: 0.002, bus: rushBus }); }
 }
+// boss battle theme: a war-drum march in D minor (E minor for the frost giant) at 150 bpm, i–VI–VII–V.
+// Taiko-like drums, a driving string ostinato, a dark choir-like pad and a heroic brass call from the second round on.
+// Each boss adds its own colour (crackling fire, tinkling ice), and the last seconds speed it up.
+const BOSS_CH = [
+  { root: 38, pad: [62, 65, 69] },  // Dm
+  { root: 34, pad: [62, 65, 70] },  // Bb
+  { root: 36, pad: [60, 64, 67] },  // C
+  { root: 33, pad: [61, 64, 69] },  // A
+];
+const BOSS_CALL = [ // the brass call, one bar per chord, eighth notes, 0 = rest
+  [74, 0, 0, 74, 77, 0, 76, 74],
+  [77, 0, 0, 0, 74, 72, 70, 0],
+  [72, 0, 0, 76, 79, 0, 77, 76],
+  [76, 0, 73, 0, 69, 0, 0, 0],
+];
+const BOSS_KEY = { scorch: 0, frost: 2, thunder: 1, sand: -2, night: -4, chaos: 3 };
+let B_STEP = 0.2, bossMood = false, bstep = 0, bKey = 0, bId = '';
+function bossBar(t0, ch, b) {
+  const len = B_STEP * 8, k = bKey;
+  for (const m of ch.pad) for (const dt of [-10, 10]) tone(mtof(m + k), t0, len + 0.15, { type: 'sawtooth', gain: 0.009, attack: 0.25, detune: dt, lp: 1300, bus: bossBus });
+  tone(mtof(ch.root + k), t0, len, { type: 'triangle', gain: 0.06, attack: 0.05, lp: 300, bus: bossBus }); // low drone
+  if (b === 0) noise(t0, 1.6, { type: 'highpass', f0: 4000, gain: 0.07, attack: 0.004, bus: bossBus }); // crash
+  if (b === 3) noise(t0, len, { type: 'bandpass', f0: 500, f1: 6000, q: 2, gain: 0.04, attack: len * 0.9, bus: bossBus }); // riser
+}
+function bossStep(t0, ch, b, s, cycle) {
+  const k = bKey;
+  if (s === 0 || s === 3 || s === 4) { // the big drum
+    tone(95, t0, 0.5, { to: 45, glide: 0.25, gain: 0.3, bus: bossBus });
+    noise(t0, 0.08, { type: 'lowpass', f0: 900, gain: 0.12, attack: 0.002, bus: bossBus });
+  }
+  if (s === 6 || s === 7) tone(175, t0, 0.25, { to: 110, glide: 0.15, gain: 0.14, bus: bossBus }); // tom pickup
+  if (s === 2 || s === 6) noise(t0, 0.15, { type: 'bandpass', f0: 2200, q: 0.9, gain: 0.1, attack: 0.002, bus: bossBus }); // rim
+  noise(t0, 0.03, { type: 'highpass', f0: 8000, gain: s % 2 ? 0.02 : 0.03, attack: 0.001, bus: bossBus });
+  for (const [j, off] of [[0, 0], [1, B_STEP / 2]]) { // driving strings on sixteenths
+    const m = ch.root + 24 + k + [0, 0, 7, 0, 0, 0, 7, 12][(s * 2 + j) % 8];
+    tone(mtof(m), t0 + off, B_STEP * 0.42, { type: 'sawtooth', gain: 0.022, lp: 1600, attack: 0.004, bus: bossBus });
+  }
+  tone(mtof(ch.root + k), t0, B_STEP * 0.9, { type: 'sawtooth', gain: 0.05, lp: 500, attack: 0.005, bus: bossBus }); // bass
+  tone(mtof(ch.root + k + 12), t0, B_STEP * 0.6, { type: 'triangle', gain: 0.02, lp: 1200, attack: 0.005, bus: bossBus }); // so phones hear it
+  const n = BOSS_CALL[b][s];
+  if (cycle >= 1 && n) { // the brass call
+    const d = BOSS_CALL[b][(s + 1) % 8] ? B_STEP * 0.9 : B_STEP * 1.8;
+    for (const dt of [-8, 8]) tone(mtof(n + k), t0, d, { type: 'sawtooth', gain: 0.02, lp: 2200, attack: 0.03, detune: dt, bus: bossBus });
+    tone(mtof(n + k - 12), t0, d, { type: 'square', gain: 0.008, lp: 1200, attack: 0.03, bus: bossBus });
+  }
+  if (bId === 'scorch' && s % 4 === 1) for (let i = 0; i < 3; i++) noise(t0 + i * 0.03, 0.05, { type: 'highpass', f0: 3000 + Math.random() * 3000, gain: 0.03, attack: 0.001, bus: bossBus }); // crackle
+  if ((bId === 'thunder' || bId === 'chaos') && s === 5) noise(t0, 0.25, { type: 'highpass', f0: 2500, f1: 8000, gain: 0.04, attack: 0.002, bus: bossBus }); // a zap
+  if (bId === 'sand' && s % 2) noise(t0 + B_STEP / 2, 0.06, { type: 'bandpass', f0: 5000, q: 2, gain: 0.04, attack: 0.01, bus: bossBus }); // shaker
+  if ((bId === 'night' || bId === 'chaos') && s === 0 && b % 2 === 0) { tone(mtof(ch.root + 24 + k), t0, 2.4, { gain: 0.03, attack: 0.003, bus: bossBus }); tone(mtof(ch.root + 24 + k) * 2.76, t0, 1, { gain: 0.01, attack: 0.003, bus: bossBus }); } // a dark bell
+  if (bId === 'frost' && s % 4 === 3) { const m = ch.pad[(b + s) % 3] + 24 + k; tone(mtof(m), t0, 1, { gain: 0.016, attack: 0.002, bus: bossBus }); tone(mtof(m) * 2.76, t0, 0.4, { gain: 0.006, attack: 0.002, bus: bossBus }); }
+}
+// the arrival: a deep boom and a war horn
+function bossSting(t) {
+  tone(80, t, 1.6, { to: 28, glide: 1.3, gain: 0.36, bus: bossBus });
+  noise(t, 2.2, { type: 'lowpass', f0: 320, f1: 60, gain: 0.22, attack: 0.02, bus: bossBus });
+  for (const [m, d] of [[50, 0.2], [57, 0.9], [62, 1.3]]) for (const dt of [-9, 9])
+    tone(mtof(m + bKey), t + d, 1.4, { type: 'sawtooth', gain: 0.022, lp: 1100, attack: 0.12, detune: dt, bus: bossBus });
+}
 function schedule() {
   while (nextT < ctx.currentTime + 0.4) {
+    if (bossMood) {
+      const bar = Math.floor(bstep / 8), b = bar % BOSS_CH.length, s = bstep % 8, cycle = Math.min(2, Math.floor(bar / 4));
+      if (s === 0) bossBar(nextT, BOSS_CH[b], b);
+      bossStep(nextT, BOSS_CH[b], b, s, cycle);
+      nextT += B_STEP; bstep++;
+      continue;
+    }
     if (gloomMood) {
       const bar = Math.floor(gstep / 8), b = bar % GLOOM_CH.length, s = gstep % 8, cycle = Math.min(2, Math.floor(bar / 4));
       if (s === 0) gloomBar(nextT, GLOOM_CH[b], b, cycle);
@@ -491,6 +557,37 @@ const FX = {
   claim() { const t = ctx.currentTime; arp([84, 88, 91, 96], t, 0.06, 0.06, 0.6, 'triangle'); },
   jar() { const t = ctx.currentTime; arp([72, 76, 79, 83, 86, 88, 91], t, 0.04, 0.045, 0.9); noise(t, 0.6, { f0: 5000, type: 'highpass', gain: 0.025 }); },
   open() { const t = ctx.currentTime; tone(880, t, 0.07, { gain: 0.04 }); tone(1320, t + 0.03, 0.08, { gain: 0.025 }); },
+  // weather bosses: the warning, its attacks, the strikes that land on it, and how it ends
+  bossCome() { const t = ctx.currentTime;
+    noise(t, 1.2, { f0: 200, f1: 2000, q: 1.2, gain: 0.12, attack: 0.9 });
+    tone(mtof(38), t + 0.9, 1.2, { type: 'sawtooth', gain: 0.05, lp: 700, attack: 0.05 }); tone(mtof(45), t + 0.9, 1.2, { type: 'sawtooth', gain: 0.04, lp: 700, attack: 0.05 }); },
+  bossAtk(o = {}) { const t = ctx.currentTime;
+    if (o.k === 'fire') { noise(t, 0.6, { f0: 300, f1: 2500, q: 0.8, gain: 0.14, attack: 0.05 }); tone(200, t, 0.5, { type: 'sawtooth', to: 90, glide: 0.4, gain: 0.04, lp: 900 }); }
+    else if (o.k === 'bolt') { noise(t, 0.15, { type: 'highpass', f0: 3000, gain: 0.12, attack: 0.002 }); tone(1200, t, 0.2, { type: 'sawtooth', to: 200, glide: 0.18, gain: 0.04, lp: 3000 }); }
+    else if (o.k === 'dust') { noise(t, 0.7, { f0: 600, f1: 3000, q: 0.7, gain: 0.12, attack: 0.1 }); }
+    else if (o.k === 'dark') { for (const f of [55, 58.3]) tone(f, t, 0.9, { type: 'sawtooth', gain: 0.05, attack: 0.2, lp: 400 }); }
+    else if (o.k === 'ice') { noise(t, 0.5, { type: 'highpass', f0: 4000, f1: 9000, gain: 0.08, attack: 0.05 }); arp([96, 91, 98, 93], t, 0.05, 0.03, 0.4); }
+    else { tone(mtof(57), t, 0.5, { type: 'sawtooth', to: mtof(69), glide: 0.4, gain: 0.04, lp: 1600, attack: 0.02 }); noise(t, 0.5, { f0: 1500, f1: 4000, q: 2, gain: 0.05, attack: 0.3 }); } },
+  shield() { const t = ctx.currentTime; tone(mtof(81), t, 0.8, { gain: 0.05, attack: 0.003 }); tone(mtof(81) * 2.76, t, 0.4, { gain: 0.02, attack: 0.003 }); tone(mtof(69), t, 0.6, { type: 'triangle', gain: 0.05 }); },
+  shieldBreak() { const t = ctx.currentTime; noise(t, 0.35, { type: 'highpass', f0: 3000, gain: 0.14, attack: 0.002 }); arp([93, 89, 86, 81], t + 0.02, 0.04, 0.04, 0.3, 'triangle'); },
+  dry() { const t = ctx.currentTime; noise(t, 0.9, { type: 'highpass', f0: 2500, f1: 6000, gain: 0.12, attack: 0.02 }); tone(500, t, 0.3, { to: 200, glide: 0.25, gain: 0.03, type: 'triangle' }); },
+  freeze() { const t = ctx.currentTime; noise(t, 0.25, { type: 'highpass', f0: 6000, gain: 0.1, attack: 0.002 }); arp([100, 96, 103, 98, 105], t + 0.03, 0.03, 0.025, 0.5); tone(mtof(45), t, 0.4, { type: 'triangle', gain: 0.05, lp: 500 }); },
+  thaw() { const t = ctx.currentTime; arp([91, 88, 86], t, 0.05, 0.025, 0.3, 'triangle'); },
+  sandstorm() { const t = ctx.currentTime; noise(t, 2.2, { f0: 900, f1: 2600, mid: true, q: 0.6, gain: 0.13, attack: 0.3 }); noise(t, 1.5, { type: 'highpass', f0: 6000, gain: 0.04, attack: 0.2 }); },
+  darken() { const t = ctx.currentTime; tone(110, t, 2.2, { to: 40, glide: 1.8, gain: 0.12, attack: 0.1 });
+    for (const m of [60, 63, 66]) tone(mtof(m), t + 0.1, 1.8, { type: 'triangle', gain: 0.03, attack: 0.3 }); },
+  bossHit() { const t = ctx.currentTime;
+    tone(110, t, 0.4, { to: 40, glide: 0.3, gain: 0.3 }); noise(t, 0.4, { f0: 2000, f1: 300, q: 0.8, gain: 0.15, attack: 0.002 });
+    noise(t, 0.04, { type: 'highpass', f0: 6000, gain: 0.07, attack: 0.001 });
+    for (const dt of [-15, 15]) tone(mtof(43), t + 0.04, 0.35, { type: 'sawtooth', to: mtof(36), glide: 0.3, gain: 0.04, lp: 900, detune: dt }); },
+  bossWin() { const t = ctx.currentTime;
+    tone(100, t, 0.8, { to: 30, glide: 0.6, gain: 0.32 }); noise(t, 1.2, { f0: 300, f1: 6000, q: 0.7, gain: 0.14, attack: 0.004 });
+    arp([62, 66, 69, 74, 78, 81, 86], t + 0.35, 0.07, 0.05, 0.9, 'triangle');
+    for (const m of [74, 78, 81, 86]) tone(mtof(m), t + 0.9, 2.2, { type: 'sawtooth', gain: 0.012, lp: 2400, attack: 0.05 });
+    for (const m of [74, 78, 81, 86]) tone(mtof(m + 12), t + 0.9, 2.2, { type: 'triangle', gain: 0.03, attack: 0.03 }); },
+  bossFlee() { const t = ctx.currentTime; // a mocking laugh going away
+    for (let i = 0; i < 5; i++) for (const dt of [-12, 12]) tone(mtof(58 - i), t + i * 0.13, 0.12, { type: 'sawtooth', to: mtof(55 - i), glide: 0.1, gain: 0.035, lp: 1400, detune: dt });
+    noise(t + 0.6, 0.9, { f0: 2000, f1: 300, q: 1.2, gain: 0.07, attack: 0.1 }); },
   thunder() { const t = ctx.currentTime;
     noise(t, 2.8, { type: 'lowpass', f0: 260, f1: 60, q: 0.7, gain: 0.32, attack: 0.04 });
     noise(t + 0.25, 2.2, { type: 'lowpass', f0: 160, f1: 50, q: 0.7, gain: 0.22, attack: 0.3 });
@@ -554,16 +651,37 @@ export const sound = {
     bus.gain.setValueAtTime(1, t + D - 2.2); bus.gain.linearRampToValueAtTime(0, t + D);
     bus.connect(sfxBus);
     try { LEG_BED[w](t + 0.8, D - 0.8, bus); } catch { /* never let a sound break the game */ }
-    if (!gloomMood && !rushMood) {
+    if (!gloomMood && !rushMood && !bossMood) {
       ramp(calmBus, 0.35, 1.2); clearTimeout(legDuck);
-      legDuck = setTimeout(() => { if (!gloomMood && !rushMood) ramp(calmBus, 1, 2); }, (D - 1.8) * 1000);
+      legDuck = setTimeout(() => { if (!gloomMood && !rushMood && !bossMood) ramp(calmBus, 1, 2); }, (D - 1.8) * 1000);
     }
   },
+  // a weather boss swaps everything for its battle theme; o.id picks the key and colour
+  setBoss(on, o = {}) {
+    if (on === bossMood) return;
+    bossMood = on;
+    if (on) { bId = o.id || ''; bKey = BOSS_KEY[bId] || 0; B_STEP = 0.2; }
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (on) {
+      bstep = 0;
+      ramp(calmBus, 0, 0.3); ramp(gloomBus, 0, 0.1); ramp(rushBus, 0, 0.1);
+      ramp(bossBus, 1, 0.01);
+      if (pref.music && unlocked) { bossSting(t + 0.03); nextT = Math.max(nextT, t + 2.2); } // let the boom ring before the drums start
+    } else {
+      ramp(bossBus, 0, 0.8);
+      if (gloomMood) ramp(gloomBus, 1, 0.6);
+      else if (rushMood) { rstep = Math.ceil(rstep / 8) * 8; ramp(rushBus, 1, 0.6); }
+      else { step = Math.ceil(step / 8) * 8; ramp(calmBus, 1, 1.6); }
+    }
+  },
+  // the last seconds of a boss fight: the drums speed up
+  bossHurry(on) { B_STEP = on ? 0.16 : 0.2; },
   // a cloud rush swaps the music box for its own upbeat festival tune (a gloom cloud still wins while it's about)
   setRush(on) {
     if (on === rushMood) return;
     rushMood = on;
-    if (!ctx || gloomMood) return; // the gloom theme hands back to whichever is right when it ends
+    if (!ctx || gloomMood || bossMood) return; // the gloom theme hands back to whichever is right when it ends
     const t = ctx.currentTime;
     if (on) {
       rstep = 0;
