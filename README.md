@@ -40,6 +40,16 @@ A watercolour picture-book game for the browser. Mostly relaxed, now and then a 
 | 🌠 流星雨 Meteor shower | ✨ 星尘 + 💧 水汽 | Lv 8 |
 | 🌙 月虹 Moonbow | ✨ 星尘 + 🌈 彩虹 (three merges!) | Lv 8 |
 
+**🏆 Legendary weathers** (a third layer of recipes: two hard weathers bumped together once more)
+
+| Legendary weather | Recipe | Unlocks |
+| --- | --- | --- |
+| 🏙️ 海市蜃楼 Mirage | 🥵 热浪 + 🌈 彩虹 | Lv 15 |
+| 🌃 星河 Galaxy | 🌌 极光 + 🌠 流星雨 | Lv 16 |
+| 💎 钻石星尘 Diamond dust | 🧊 冰雹 + 🌌 极光 | Lv 17 |
+| 🎀 霓霞 Silk dusk | 🌙 月虹 + 🌅 彩霞 | Lv 18 |
+| 🧵 天锦 Sky brocade | 🌃 星河 + 🎀 霓霞 (the hardest of all) | Lv 20 |
+
 Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, ⚡ 电荷 at Lv 4, 🏜️ 沙尘 at Lv 6, ✨ 星尘 at Lv 8.
 
 </details>
@@ -51,13 +61,13 @@ Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, �
 | Button | What it opens |
 | --- | --- |
 | 📋 **Today** | Daily tasks, check-in streak and the reward chest |
-| 📖 **Weather book** | Every weather you've made, with a picture recipe of the clouds to bump together. Each base cloud also shows the weathers it goes into |
-| 🏆 **Achievements** | 13 long-term goals (wishes, combos, gloom clouds, storms, balloons, Cloud Rushes, seasons, decorations and more), each with bronze, silver and gold coin rewards. Some tiers also unlock a decoration you can't buy. Reach gold to wear it as a title on its own ribbon under the village name, and gold in all of them for the Cloudweave master title. Titles come in five rarities (Fresh, Rare, Epic, Legendary, Mythic): the harder one is to earn, the more it shines, from a soft shimmer up to a rainbow border, a bobbing crown and sparkles |
+| 📖 **Weather book** | Every weather you've made, with a picture recipe of the clouds to bump together. Each base cloud also shows the weathers it goes into. Legendary weathers have their own gold section, with a riddle for each recipe until you find it |
+| 🏆 **Achievements** | 14 long-term goals (wishes, combos, gloom clouds, storms, balloons, Cloud Rushes, seasons, decorations and more), each with bronze, silver and gold coin rewards. Some tiers also unlock a decoration you can't buy. Reach gold to wear it as a title on its own ribbon under the village name, and gold in all of them for the Cloudweave master title. Titles come in five rarities (Fresh, Rare, Epic, Legendary, Mythic): the harder one is to earn, the more it shines, from a soft shimmer up to a rainbow border, a bobbing crown and sparkles |
 | 🏠 **Workshop** | A daily deal, upgrades that show exactly what the next level does, weather jars and village decorations |
 | ❓ **Guide** | The beginner's guide, again |
 | ⚙️ **Settings** | Language, account, music and sound, how to play |
 | ⛶ **Full screen** | The small round button under the bottle. One tap to go full screen, tap again to leave |
-| 🫙 **Weather jar** | Tap, pick any weather you have found, and it appears right away. Weathers a villager is waiting for are listed first. The hard ones (rainbow, aurora, hail, meteor shower, moonbow) take 2 jars. A jar costs 200 coins in the Workshop |
+| 🫙 **Weather jar** | Tap, pick any weather you have found, and it appears right away. Weathers a villager is waiting for are listed first. The hard ones (rainbow, aurora, hail, meteor shower, moonbow) take 2 jars, and a legendary weather takes 3. A jar costs 200 coins in the Workshop |
 
 A red number on a button means something is waiting for you: a reward to claim, a new weather to look at, or an upgrade you can afford.
 
@@ -74,7 +84,8 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | 📅 | **Daily sky** | Every day has its own twist (monsoon, rainbow festival, cold snap…) that changes clouds and rewards |
 | ✅ | **Daily tasks** | 3 random tasks a day, one free swap, and a 🎁 chest when all 3 are claimed |
 | 🔥 | **Check-in streak** | 7 days of rising rewards. Missing a day starts the streak again |
-| 📖 | **Weather book** | 12 weathers and 6 base clouds to collect. Each new one pops up with an animated card and a coin reward |
+| 📖 | **Weather book** | 12 weathers, 5 legendary weathers and 6 base clouds to collect. Each new one pops up with an animated card and a coin reward |
+| 🌟 | **Legendary weathers** | From Lv 15, five rare weathers made from two hard ones. A legendary cloud is bigger, glows gold and sinks slowly. Sending one down sets off a flash, a pillar of light onto the house and its name in gold, and the whole sky changes for about 12 seconds: a far town floating over the hills (Mirage), a milky way with shooting stars (Galaxy), glittering ice and a halo round the sun (Diamond dust), silk ribbons of light (Silk dusk), or a brocade woven across the sky (Sky brocade). Now and then a villager wishes for one you have found: a gold bubble that waits twice as long and pays a weather jar on top |
 | ⏱️ | **Rising pressure** | The higher your village, the shorter each wish's timer and the more houses wish at once |
 | 🌀 | **Turbulence** | From Lv 3, a swirl flings nearby clouds about. Watch for the red warning ring! Higher levels bring up to three at once |
 | ⛈️ | **Storm** | From Lv 8, a gloom cloud sometimes brings a storm. A few seconds later, gusts come after it and each one tears off a piece. Guard your clouds, then tap the gloom cloud away yourself for double coins |

@@ -58,7 +58,7 @@ const QN = { fulfill: [6, 12, 20], make: [2, 3, 5], combo: [3, 5, 8], coins: [80
 const QR = [30, 55, 90];
 const BOTTLE_PRICE = 200;
 // the hard weathers (multi-step or rare: rainbow, aurora, hail, meteor shower, moonbow) take two weather jars
-const jarCost = w => (SLOW_W.includes(w) ? 2 : 1);
+const jarCost = w => (isLeg(w) ? 3 : SLOW_W.includes(w) ? 2 : 1); // a legendary weather takes three
 
 const pad = n => String(n).padStart(2, '0');
 const dk = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -317,6 +317,7 @@ function resolve(p) {
     l.bounce = 1;
     fx.push({ k: 'ring', x, y: baseY, t: 0, max: 0.7, c: '#f2cf5b', r: 70 * sc, flat: true });
     if (p.type === 'rainbow') fx.push({ k: 'bow', x, y: baseY, t: 0, max: 2.4 });
+    if (isLeg(p.type)) { S.bottle++; floatT(x, y + 40, t('bottleN', { n: 1 }), '#3a6fa8', 14); } // a legendary wish also gives a weather jar
     bump('fulfill'); bump('coins', v); bump('combo', combo);
     l.req = null; l.cool = (2 + rand() * 4) * coolMul();
     if (S.tut === 1) { S.tut = 2; tipT = 9; }
@@ -341,9 +342,12 @@ function newReq(i) {
   if (mod() === 'rainbow') w.rainbow = 3;
   for (const k in w) if (T[k].lv > S.lv) delete w[k];
   envWish(w);
-  const type = wpick(w);
-  // higher village level: wishes run out faster (down to 55% of the time)
-  const dur = (32 + rand() * 18 + (SLOW_W.includes(type) ? 15 : 0) + (type === 'moonbow' ? 10 : 0)) * Math.max(0.55, 1 - (S.lv - 1) * 0.045);
+  // now and then a legendary wish: only for one already found, and one house at a time
+  const legs = LEG.filter(k => S.found[k] && T[k].lv <= S.lv);
+  const leg = legs.length && !L.slice(0, N).some(l => l.req && isLeg(l.req.type)) && rand() < 0.08;
+  const type = leg ? legs[Math.floor(rand() * legs.length)] : wpick(w);
+  // higher village level: wishes run out faster (down to 55% of the time); a legendary wish waits twice as long
+  const dur = (32 + rand() * 18 + (SLOW_W.includes(type) ? 15 : 0) + (type === 'moonbow' ? 10 : 0)) * Math.max(0.55, 1 - (S.lv - 1) * 0.045) * (leg ? 2 : 1);
   L[i].req = { type, t: dur, max: dur, age: 0 };
   helpT = Math.min(helpT, 0.8); // check soon whether the sky has what this wish needs
 }
@@ -1312,8 +1316,12 @@ function drawBubble(i) {
   const a = Math.min(1, r.age / 0.5), pop = a < 1 ? 1 - Math.cos(a * Math.PI * 2.5) * (1 - a) : 1;
   g.save();
   g.translate(x, y + Math.sin(clock * 2 + i) * 2); g.rotate(urgent ? Math.sin(clock * 14) * 0.08 : 0); g.scale(pop, pop); g.translate(-x, -y);
-  g.fillStyle = 'rgba(255,250,240,.95)'; g.strokeStyle = 'rgba(70,55,40,.5)'; g.lineWidth = 1.3;
+  const leg = isLeg(r.type); // a legendary wish: a golden bubble with a glint going round
+  if (leg) { const gl = g.createRadialGradient(x, y, rad * 0.6, x, y, rad * 1.9); gl.addColorStop(0, 'rgba(255,214,94,.55)'); gl.addColorStop(1, 'rgba(255,214,94,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, y, rad * 1.9, 0, 6.283); g.fill(); }
+  g.fillStyle = leg ? 'rgba(255,246,220,.97)' : 'rgba(255,250,240,.95)'; g.strokeStyle = leg ? '#c9961c' : 'rgba(70,55,40,.5)'; g.lineWidth = leg ? 2 : 1.3;
   g.beginPath(); g.arc(x, y, rad, 0, 6.283); g.moveTo(x - 6, y + rad - 2); g.lineTo(x, y + rad + 9); g.lineTo(x + 6, y + rad - 2); g.fill(); g.stroke();
+  if (leg) { const a = clock * 2.2; sparkle(x + Math.cos(a) * (rad + 9), y + Math.sin(a) * (rad + 9), 3.2, '#f2c94c'); sparkle(x + Math.cos(a + 3.1) * (rad + 9), y + Math.sin(a + 3.1) * (rad + 9), 2.2, '#fff4c2'); }
   g.strokeStyle = urgent && Math.sin(clock * 10) > 0 ? '#c0392b' : T[r.type].d; g.lineWidth = 3.2; g.lineCap = 'round';
   g.beginPath(); g.arc(x, y, rad + 3.5, -1.5708, -1.5708 + 6.283 * f); g.stroke();
   glyph(r.type, x, y + 1, 22 * sc + 4, T[r.type].tc);
@@ -2354,7 +2362,7 @@ cv.addEventListener('pointercancel', e => { blow.delete(e.pointerId); extra.dele
 function openJar() {
   if (modalHold || paused || held) return;
   if (S.bottle <= 0) { toast(t('noBottle')); sfx('wrong'); return; }
-  const found = WEA.filter(w => S.found[w]);
+  const found = ALLW.filter(w => S.found[w]);
   if (!found.length) { toast(t('jarNone')); sfx('wrong'); return; }
   const wants = L.slice(0, N).filter(l => l.req).sort((a, b) => a.req.t - b.req.t).map(l => l.req.type);
   const list = [...new Set(wants.filter(w => S.found[w])), ...found.filter(w => !wants.includes(w))];
@@ -2364,7 +2372,7 @@ function openJar() {
   m.innerHTML = `<div class="card jarc" role="dialog" aria-modal="true" aria-labelledby="jarQ">
     <h2 id="jarQ">${t('jarT')}</h2><p>${t('jarD', { n: S.bottle })}</p>
     <div class="jarg">${list.map(w => { const n = jarCost(w), short = n > S.bottle;
-      return `<button type="button" class="jw${wants.includes(w) ? ' want' : ''}" data-w="${w}"${short ? ' disabled' : ''} aria-label="${wn(w)} · ${t('jarCost', { n })}">${n > 1 ? `<span class="jn">×${n}</span>` : ''}${cloudSVG(w, true)}<b>${wn(w)}</b>${wants.includes(w) ? `<em>${t('jarWant')}</em>` : ''}</button>`; }).join('')}</div>
+      return `<button type="button" class="jw${wants.includes(w) ? ' want' : ''}${isLeg(w) ? ' leg' : ''}" data-w="${w}"${short ? ' disabled' : ''} aria-label="${wn(w)} · ${t('jarCost', { n })}">${n > 1 ? `<span class="jn">×${n}</span>` : ''}${cloudSVG(w, true)}<b>${wn(w)}</b>${wants.includes(w) ? `<em>${t('jarWant')}</em>` : ''}</button>`; }).join('')}</div>
     <button type="button" class="wide" data-k="no">${t('jarNo')}</button></div>`;
   m.hidden = false;
   const done = w => {
@@ -2577,6 +2585,8 @@ const ACH = [
     i: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>' },
   { id: 'collect', n: [5, 10, 16], v: () => DECO.filter(o => decoOwn(o.id)).length,
     i: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-5h6v5M8 11h.01M16 11h.01"/>' },
+  { id: 'legend', n: [1, 3, 5], v: () => LEG.filter(w => S.found[w]).length,
+    i: '<path d="M12 3l2.2 4.6 5 .6-3.7 3.4 1 5L12 14.2 7.5 16.6l1-5L4.8 8.2l5-.6z"/><path d="M5 20c2.5-1.6 4.8-2.2 7-2.2s4.5.6 7 2.2"/>' },
   { id: 'grand', n: [1], pay: 5000, v: () => (ACH.every(a => a.id === 'grand' || claimed(a) >= a.n.length) ? 1 : 0),
     i: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/>' },
 ];
@@ -2586,7 +2596,7 @@ const reached = a => a.n.filter(n => a.v() >= n).length;
 const claimed = a => (S.ach && S.ach[a.id]) || 0;
 const achReady = () => ACH.filter(a => reached(a) > claimed(a)).length;
 // how rare each title is (1 fresh … 5 mythic): the harder the goal, the more the title shines
-const RAR = { seasons: 1, found: 1, storm: 2, zip: 2, combo: 2, collect: 2, wish: 3, gloom: 3, balloon: 3, rush: 3, master: 4, rich: 4, grand: 5 };
+const RAR = { seasons: 1, found: 1, storm: 2, zip: 2, combo: 2, collect: 2, wish: 3, gloom: 3, balloon: 3, rush: 3, master: 4, rich: 4, legend: 4, grand: 5 };
 const RAR_ICON = { 4: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
   5: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>' };
 const titleOk = id => { const a = ACH.find(x => x.id === id); return !!a && claimed(a) >= a.n.length; };
