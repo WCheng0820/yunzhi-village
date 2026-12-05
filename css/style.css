@@ -53,6 +53,14 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .env b{font-weight:700;margin-right:4px}
 .env[data-s=spring] b{color:#c9577a}.env[data-s=summer] b{color:#3f8f3a}.env[data-s=autumn] b{color:#b5562f}.env[data-s=winter] b{color:#3f7fb8}
 .env.bump{animation:bump .45s var(--ease)}
+/* the season pill is also a button: tap to hurry the season along */
+.env{cursor:pointer;transition:background .2s,transform .15s var(--ease),box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.env:hover{background:#fffaf0;box-shadow:0 2px 0 rgba(59,50,40,.12),0 0 0 3px rgba(201,138,18,.18)}
+.env:active{transform:scale(.95)}
+.env:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.env .sgo{flex:none;width:13px;height:13px;margin-left:7px;fill:none;stroke:var(--soft);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;animation:sgo 3.2s ease-in-out infinite}
+.env[data-s=spring] .sgo{stroke:#c9577a}.env[data-s=summer] .sgo{stroke:#3f8f3a}.env[data-s=autumn] .sgo{stroke:#b5562f}.env[data-s=winter] .sgo{stroke:#3f7fb8}
+@keyframes sgo{0%,80%,100%{transform:none}88%{transform:translateX(3px)}94%{transform:translateX(-1px)}}
 .mod.sea{background:linear-gradient(135deg,#e2f0d8,#f8ecd6)}
 .mod.sea[data-s=summer]{background:linear-gradient(135deg,#d6efe0,#fdf0c8)}
 .mod.sea[data-s=autumn]{background:linear-gradient(135deg,#f6e2c6,#f2d2b8)}

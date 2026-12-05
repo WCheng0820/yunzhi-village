@@ -2390,6 +2390,9 @@ function openJar() {
   (m.querySelector('.jw:not(:disabled)') || m.querySelector('[data-k]')).focus({ preventScroll: true });
 }
 $('#bottle').addEventListener('click', openJar);
+// the season pill at the top works as a shortcut to hurrying the season along
+$('#envc').addEventListener('click', askSeason);
+$('#envc').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askSeason(); } });
 
 /* ---------- panel ---------- */
 const pane = $('#pane'), sheet = $('#sheet'), setPane = $('#settings');
@@ -2755,6 +2758,10 @@ function renderTop() {
     addSt('sea', 0); S.stat.sea |= 1 << SEASONS.indexOf(season()); // for the four-seasons achievement
     const b = document.createElement('b'); b.textContent = t('sea.' + season());
     el.append(b, ' · ' + t('tod.' + tod()) + ' · ' + t('amb.' + amb));
+    // a little fast-forward mark: tapping the pill hurries the season along
+    el.insertAdjacentHTML('beforeend', '<svg class="sgo" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg>');
+    const go = t('seaSkip', { s: t('sea.' + nextSeason()) });
+    el.title = go; el.setAttribute('aria-label', el.textContent + ' · ' + go);
     if (!first) retrigger(el, 'bump');
   }
   const m = mod(), key = [S.lv, S.xp, m, goldOn(), lang(), S.title].join('|');
