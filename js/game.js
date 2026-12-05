@@ -950,11 +950,14 @@ const DECO = [
   { id: 'aurora', ach: ['master', 2], layer: 'back', k: 1.1, at: () => [lotX(3) + lw * 0.3, backY(0.45)], d: drawAuroraLamp },
   { id: 'stars', ach: ['combo', 2], layer: 'over', raw: true, d: drawStarChime },
   { id: 'cup', ach: ['rush', 2], layer: 'front', at: () => [lotX(3) + lw * 0.33, baseY], d: drawCup },
+  // a boss reward: raised the first time the chaos cloud king is beaten
+  { id: 'banner', boss: 'chaos', layer: 'back', k: 1, at: () => [lotX(N - 1) - lw * 0.42, backY(0.4)], d: drawVictory },
 ];
 const DECO_BY = Object.fromEntries(DECO.map(o => [o.id, o]));
 const decoOwn = id => {
   const o = DECO_BY[id]; if (!o) return false;
   if (o.ach) { const a = ACH.find(x => x.id === o.ach[0]); return claimed(a) >= o.ach[1]; }
+  if (o.boss) return !!(S.boss && S.boss[o.boss] && S.boss[o.boss].n);
   return !!(S.deco && S.deco[id]);
 };
 const decoOn = id => decoOwn(id) && !(S.deco && S.deco[id] === 2);
@@ -1229,6 +1232,21 @@ function drawFlag() {
   g.fillStyle = '#f2c94c'; g.beginPath();
   for (let k = 0; k < 10; k++) { const r = k % 2 ? 1.6 : 3.6, an = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(fx + 8 + Math.cos(an) * r, fy - 4 + Math.sin(an) * r); }
   g.fill();
+}
+// the victory banner: a tall swallowtail pennant in crimson and gold with a crown, for beating the chaos cloud king
+function drawVictory() {
+  g.fillStyle = 'rgba(60,90,40,.15)'; g.beginPath(); g.ellipse(0, 1, 9, 2.2, 0, 0, 6.283); g.fill();
+  inkPath('#7a5a3a', () => g.rect(-1.4, -66, 2.8, 66));
+  inkPath('#f2c94c', () => { g.moveTo(0, -73); g.lineTo(3, -67); g.lineTo(-3, -67); g.closePath(); });
+  const wv = (x, y) => [x, y + Math.sin(clock * 3.5 - x * 0.2) * (1.4 + AI.wind * 2) * (x / 30)];
+  const p = [[1, -64], [34, -62], [26, -53], [34, -44], [1, -42]].map(([x, y]) => wv(x, y));
+  inkPath('#b8282f', () => { g.moveTo(...p[0]); g.quadraticCurveTo(...wv(17, -65), ...p[1]); g.lineTo(...p[2]); g.lineTo(...p[3]); g.quadraticCurveTo(...wv(17, -42), ...p[4]); g.closePath(); });
+  g.strokeStyle = '#f2c94c'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(...wv(2, -61.5)); g.quadraticCurveTo(...wv(17, -63), ...wv(30, -60.5)); g.moveTo(...wv(2, -44.5)); g.quadraticCurveTo(...wv(17, -44.5), ...wv(30, -46)); g.stroke();
+  const [cx, cy] = wv(14, -53); // the crown
+  g.fillStyle = '#f2c94c'; g.strokeStyle = '#a8700c'; g.lineWidth = 0.8; g.beginPath();
+  g.moveTo(cx - 6, cy + 3.5); g.lineTo(cx - 6, cy - 2); g.lineTo(cx - 3, cy + 0.5); g.lineTo(cx, cy - 4); g.lineTo(cx + 3, cy + 0.5); g.lineTo(cx + 6, cy - 2); g.lineTo(cx + 6, cy + 3.5); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(cx, cy + 1.5, 1, 0, 6.283); g.fill();
+  const tw = Math.max(0, Math.sin(clock * 2.2)); if (tw > 0.6) sparkle(...wv(30, -60), 2.6 * tw, '#fff4c2');
 }
 // the weather master's stone lantern, its light slowly turning through aurora colours
 const auroraCol = () => { const p = clock * 0.35; return [Math.round(110 + 60 * Math.sin(p + 2)), Math.round(200 + 50 * Math.sin(p)), Math.round(190 + 60 * Math.sin(p + 4))].join(','); };
@@ -2315,6 +2333,7 @@ function bossWin() {
   q.phase = 'win'; q.t = 0; shake = 1;
   const pay = Math.round((50 + S.lv * 30) * q.max / 3 * (1 + quick * 0.8) * (b.pay || 1)); // faster wins pay up to 80% more
   const jars = 1 + (quick >= 0.4 ? 1 : 0) + (S.lv >= 9 ? 1 : 0) + (b.pay ? 1 : 0);
+  const first = !(S.boss[b.id] && S.boss[b.id].n);
   S.coins += pay; S.total += pay; S.bottle += jars;
   const rec = S.boss[b.id] || (S.boss[b.id] = { n: 0, b: 0 });
   rec.n++; rec.b = rec.b ? Math.min(rec.b, used) : used;
@@ -2323,6 +2342,8 @@ function bossWin() {
   setTimeout(() => flyCoins(W / 2, H * 0.4, pay), 1400);
   banner = { txt: t('bossWin', { b: bn(b) }), t: -1.3, max: 3, c: b.col };
   setTimeout(() => toast(t('bossWin', { b: bn(b) }), t('bossWinD', { s: used }) + ' · ' + t('coinsN', { n: pay }) + ' · ' + t('bottleN', { n: jars })), 3200); // after the banner
+  const deco = DECO.find(o => o.boss === b.id);
+  if (first && deco) setTimeout(() => { toast(t('decoUnlock', { d: t('dn.' + deco.id) }), t('dd.' + deco.id)); sfx('claim'); }, 5200);
   bossEnd(); mark();
 }
 // the final blow lands: it bursts apart in a shower of light
@@ -3274,7 +3295,18 @@ function dexHTML() {
     return `<div class="dc leg${k ? '' : ' unk'}${k && !S.dexSeen[w] ? ' new' : ''}${open ? '' : ' shut'}">${cloudSVG(w, k)}<b>${k ? wn(w) : t('unknown')}</b>${body}</div>`; }).join('');
   return `<h3>${t('weathers')} <small>${t('found', { n, m: WEA.length })}</small></h3><div class="dex">${wea}</div>
   <h3 class="legh">${t('legHead')} <small>${t('found', { n: ln, m: LEG.length })}</small></h3><p class="legp">${t('legHint')}</p><div class="dex">${leg}</div>
+  <h3 class="bossh">${t('bossHead')} <small>${t('bossCount', { n: BOSSES.filter(b => S.boss[b.id] && S.boss[b.id].n).length, m: BOSSES.length })}</small></h3><p class="legp">${t('bossHint')}</p><div class="dex">${bossDex()}</div>
   <h3>${t('baseClouds')}</h3><div class="dex">${base}</div>`;
+}
+// each boss: its portrait once met, the weathers it fears, how often it was beaten and the fastest win
+function bossDex() {
+  return BOSSES.map(b => {
+    const met = !!S.hint['b_' + b.id], rec = S.boss[b.id], open = b.lv <= S.lv;
+    const body = !open ? `<small>${t('lockLv', { n: b.lv })}</small>` : !met ? `<small>${t('bossMeet')}</small>`
+      : rec && rec.n ? `<small>${t('bossBeat', { n: rec.n })} · ${t('bossBest', { s: rec.b })}</small>` : `<small>${t('bossNone')}</small>`;
+    const weak = met ? `<div class="bwk">${bossWeak(b).map(w => `<span class="bw" style="--c:${T[w].d}">${wn(w)}</span>`).join('')}</div>` : '';
+    return `<div class="dc boss${met ? '' : ' unk'}" style="--bc:${b.col}"><img src="${portrait(b)}" alt=""><b>${met ? bn(b) : t('unknown')}</b>${body}${weak}</div>`;
+  }).join('');
 }
 
 /* ---------- workshop ---------- */
@@ -3301,6 +3333,7 @@ const UICON = {
   flag: '<path d="M6 21V3"/><path d="M6 4h12l-2.5 4L18 12H6"/><path d="M10 8.5h4"/>',
   aurora: '<path d="M7 21h10M10 21v-6h4v6M8 15h8M8.5 15V9h7v6M6 9h12l-3-4H9z"/><path d="M11 11h2v2h-2z"/>',
   stars: '<path d="M4 3h16M8 3v5M12 3v9M16 3v6"/><path d="m8 9 1 2 2 .3-1.5 1.4.4 2L8 13.8l-1.9.9.4-2L5 11.3 7 11z"/><path d="m16 10 .8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/>',
+  banner: '<path d="M6 21V3"/><path d="M6 4h13l-3 4.5L19 13H6"/><path d="m9.5 10.5 1-2.5 1.5 1.5L13.5 8l1 2.5z"/>',
   cup: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v3M8 21h8M9 17h6v4H9z"/>',
 };
 const icon = k => `<span class="uic" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${UICON[k]}</svg></span>`;
@@ -3331,10 +3364,11 @@ function decoRow(o) {
   const own = decoOwn(o.id), on = decoOn(o.id), hot = justUp === 'deco.' + o.id;
   const ctl = own
     ? `<button type="button" class="sw" role="switch" data-a="decoT" data-id="${o.id}" aria-checked="${on}" aria-label="${t('dn.' + o.id)} · ${t('decoShow')}"><i></i></button>`
-    : o.ach ? `<span class="dlock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`
+    : o.ach || o.boss ? `<span class="dlock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`
     : `<button data-a="deco" data-id="${o.id}" ${S.coins < o.c ? 'disabled' : ''} aria-label="${t('dn.' + o.id)} · ${t('coinsN', { n: o.c })}">${price(o.c)}</button>`;
-  const need = o.ach && !own ? `<small class="dneed">${t('decoNeed', { a: t('an.' + o.ach[0]), t: t('achTier' + o.ach[1]) })}</small>` : '';
-  return `<div class="uc deco${own ? ' own' : ''}${o.ach ? ' ex' : ''}${o.ach && !own ? ' locked' : ''}${hot ? ' just' : ''}">${icon(o.id)}<div class="ub"><div class="un"><b>${t('dn.' + o.id)}</b>${own ? `<small>${t(on ? 'decoOn' : 'decoOff')}</small>` : ''}</div><p class="ufx">${t('dd.' + o.id)}</p>${need}</div>${ctl}</div>`;
+  const ex = o.ach || o.boss;
+  const need = !ex || own ? '' : `<small class="dneed">${o.boss ? t('decoBoss', { b: bn(BOSS_BY[o.boss]) }) : t('decoNeed', { a: t('an.' + o.ach[0]), t: t('achTier' + o.ach[1]) })}</small>`;
+  return `<div class="uc deco${own ? ' own' : ''}${ex ? ' ex' : ''}${ex && !own ? ' locked' : ''}${hot ? ' just' : ''}">${icon(o.id)}<div class="ub"><div class="un"><b>${t('dn.' + o.id)}</b>${own ? `<small>${t(on ? 'decoOn' : 'decoOff')}</small>` : ''}</div><p class="ufx">${t('dd.' + o.id)}</p>${need}</div>${ctl}</div>`;
 }
 function shopHTML() {
   const rows = UPG.map(u => { const lv = S.up[u.id], cost = upCost(u), max = lv >= u.max, hot = justUp === u.id;
@@ -3351,9 +3385,9 @@ function shopHTML() {
   <div class="uc" data-k="jar">${icon('jar')}<div class="ub"><div class="un"><b>${t('bottleItem')}</b><small>×${S.bottle}</small></div><p class="ufx">${t('bottleD')}</p></div>
     <button data-a="bottle" ${S.coins < BOTTLE_PRICE ? 'disabled' : ''} aria-label="${t('bottleItem')} · ${t('coinsN', { n: BOTTLE_PRICE })}">${price(BOTTLE_PRICE)}</button></div>
   <h3>${t('decoHead')}</h3><p class="info dhint">${t('decoHint')}</p>
-  ${DECO.filter(o => !o.ach).map(decoRow).join('')}
+  ${DECO.filter(o => !o.ach && !o.boss).map(decoRow).join('')}
   <h3>${t('decoExHead')}</h3><p class="info dhint">${t('decoExHint')}</p>
-  ${DECO.filter(o => o.ach).map(decoRow).join('')}
+  ${DECO.filter(o => o.ach || o.boss).map(decoRow).join('')}
   <p class="info">${t('income', { n: income().toFixed(1) })}</p>
   <p class="info">${t('stats', { a: S.total, b: S.bestCombo })}</p>`;
 }
@@ -3389,6 +3423,8 @@ const ACH = [
     i: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-5h6v5M8 11h.01M16 11h.01"/>' },
   { id: 'legend', n: [1, 3, 5], v: () => LEG.filter(w => S.found[w]).length,
     i: '<path d="M12 3l2.2 4.6 5 .6-3.7 3.4 1 5L12 14.2 7.5 16.6l1-5L4.8 8.2l5-.6z"/><path d="M5 20c2.5-1.6 4.8-2.2 7-2.2s4.5.6 7 2.2"/>' },
+  { id: 'boss', n: [5, 25, 100], v: () => st('boss'),
+    i: '<path d="M6.5 10a5.5 5.5 0 0 1 11 0v3a5.5 5.5 0 0 1-11 0z"/><path d="M7 8 5 3.5l4 3M17 8l2-4.5-4 3M9.5 11l1.5 1M14.5 11 13 12M10 15.5h4"/>' },
   { id: 'grand', n: [1], pay: 5000, v: () => (ACH.every(a => a.id === 'grand' || claimed(a) >= a.n.length) ? 1 : 0),
     i: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/>' },
 ];
@@ -3398,7 +3434,7 @@ const reached = a => a.n.filter(n => a.v() >= n).length;
 const claimed = a => (S.ach && S.ach[a.id]) || 0;
 const achReady = () => ACH.filter(a => reached(a) > claimed(a)).length;
 // how rare each title is (1 fresh … 5 mythic): the harder the goal, the more the title shines
-const RAR = { seasons: 1, found: 1, storm: 2, zip: 2, combo: 2, collect: 2, wish: 3, gloom: 3, balloon: 3, rush: 3, master: 4, rich: 4, legend: 4, grand: 5 };
+const RAR = { seasons: 1, found: 1, storm: 2, zip: 2, combo: 2, collect: 2, wish: 3, gloom: 3, balloon: 3, rush: 3, boss: 3, master: 4, rich: 4, legend: 4, grand: 5 };
 const RAR_ICON = { 4: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
   5: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>' };
 const titleOk = id => { const a = ACH.find(x => x.id === id); return !!a && claimed(a) >= a.n.length; };

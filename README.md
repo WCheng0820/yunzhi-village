@@ -50,6 +50,17 @@ A watercolour picture-book game for the browser. Mostly relaxed, now and then a 
 | 🎀 霓霞 Silk dusk | 🌙 月虹 + 🌅 彩霞 | Lv 18 |
 | 🧵 天锦 Sky brocade | 🌃 星河 + 🎀 霓霞 (the hardest of all) | Lv 20 |
 
+**👹 Weather bosses**
+
+| Boss | Comes from | Weak to | Its move |
+| --- | --- | --- | --- |
+| 焦阳兽 Scorchmane | Lv 1 | 🌧️ Rain, ❄️ Snow | Fireballs dry water clouds into warm air |
+| 冰霜巨人 Frost Giant | Lv 3 | ☀️ Sun, 🌫️ Fog, 🥵 Heatwave | Freezes a cloud for a few seconds |
+| 雷鸣龙 Thunder Dragon | Lv 5 | 🌈 Rainbow, 🌌 Aurora | Lightning splits a weather cloud back into its two clouds |
+| 沙暴蝎 Sandstorm Scorpion | Lv 7 | 🌧️ Rain, 🌅 Rosy glow | Dust hides part of the sky |
+| 夜魇 Nightmare | Lv 9 | 🌠 Meteor shower, 🌙 Moonbow | Turns the sky dark for a few seconds |
+| 混沌云王 Chaos Cloud King | Lv 15 | Legendary weathers (and the hardest ones until you have found two) | All of the above in turn. More time, double reward |
+
 Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, ⚡ 电荷 at Lv 4, 🏜️ 沙尘 at Lv 6, ✨ 星尘 at Lv 8.
 
 </details>
@@ -61,8 +72,8 @@ Base clouds: 💧 水汽 and 🔥 暖流 from the start, 🧊 寒流 at Lv 2, �
 | Button | What it opens |
 | --- | --- |
 | 📋 **Today** | Daily tasks, check-in streak and the reward chest |
-| 📖 **Weather book** | Every weather you've made, with a picture recipe of the clouds to bump together. Each base cloud also shows the weathers it goes into. Legendary weathers have their own gold section, with a riddle for each recipe until you find it |
-| 🏆 **Achievements** | 14 long-term goals (wishes, combos, gloom clouds, storms, balloons, Cloud Rushes, seasons, decorations and more), each with bronze, silver and gold coin rewards. Some tiers also unlock a decoration you can't buy. Reach gold to wear it as a title on its own ribbon under the village name, and gold in all of them for the Cloudweave master title. Titles come in five rarities (Fresh, Rare, Epic, Legendary, Mythic): the harder one is to earn, the more it shines, from a soft shimmer up to a rainbow border, a bobbing crown and sparkles |
+| 📖 **Weather book** | Every weather you've made, with a picture recipe of the clouds to bump together. Each base cloud also shows the weathers it goes into. Legendary weathers have their own gold section, with a riddle for each recipe until you find it. A boss section shows each boss you have met, its weaknesses, how often you beat it and your fastest win |
+| 🏆 **Achievements** | 15 long-term goals (wishes, combos, gloom clouds, storms, balloons, Cloud Rushes, bosses, seasons, decorations and more), each with bronze, silver and gold coin rewards. Some tiers also unlock a decoration you can't buy. Reach gold to wear it as a title on its own ribbon under the village name, and gold in all of them for the Cloudweave master title. Titles come in five rarities (Fresh, Rare, Epic, Legendary, Mythic): the harder one is to earn, the more it shines, from a soft shimmer up to a rainbow border, a bobbing crown and sparkles |
 | 🏠 **Workshop** | A daily deal, upgrades that show exactly what the next level does, weather jars and village decorations |
 | ❓ **Guide** | The beginner's guide, again |
 | ⚙️ **Settings** | Language, account, music and sound, how to play |
@@ -91,13 +102,14 @@ A red number on a button means something is waiting for you: a reward to claim, 
 | ⛈️ | **Storm** | From Lv 8, a gloom cloud sometimes brings a storm. A few seconds later, gusts come after it and each one tears off a piece. Guard your clouds, then tap the gloom cloud away yourself for double coins |
 | 😠 | **Gloom cloud** | From Lv 5, a grumpy cloud drifts in and swallows other clouds. Blow clouds away from it, or tap it to chase it off for 🪙. It starts at 3 taps and grows bigger and tougher as your village levels up |
 | 💨 | **Zippy gloom cloud** | From Lv 7, some gloom clouds come as a small violet one that darts about the sky and eats clouds on the way. It takes twice the taps, but each tap knocks it back and slows it so you can follow up. Catch it within 20 seconds for three times the coins and a chance of a weather jar, or it slips away |
+| 👹 | **Weather bosses** | About every 6 to 8 minutes a great weather beast comes. The sky darkens and shakes, and its own battle music starts. While it is here every wish turns into a weather it fears, and each one you deliver strikes it once. Strike it enough times before the clock runs out (3 strikes at Lv 1, up to 10 later) for lots of coins and weather jars, and more for a quick win. It fights back by shielding houses (one more delivery breaks a shield) and with its own move. Run out of time and nothing is lost: it just laughs and leaves. Never during a gloom cloud or a Cloud Rush |
 | ⚡ | **Cloud Rush** | Every so often the whole village wishes at once: the sky glows gold, wishes run out faster, more houses wish and clouds pour in, but every wish pays ×1.5 or more. It comes more often and moves faster as you level up |
 | 🛠️ | **Workshop** | Stronger wind, more clouds, richer houses, slower falling weather, and 🫙 weather jars |
 | 💤 | **Offline income** | Your village keeps earning while you're away: the first hour in full, then slower and slower, up to 8 hours. You get half when you come back. Grant 3 wishes within 3 minutes for the other half, with every wish paying ×1.5 meanwhile |
 | 🏆 | **Achievements & titles** | Goals for long-time players, from 100 wishes up to 5000 wishes and a million coins earned. Each tier pays coins, and gold unlocks a title shown in full under the village name, with animated effects that get flashier the rarer it is |
-| 🌷 | **Decorations** | Spend coins to dress up the village: a flower bed, scarecrow, wind chime, snowman, street lamp, pond, lantern string, stone bridge, four-season tree, observatory and golden windmill sails (300 – 20 000 🪙). Each has its own spot, changes with the seasons, and the lamps and lanterns glow at night. Switch any of them off in the Workshop. Five more can't be bought, only earned from goals: a rainbow arch over the village, a gloom buster flag, an aurora lantern, a star chime and a rush trophy |
+| 🌷 | **Decorations** | Spend coins to dress up the village: a flower bed, scarecrow, wind chime, snowman, street lamp, pond, lantern string, stone bridge, four-season tree, observatory and golden windmill sails (300 – 20 000 🪙). Each has its own spot, changes with the seasons, and the lamps and lanterns glow at night. Switch any of them off in the Workshop. Six more can't be bought, only earned: a rainbow arch over the village, a gloom buster flag, an aurora lantern, a star chime and a rush trophy from goals, and a victory banner for beating the Chaos Cloud King |
 | 🎈 | **Hot-air balloons** | They drift by now and then. Tap one for a gift! |
-| 🎵 | **Music & sound** | Each season has its own soundtrack: a spring music box with birdsong, a summer marimba with a shaker, an autumn guitar with rustling wind, and a winter celesta with sleigh bells. A Cloud Rush brings its own upbeat festival tune with a catchy lead, and a gloom cloud its own battle theme. There are also rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
+| 🎵 | **Music & sound** | Each season has its own soundtrack: a spring music box with birdsong, a summer marimba with a shaker, an autumn guitar with rustling wind, and a winter celesta with sleigh bells. A Cloud Rush brings its own upbeat festival tune with a catchy lead, a gloom cloud its own battle theme, and a boss a war-drum march in its own key that speeds up in the last seconds. There are also rain and wind sounds, and effects for everything you do. Turn music or effects off, or change the volume, in ⚙️ Settings |
 
 ---
 
