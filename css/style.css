@@ -239,27 +239,15 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tchips button{min-height:34px;border-radius:999px;padding:0 12px;font-size:13px}
 .tchips button.on{background:var(--ink);border-color:var(--ink);color:#fffaf0}
 .ttls small{display:block;font-size:12px;color:var(--soft);margin-top:6px}
-.ac{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;background:#fff}
-.ac.ready{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,138,18,.15);background:linear-gradient(135deg,#fff8e4,#fff 60%)}
-.ac.done{background:var(--paper)}
-.aic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#f3ead8}
-.aic svg{width:24px;height:24px;fill:none;stroke:#8a6a3a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ac.ready .aic{background:#fbe9b8}.ac.ready .aic svg{stroke:#a8700c}
-.ac.done .aic{background:#f6e3a6}.ac.done .aic svg{stroke:#8a5a08}
-.ac .ab{flex:1;min-width:0}
 .an{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .an b{font-size:15px}
-.ab>small{display:block;font-size:12px;color:var(--soft);line-height:1.35;margin-top:2px}
 .mds{display:inline-flex;gap:3px}
 .md{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper2)}
 .md.t1.on{background:#c98a5a;border-color:#a86a3a}.md.t2.on{background:#c7ced6;border-color:#98a2ad}.md.t3.on{background:#f2c94c;border-color:#c99a12}
 .md.ready{border-color:var(--gold);animation:pulse 1.4s ease-in-out infinite}
 .abar{height:6px;border-radius:3px;background:var(--paper2);margin:6px 0 2px;overflow:hidden}
 .abar i{display:block;height:100%;border-radius:3px;background:var(--leaf);transition:width .4s}
-.ac.ready .abar i,.ac.done .abar i{background:var(--gold)}
 .anum{font-size:11px !important}
-.ac button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:2px;font-weight:700}
-.adone{flex:none;font-style:normal;font-size:12px;color:var(--gold);font-weight:700}
 /* title chips carry a small rarity tag */
 .tchips button[data-r]{display:inline-flex;align-items:center;gap:6px}
 .tchips button small{display:inline-block;margin:0;font-size:10px;line-height:1.5;padding:0 6px;border-radius:999px;color:#fff;font-weight:700;background:var(--rc)}
@@ -685,3 +673,24 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .bwk{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:4px}
 .bwk .bw{font-size:11px;padding:0 6px}
 .bossh{color:#8a2f8f}
+
+/* achievements as cards, like the weather book: each goal has its own painted medal, its rim the tier won */
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.acard{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;border:1.5px solid var(--line);border-radius:14px;padding:10px;background:#fff;transition:transform .25s var(--ease)}
+.acard:hover{transform:translateY(-3px) rotate(-1deg)}
+.acard img{display:block;width:88px;height:88px;margin:0 auto 4px}
+.acard:not(.none) img{animation:float 3s ease-in-out infinite}
+.acard.none img{filter:grayscale(.85) opacity(.6)}
+.acard b{display:block;font-size:15px;line-height:1.25}
+.acard .mds{margin:4px 0 3px}
+.acard small{display:block;font-size:12px;color:var(--soft);line-height:1.35}
+.acard .adesc{flex:1}
+.acard .abar{align-self:stretch;margin:8px 0 2px}
+.acard.ready{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,138,18,.15);background:linear-gradient(160deg,#fff8e4,#fff 60%)}
+.acard.ready img{filter:drop-shadow(0 0 7px rgba(242,201,76,.85))}
+.acard.done{border-color:#e0b54a;background:linear-gradient(160deg,#fffbea,#fff 60%)}
+.acard.done::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) 0 0/300% 100% no-repeat;animation:tsweep 4s ease-in-out infinite}
+.acard.ready .abar i,.acard.done .abar i{background:var(--gold)}
+.acard button{align-self:stretch;margin-top:6px;display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;font-weight:700}
+.adone{display:block;margin-top:6px;font-style:normal;font-size:12px;color:var(--gold);font-weight:700}
+@media (prefers-reduced-motion:reduce){.acard img{animation:none !important}.acard.done::after{animation:none}}

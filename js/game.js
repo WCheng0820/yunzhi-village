@@ -3399,34 +3399,21 @@ const st = k => (S.stat && S.stat[k]) || 0;
 const addSt = (k, n = 1) => { S.stat = S.stat || {}; S.stat[k] = st(k) + n; };
 const bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 const ACH = [
-  { id: 'wish', n: [100, 1000, 5000], v: () => S.lots.reduce((a, b) => a + b, 0),
-    i: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>' },
-  { id: 'combo', n: [10, 20, 30], v: () => S.bestCombo, i: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>' },
-  { id: 'gloom', n: [10, 100, 500], v: () => st('gloom'),
-    i: '<path d="M7 18a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 17 18z"/><path d="M9.5 12.5l2 1.2M14.5 12.5l-2 1.2"/>' },
-  { id: 'storm', n: [1, 10, 50], v: () => st('storm'),
-    i: '<path d="M7 15a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 17 15"/><path d="M12.5 12 10 16.5h3l-1.5 4.5"/>' },
-  { id: 'zip', n: [1, 10, 50], v: () => st('zip'),
-    i: '<path d="M8 16a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 18 16z"/><path d="M2 10h3M1 13h4M3 16h3"/>' },
-  { id: 'found', n: [6, 9, 12], v: () => WEA.filter(w => S.found[w]).length,
-    i: '<path d="M3 5c3-1.4 6-1.4 9 1 3-2.4 6-2.4 9-1v14c-3-1.4-6-1.4-9 1-3-2.4-6-2.4-9-1z"/><path d="M12 6v14"/>' },
-  { id: 'master', n: [1, 10, 30], v: () => Math.min(...WEA.map(w => S.made[w] || 0)),
-    i: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>' },
-  { id: 'rich', n: [1e4, 1e5, 1e6], v: () => S.total,
-    i: '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>' },
-  { id: 'balloon', n: [5, 25, 100], v: () => st('balloon'),
-    i: '<path d="M12 3a6 6 0 0 1 6 6c0 4-3.5 7-6 8-2.5-1-6-4-6-8a6 6 0 0 1 6-6z"/><path d="M10 18.5h4l-1 2.5h-2z"/>' },
-  { id: 'rush', n: [5, 25, 100], v: () => st('rush'), i: '<path d="M4 6l7 6-7 6M12 6l7 6-7 6"/>' },
-  { id: 'seasons', n: [4], v: () => bits(st('sea')),
-    i: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>' },
-  { id: 'collect', n: [5, 10, 16], v: () => DECO.filter(o => decoOwn(o.id)).length,
-    i: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-5h6v5M8 11h.01M16 11h.01"/>' },
-  { id: 'legend', n: [1, 3, 5], v: () => LEG.filter(w => S.found[w]).length,
-    i: '<path d="M12 3l2.2 4.6 5 .6-3.7 3.4 1 5L12 14.2 7.5 16.6l1-5L4.8 8.2l5-.6z"/><path d="M5 20c2.5-1.6 4.8-2.2 7-2.2s4.5.6 7 2.2"/>' },
-  { id: 'boss', n: [5, 25, 100], v: () => st('boss'),
-    i: '<path d="M6.5 10a5.5 5.5 0 0 1 11 0v3a5.5 5.5 0 0 1-11 0z"/><path d="M7 8 5 3.5l4 3M17 8l2-4.5-4 3M9.5 11l1.5 1M14.5 11 13 12M10 15.5h4"/>' },
-  { id: 'grand', n: [1], pay: 5000, v: () => (ACH.every(a => a.id === 'grand' || claimed(a) >= a.n.length) ? 1 : 0),
-    i: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/>' },
+  { id: 'wish', n: [100, 1000, 5000], v: () => S.lots.reduce((a, b) => a + b, 0) },
+  { id: 'combo', n: [10, 20, 30], v: () => S.bestCombo },
+  { id: 'gloom', n: [10, 100, 500], v: () => st('gloom') },
+  { id: 'storm', n: [1, 10, 50], v: () => st('storm') },
+  { id: 'zip', n: [1, 10, 50], v: () => st('zip') },
+  { id: 'found', n: [6, 9, 12], v: () => WEA.filter(w => S.found[w]).length },
+  { id: 'master', n: [1, 10, 30], v: () => Math.min(...WEA.map(w => S.made[w] || 0)) },
+  { id: 'rich', n: [1e4, 1e5, 1e6], v: () => S.total },
+  { id: 'balloon', n: [5, 25, 100], v: () => st('balloon') },
+  { id: 'rush', n: [5, 25, 100], v: () => st('rush') },
+  { id: 'seasons', n: [4], v: () => bits(st('sea')) },
+  { id: 'collect', n: [5, 10, 16], v: () => DECO.filter(o => decoOwn(o.id)).length },
+  { id: 'legend', n: [1, 3, 5], v: () => LEG.filter(w => S.found[w]).length },
+  { id: 'boss', n: [5, 25, 100], v: () => st('boss') },
+  { id: 'grand', n: [1], pay: 5000, v: () => (ACH.every(a => a.id === 'grand' || claimed(a) >= a.n.length) ? 1 : 0) },
 ];
 const ACH_PAY = [150, 500, 1500], ACH_ONE = 800; // coins for bronze, silver, gold; a one-step goal pays ACH_ONE
 const achPay = (a, k) => a.pay || (a.n.length === 1 ? ACH_ONE : ACH_PAY[k]);
@@ -3455,6 +3442,219 @@ function achDecoHTML(a) {
   const got = claimed(a) >= o.ach[1];
   return `<small class="arew${got ? ' got' : ''}">${t(got ? 'achDecoGot' : 'achDeco', { d: t('dn.' + o.id), t: t('achTier' + o.ach[1]) })}</small>`;
 }
+// each achievement's own painted medal: a little watercolour scene in a round frame whose rim shows the tier won
+const PI2 = Math.PI * 2;
+const ACH_SKY = {
+  wish: ['#fff0e6', '#f4ad9a'], combo: ['#eeeaff', '#8d86d6'], gloom: ['#e6e9ef', '#8b93a6'], storm: ['#a9b3cc', '#434c6e'],
+  zip: ['#e3f4ff', '#7db8e4'], found: ['#fff4d6', '#e5bb6e'], master: ['#ecf8ee', '#86c494'], rich: ['#fff8dc', '#eec453'],
+  balloon: ['#e4f3ff', '#94caee'], rush: ['#fff0d8', '#ef9554'], seasons: ['#fff', '#fff'], collect: ['#ffeeda', '#efb27a'],
+  legend: ['#3a3f86', '#161a3e'], boss: ['#8a3a34', '#2a1520'], grand: ['#fff5cc', '#e2a92e'],
+};
+// tier rims: not yet, bronze, silver, gold
+const ACH_RIM = [['#efe6d4', '#c9bba2'], ['#f0b98a', '#94552a'], ['#ffffff', '#8c97a4'], ['#fff0a0', '#b17c08']];
+function acCloud(x, cx, cy, s, fill, a = 1) {
+  x.save(); x.globalAlpha *= a; x.fillStyle = fill; x.beginPath();
+  for (const [dx, dy, r] of [[-0.55, 0.12, 0.42], [0, -0.18, 0.55], [0.55, 0.1, 0.4], [-0.2, 0.25, 0.4], [0.25, 0.25, 0.4]]) { x.moveTo(cx + dx * s + r * s, cy + dy * s); x.arc(cx + dx * s, cy + dy * s, r * s, 0, PI2); }
+  x.fill(); x.restore();
+}
+function acStar(x, cx, cy, r, fill, n = 5, k = 0.45) {
+  x.fillStyle = fill; x.beginPath();
+  for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r * k : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+  x.closePath(); x.fill();
+}
+function acSpark(x, cx, cy, r, c = '#fff') { x.save(); x.globalAlpha *= 0.9; acStar(x, cx, cy, r, c, 4, 0.22); x.restore(); }
+function acBolt(x, cx, cy, s, fill = '#ffd84a', edge = '#c98a12') {
+  x.beginPath(); x.moveTo(cx + 2 * s, cy - 14 * s); x.lineTo(cx - 6 * s, cy + 1 * s); x.lineTo(cx - 0.5 * s, cy + 1 * s); x.lineTo(cx - 3 * s, cy + 14 * s);
+  x.lineTo(cx + 7 * s, cy - 3 * s); x.lineTo(cx + 1 * s, cy - 3 * s); x.lineTo(cx + 4 * s, cy - 14 * s); x.closePath();
+  x.fillStyle = fill; x.fill(); x.lineWidth = 1.2; x.strokeStyle = edge; x.stroke();
+}
+function acPoly(x, pts, fill, stroke, lw = 1.2) {
+  x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath();
+  if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.lineWidth = lw; x.strokeStyle = stroke; x.stroke(); }
+}
+function acCoin(x, cx, cy, r) {
+  x.fillStyle = '#b9850f'; x.beginPath(); x.ellipse(cx, cy + 2, r, r * 0.42, 0, 0, PI2); x.fill();
+  const gr = x.createLinearGradient(cx - r, cy, cx + r, cy); gr.addColorStop(0, '#ffe68a'); gr.addColorStop(1, '#e0a822');
+  x.fillStyle = gr; x.beginPath(); x.ellipse(cx, cy, r, r * 0.42, 0, 0, PI2); x.fill();
+  x.strokeStyle = 'rgba(150,100,10,.55)'; x.lineWidth = 0.8; x.beginPath(); x.ellipse(cx, cy, r * 0.62, r * 0.25, 0, 0, PI2); x.stroke();
+}
+function acHouse(x, cx, by, w, h, wall, roof) {
+  x.fillStyle = wall; x.fillRect(cx - w / 2, by - h, w, h);
+  acPoly(x, [[cx - w / 2 - 3, by - h], [cx, by - h - w * 0.55], [cx + w / 2 + 3, by - h]], roof);
+  x.fillStyle = '#ffe9a8'; x.fillRect(cx - w * 0.16, by - h * 0.62, w * 0.32, h * 0.3);
+}
+const ACH_ART = {
+  wish(x) {
+    x.fillStyle = '#9cc98a'; x.beginPath(); x.ellipse(0, 50, 60, 24, 0, 0, PI2); x.fill();
+    acHouse(x, -10, 34, 26, 18, '#fbf1df', '#d9694f');
+    x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(-4, 4); x.quadraticCurveTo(4, -2, 10, -6); x.stroke(); x.setLineDash([]);
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.arc(14, -16, 17, 0, PI2); x.fill();
+    x.strokeStyle = 'rgba(217,105,79,.35)'; x.lineWidth = 1.5; x.stroke();
+    const heart = (cx, cy, s, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(cx, cy + 6 * s); x.bezierCurveTo(cx - 12 * s, cy - 2 * s, cx - 6 * s, cy - 11 * s, cx, cy - 4 * s); x.bezierCurveTo(cx + 6 * s, cy - 11 * s, cx + 12 * s, cy - 2 * s, cx, cy + 6 * s); x.fill(); };
+    heart(14, -15, 1, '#e0566a'); heart(-24, -22, 0.4, '#f08aa0'); heart(34, 8, 0.35, '#f08aa0');
+    acSpark(x, -30, -4, 4); acSpark(x, 30, -32, 3.5);
+  },
+  combo(x) {
+    acCloud(x, -24, 18, 13, '#fff', 0.85); acCloud(x, 22, -22, 12, '#fff', 0.85); acCloud(x, 26, 20, 10, '#fff', 0.6);
+    x.strokeStyle = 'rgba(255,230,120,.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-24, 14); x.lineTo(-6, 4); x.moveTo(6, -6); x.lineTo(20, -18); x.stroke();
+    acBolt(x, 0, 0, 1.55);
+    for (const [a, b, r] of [[-14, -20, 5], [16, 8, 4], [-30, -6, 3], [34, -4, 3.5]]) acSpark(x, a, b, r, '#fff6c0');
+  },
+  gloom(x) {
+    acCloud(x, -8, 6, 26, '#5d6273'); acCloud(x, -14, 0, 14, '#71768a', 0.7);
+    x.strokeStyle = '#2c2f3a'; x.lineWidth = 2.2; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(-22, -2); x.lineTo(-14, 2); x.moveTo(2, -2); x.lineTo(-6, 2); x.stroke();
+    x.beginPath(); x.arc(-10, 18, 5, Math.PI * 1.1, Math.PI * 1.9); x.stroke();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(-17, 6, 2, 0, PI2); x.arc(-3, 6, 2, 0, PI2); x.fill();
+    acStar(x, 24, -16, 15, '#ffe27a', 8, 0.42); acStar(x, 24, -16, 7, '#fff', 8, 0.5);
+    for (const [a, b] of [[34, 6], [8, -34], [38, -30]]) acSpark(x, a, b, 4, '#fff3b0');
+    x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(8, -6); x.lineTo(14, -10); x.moveTo(12, 0); x.lineTo(18, -2); x.stroke();
+  },
+  storm(x) {
+    x.strokeStyle = 'rgba(150,190,240,.8)'; x.lineWidth = 1.6; x.lineCap = 'round';
+    for (let i = 0; i < 9; i++) { const a = -34 + i * 8.5, b = 6 + (i % 3) * 6; x.beginPath(); x.moveTo(a, b); x.lineTo(a - 4, b + 12); x.stroke(); }
+    acCloud(x, 0, -14, 30, '#3c4258'); acCloud(x, -10, -20, 16, '#555c78', 0.8);
+    acBolt(x, 4, 14, 1.4);
+    x.save(); x.globalAlpha = 0.25; x.fillStyle = '#fff6b0'; x.beginPath(); x.arc(4, 14, 22, 0, PI2); x.fill(); x.restore();
+  },
+  zip(x) {
+    x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineCap = 'round';
+    for (const [y, l, w] of [[-14, 30, 3], [-2, 40, 3.4], [10, 26, 2.6], [20, 18, 2]]) { x.lineWidth = w; x.beginPath(); x.moveTo(-40, y); x.lineTo(-40 + l, y); x.stroke(); }
+    acCloud(x, 14, 0, 24, '#fff');
+    x.fillStyle = '#7db8e4'; x.beginPath(); x.arc(8, -2, 2.2, 0, PI2); x.arc(20, -2, 2.2, 0, PI2); x.fill();
+    x.strokeStyle = '#7db8e4'; x.lineWidth = 1.6; x.beginPath(); x.arc(14, 4, 4, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1.5; x.beginPath(); x.arc(-20, 28, 9, Math.PI, Math.PI * 2.4); x.stroke();
+  },
+  found(x) {
+    x.fillStyle = 'rgba(120,70,20,.25)'; x.beginPath(); x.ellipse(0, 30, 40, 7, 0, 0, PI2); x.fill();
+    acPoly(x, [[0, -10], [-38, -16], [-38, 24], [0, 30]], '#fffaf0', '#b08a52');
+    acPoly(x, [[0, -10], [38, -16], [38, 24], [0, 30]], '#fff5e2', '#b08a52');
+    x.strokeStyle = '#b08a52'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(0, -10); x.lineTo(0, 30); x.stroke();
+    acCloud(x, -19, 2, 9, '#8fc1ec'); acCloud(x, 19, -2, 8, '#f2b54a'); acCloud(x, 21, 14, 6, '#b8a0e0');
+    x.strokeStyle = 'rgba(176,138,82,.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-30, 16); x.lineTo(-8, 19); x.moveTo(-30, 20); x.lineTo(-14, 22); x.stroke();
+    for (const [a, b, r] of [[-24, -30, 4], [10, -34, 5], [30, -28, 3]]) acSpark(x, a, b, r, '#fff');
+  },
+  master(x) {
+    const cols = ['#e0566a', '#f29a3a', '#f2d24a', '#6cc070', '#4a90d9', '#8a5ad6'];
+    x.lineWidth = 4.2; cols.forEach((c, i) => { x.strokeStyle = c; x.beginPath(); x.arc(0, 30, 40 - i * 4.2, Math.PI, PI2); x.stroke(); });
+    acCloud(x, -36, 28, 11, '#fff'); acCloud(x, 36, 28, 11, '#fff');
+    acStar(x, 0, -6, 20, '#c98a12'); acStar(x, 0, -7, 17, '#ffd84a');
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(-5, -12, 4, 2.5, -0.6, 0, PI2); x.fill();
+  },
+  rich(x) {
+    for (const [cx, n] of [[-20, 4], [2, 6], [22, 3]]) for (let i = 0; i < n; i++) acCoin(x, cx, 30 - i * 6, 12);
+    acCoin(x, -28, -14, 9); acCoin(x, 26, -24, 8);
+    for (const [a, b, r] of [[-6, -30, 5], [34, -4, 4], [-36, 6, 3]]) acSpark(x, a, b, r, '#fff');
+  },
+  balloon(x) {
+    acCloud(x, -28, 24, 12, '#fff', 0.85); acCloud(x, 30, 10, 9, '#fff', 0.7);
+    x.save(); x.beginPath(); x.moveTo(0, 12); x.bezierCurveTo(-26, -2, -24, -38, 0, -38); x.bezierCurveTo(24, -38, 26, -2, 0, 12); x.clip();
+    const st = ['#e0566a', '#ffd84a', '#e0566a', '#ffd84a', '#e0566a'];
+    st.forEach((c, i) => { x.fillStyle = c; x.fillRect(-26 + i * 10.4, -40, 10.4, 54); });
+    x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.ellipse(-8, -24, 6, 10, 0.3, 0, PI2); x.fill();
+    x.restore();
+    x.strokeStyle = '#7a5a3a'; x.lineWidth = 1; x.beginPath(); x.moveTo(-6, 10); x.lineTo(-5, 20); x.moveTo(6, 10); x.lineTo(5, 20); x.stroke();
+    x.fillStyle = '#a8703a'; x.fillRect(-7, 20, 14, 9); x.strokeStyle = '#7a4a1a'; x.strokeRect(-7, 20, 14, 9);
+  },
+  rush(x) {
+    for (const [a, b, s] of [[-30, -26, 8], [30, -20, 7], [-32, 24, 7], [30, 26, 8]]) acCloud(x, a, b, s, '#fff', 0.8);
+    x.fillStyle = '#7a4a1a'; x.fillRect(-18, -32, 36, 5); x.fillRect(-18, 27, 36, 5);
+    acPoly(x, [[-14, -27], [14, -27], [2, 0], [14, 27], [-14, 27], [-2, 0]], 'rgba(255,255,255,.75)', '#7a4a1a');
+    acPoly(x, [[-8, -14], [8, -14], [1.5, -2], [-1.5, -2]], '#f2c94c');
+    acPoly(x, [[0, 13], [12, 26], [-12, 26]], '#f2c94c');
+    x.strokeStyle = '#f2c94c'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(0, -1); x.lineTo(0, 13); x.stroke();
+  },
+  seasons(x) {
+    const q = [['#f8cddc', -1, -1], ['#ffe28a', 1, -1], ['#f3b278', 1, 1], ['#d4e6f6', -1, 1]];
+    q.forEach(([c], i) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 60, Math.PI + i * Math.PI / 2, Math.PI + (i + 1) * Math.PI / 2); x.fill(); });
+    x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-50, 0); x.lineTo(50, 0); x.moveTo(0, -50); x.lineTo(0, 50); x.stroke();
+    for (let i = 0; i < 5; i++) { const a = i * PI2 / 5; x.fillStyle = '#e57a9a'; x.beginPath(); x.arc(-20 + Math.cos(a) * 5, -20 + Math.sin(a) * 5, 4, 0, PI2); x.fill(); }
+    x.fillStyle = '#fff3b0'; x.beginPath(); x.arc(-20, -20, 3, 0, PI2); x.fill();
+    x.strokeStyle = '#e8a01a'; x.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * PI2 / 8; x.beginPath(); x.moveTo(20 + Math.cos(a) * 10, -20 + Math.sin(a) * 10); x.lineTo(20 + Math.cos(a) * 14, -20 + Math.sin(a) * 14); x.stroke(); }
+    x.fillStyle = '#f2b020'; x.beginPath(); x.arc(20, -20, 8, 0, PI2); x.fill();
+    x.save(); x.translate(20, 20); x.rotate(-0.6); x.fillStyle = '#c8562a'; x.beginPath(); x.moveTo(0, -12); x.quadraticCurveTo(10, 0, 0, 12); x.quadraticCurveTo(-10, 0, 0, -12); x.fill();
+    x.strokeStyle = '#8a3412'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, -10); x.lineTo(0, 14); x.stroke(); x.restore();
+    x.strokeStyle = '#5a8ac0'; x.lineWidth = 1.8; x.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; x.beginPath(); x.moveTo(-20 + Math.cos(a) * 11, 20 + Math.sin(a) * 11); x.lineTo(-20 - Math.cos(a) * 11, 20 - Math.sin(a) * 11); x.stroke(); }
+  },
+  collect(x) {
+    x.fillStyle = '#8fbf7a'; x.beginPath(); x.ellipse(0, 52, 70, 26, 0, 0, PI2); x.fill();
+    x.fillStyle = '#5f9a5a'; x.beginPath(); x.arc(32, 14, 11, 0, PI2); x.fill(); x.fillStyle = '#7a4a2a'; x.fillRect(30.5, 22, 3, 10);
+    acHouse(x, -24, 34, 18, 14, '#fbf1df', '#4a8fd0'); acHouse(x, 2, 34, 22, 18, '#fff7e6', '#d9694f'); acHouse(x, 24, 36, 14, 10, '#fbf1df', '#9a62d6');
+    x.strokeStyle = 'rgba(90,60,40,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-42, -16); x.quadraticCurveTo(0, 2, 42, -16); x.stroke();
+    ['#e0566a', '#f2c94c', '#e0566a', '#f2c94c', '#e0566a'].forEach((c, i) => { const px = -28 + i * 14, py = -12 + Math.sin((i / 4) * Math.PI) * 7;
+      x.fillStyle = c; x.beginPath(); x.ellipse(px, py + 3, 3.4, 4.4, 0, 0, PI2); x.fill(); });
+    acSpark(x, -32, -30, 4); acSpark(x, 20, -32, 3);
+  },
+  legend(x) {
+    for (let i = 0; i < 18; i++) { const a = (i * 37) % 90 - 45, b = (i * 53) % 50 - 44; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(a, b, 1.3, 1.3); }
+    const band = (c, y, amp) => { const gr = x.createLinearGradient(0, y - 18, 0, y + 14); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = gr; x.beginPath(); x.moveTo(-60, y - 14); x.bezierCurveTo(-20, y - 14 - amp, 20, y - 14 + amp, 60, y - 18); x.lineTo(60, y + 12); x.bezierCurveTo(20, y + 12 + amp, -20, y + 12 - amp, -60, y + 10); x.fill(); };
+    band('rgba(90,230,160,.7)', -6, 12); band('rgba(170,110,240,.55)', -20, -10);
+    acPoly(x, [[-60, 50], [-28, 10], [-12, 26], [8, 2], [34, 30], [60, 16], [60, 50]], '#111430');
+    acPoly(x, [[8, 2], [2, 9], [8, 7], [14, 10]], 'rgba(255,255,255,.8)');
+    acStar(x, 22, -30, 9, '#ffe27a'); acSpark(x, 22, -30, 14, 'rgba(255,240,180,.55)');
+  },
+  boss(x) {
+    x.save(); x.globalAlpha = 0.35; x.fillStyle = '#ff6a3a'; x.beginPath(); x.arc(0, -4, 34, 0, PI2); x.fill(); x.restore();
+    acPoly(x, [[-22, -16], [-34, -40], [-12, -24]], '#e6dccb', '#6a5040'); acPoly(x, [[22, -16], [34, -40], [12, -24]], '#e6dccb', '#6a5040');
+    acCloud(x, 0, -2, 28, '#2a2530'); acCloud(x, 0, -8, 18, '#3c3446', 0.8);
+    acPoly(x, [[-16, -8], [-5, -4], [-14, -1]], '#ff4a2a'); acPoly(x, [[16, -8], [5, -4], [14, -1]], '#ff4a2a');
+    x.fillStyle = '#1a0e12'; x.beginPath(); x.moveTo(-12, 8); x.lineTo(12, 8); x.lineTo(8, 16); x.lineTo(-8, 16); x.fill();
+    x.fillStyle = '#f2ead8'; for (let i = 0; i < 4; i++) acPoly(x, [[-10 + i * 6, 8], [-6 + i * 6, 8], [-8 + i * 6, 12.5]], '#f2ead8');
+    x.save(); x.translate(4, 18); x.rotate(-0.75);
+    const bl = x.createLinearGradient(-3, 0, 3, 0); bl.addColorStop(0, '#f4f7fa'); bl.addColorStop(1, '#9aa6b4');
+    acPoly(x, [[-3, -38], [0, -44], [3, -38], [3, 6], [-3, 6]], bl, '#5a6470', 1);
+    x.fillStyle = '#c98a12'; x.fillRect(-10, 6, 20, 4); x.fillStyle = '#6a3a1a'; x.fillRect(-2.2, 10, 4.4, 12); x.fillStyle = '#c98a12'; x.beginPath(); x.arc(0, 24, 3, 0, PI2); x.fill();
+    x.restore();
+  },
+  grand(x) {
+    // a laurel round the bottom: two branches of leaves meeting under the crown
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 2 + s * (0.3 + i * 0.2), px = Math.cos(a) * 33, py = 2 + Math.sin(a) * 33;
+      x.fillStyle = i % 2 ? '#6a9a3a' : '#8ac05a'; x.save(); x.translate(px, py); x.rotate(a + s * 0.5); x.beginPath(); x.ellipse(0, 0, 3, 7, 0, 0, PI2); x.fill(); x.restore();
+    }
+    const gr = x.createLinearGradient(0, -24, 0, 16); gr.addColorStop(0, '#fff0a0'); gr.addColorStop(1, '#d39a1c');
+    acPoly(x, [[-26, -16], [-14, -2], [0, -26], [14, -2], [26, -16], [20, 14], [-20, 14]], gr, '#8a5a08', 1.6);
+    x.fillStyle = '#c98a12'; x.fillRect(-21, 10, 42, 7); x.strokeStyle = '#8a5a08'; x.lineWidth = 1.2; x.strokeRect(-21, 10, 42, 7);
+    for (const [a, b, c] of [[-26, -18, '#e0566a'], [0, -28, '#4a90d9'], [26, -18, '#6cc070']]) { x.fillStyle = c; x.beginPath(); x.arc(a, b, 3.6, 0, PI2); x.fill(); }
+    for (const [a, c] of [[-12, '#e0566a'], [0, '#8a5ad6'], [12, '#4a90d9']]) { x.fillStyle = c; x.beginPath(); x.arc(a, 13.5, 2.4, 0, PI2); x.fill(); }
+    acSpark(x, -30, -34, 4); acSpark(x, 32, -30, 5); acSpark(x, 6, 30, 3.5);
+  },
+};
+function achArt(a, tier) {
+  const W = 120, k = 2, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = W * k; x.scale(k, k); x.translate(W / 2, W / 2);
+  const [s1, s2] = ACH_SKY[a.id] || ['#fff', '#ddd'];
+  // the rim: a thick metal ring for the tier won, thin parchment if nothing yet
+  const [r1, r2] = ACH_RIM[tier];
+  x.fillStyle = 'rgba(80,50,20,.18)'; x.beginPath(); x.arc(0, 3, 56, 0, PI2); x.fill();
+  let rim = x.createLinearGradient(-50, -56, 50, 56); rim.addColorStop(0, r1); rim.addColorStop(1, r2);
+  if (a.id === 'grand' && tier === 3 && x.createConicGradient) {
+    rim = x.createConicGradient(0, 0, 0); ['#e0566a', '#f29a3a', '#f2d24a', '#6cc070', '#4a90d9', '#8a5ad6', '#e0566a'].forEach((cc, i) => rim.addColorStop(i / 6, cc));
+  }
+  x.fillStyle = rim; x.beginPath(); x.arc(0, 0, 55, 0, PI2); x.fill();
+  if (tier) { // notches around a won medal
+    x.fillStyle = 'rgba(255,255,255,.5)';
+    for (let i = 0; i < 24; i++) { const an = i * PI2 / 24; x.beginPath(); x.arc(Math.cos(an) * 51, Math.sin(an) * 51, 1.1, 0, PI2); x.fill(); }
+  }
+  x.save(); x.beginPath(); x.arc(0, 0, 46, 0, PI2); x.clip();
+  const sky = x.createLinearGradient(0, -46, 0, 46); sky.addColorStop(0, s1); sky.addColorStop(1, s2);
+  x.fillStyle = sky; x.fillRect(-60, -60, 120, 120);
+  // watercolour blooms
+  x.globalAlpha = 0.18; x.fillStyle = '#fff';
+  for (const [bx, by, br] of [[-22, -24, 22], [26, 18, 18], [-10, 30, 14]]) { x.beginPath(); x.arc(bx, by, br, 0, PI2); x.fill(); }
+  x.globalAlpha = 1;
+  ACH_ART[a.id](x);
+  const vg = x.createRadialGradient(0, 0, 30, 0, 0, 47); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(60,30,10,.28)');
+  x.fillStyle = vg; x.fillRect(-60, -60, 120, 120);
+  x.restore();
+  x.lineWidth = 1.6; x.strokeStyle = tier ? 'rgba(90,60,20,.45)' : 'rgba(140,120,90,.45)'; x.beginPath(); x.arc(0, 0, 46, 0, PI2); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(-26, -40, 14, 5, -0.6, 0, PI2); x.fill();
+  return c.toDataURL();
+}
+const achC = {};
+const achImg = (a, tier) => achC[a.id + tier] || (achC[a.id + tier] = achArt(a, tier));
 function achHTML() {
   const titles = ACH.filter(a => titleOk(a.id)).sort((a, b) => RAR[a.id] - RAR[b.id]);
   const tl = `<div class="ttls"><h3>${t('achTitle')}</h3><div class="tchips">
@@ -3462,18 +3662,19 @@ function achHTML() {
     ${titles.map(a => `<button type="button" data-a="title" data-id="${a.id}" data-r="${RAR[a.id]}"${S.title === a.id ? ' class="on"' : ''}><span>${t('an.' + a.id)}</span><small>${t('rar' + RAR[a.id])}</small></button>`).join('')}</div>
     <small>${t(titles.length ? 'achTitleRar' : 'achTitleHint')}</small></div>`;
   const rows = ACH.map(a => {
-    const v = a.v(), r = reached(a), c = claimed(a), m = a.n.length, all = c >= m;
+    const v = a.v(), r = reached(a), c = claimed(a), m = a.n.length, all = c >= m, ready = r > c;
+    const tier = m === 1 ? (c ? 3 : 0) : c; // the medal's rim: bronze, silver, gold (a one-step goal goes straight to gold)
     const next = a.n[Math.min(c, m - 1)], pct = all ? 100 : Math.min(100, v / next * 100); // toward the next tier not yet claimed
     const medals = a.n.map((_, k) => `<i class="md t${m === 1 ? 3 : k + 1}${k < c ? ' on' : k < r ? ' ready' : ''}"></i>`).join('');
-    const btn = r > c ? `<button class="pri" data-a="ach" data-id="${a.id}">${t('achClaim')} ${price(achPay(a, c))}</button>`
+    const btn = ready ? `<button class="pri" data-a="ach" data-id="${a.id}">${t('achClaim')} ${price(achPay(a, c))}</button>`
       : all ? `<em class="adone">${t('achDone')}</em>` : '';
-    return `<div class="ac${all ? ' done' : r > c ? ' ready' : ''}" data-k="${a.id}"><span class="aic"><svg viewBox="0 0 24 24" aria-hidden="true">${a.i}</svg></span>
-      <div class="ab"><div class="an"><b>${t('an.' + a.id)}</b><span class="mds">${medals}</span></div>
-      <small>${t('ad.' + a.id, { n: fmt(next) })}</small>${achDecoHTML(a)}
-      <div class="abar"><i style="width:${pct}%"></i></div><small class="anum">${fmt(Math.min(v, next))} / ${fmt(next)}</small></div>${btn}</div>`;
+    return `<div class="acard${all ? ' done' : ready ? ' ready' : ''}${!c && !ready ? ' none' : ''}" data-k="${a.id}">
+      <img src="${achImg(a, tier)}" alt=""><b>${t('an.' + a.id)}</b><span class="mds">${medals}</span>
+      <small class="adesc">${t('ad.' + a.id, { n: fmt(next) })}</small>${achDecoHTML(a)}
+      <div class="abar"><i style="width:${pct}%"></i></div><small class="anum">${fmt(Math.min(v, next))} / ${fmt(next)}</small>${btn}</div>`;
   }).join('');
   const done = ACH.reduce((s, a) => s + claimed(a), 0), total = ACH.reduce((s, a) => s + a.n.length, 0);
-  return `${tl}<h3>${t('tab.ach')} <small>${done} / ${total}</small></h3>${rows}`;
+  return `${tl}<h3>${t('tab.ach')} <small>${done} / ${total}</small></h3><div class="achs">${rows}</div>`;
 }
 
 function renderPanel(animate = false) {
