@@ -212,12 +212,22 @@ const puffs = () => PUFF.map(p => [p[0] + (rand() - 0.5) * 0.12, p[1] + (rand() 
 function baseWeights() {
   const w = { water: 1.2, warm: 1, cold: 0.8, spark: 0.6, dust: 0.7, star: 0.5 }, m = mod();
   if (m === 'warm') w.warm = 2; if (m === 'cold') w.cold = 2; if (m === 'storm') w.spark = 1.8;
-  for (const l of L.slice(0, N)) if (l.req) // lean hard towards what villagers want
-    for (const b of basesOf(l.req.type)) if (w[b] != null) w[b] += 0.8;
+  const want = new Set(); // lean hard towards what villagers want
+  for (const l of L.slice(0, N)) if (l.req) for (const b of basesOf(l.req.type)) want.add(b);
+  for (const b in w) w[b] = want.has(b) ? w[b] + 1.6 : want.size ? w[b] * 0.3 : w[b];
   for (const b of BASES) if (T[b].lv > S.lv) delete w[b];
   envBase(w);
   return w;
 }
+// every cloud type the current wishes can use: each wished weather and everything it is made from, all the way down
+let useful = new Set();
+function usefulTypes() {
+  const s = new Set(), add = w => { if (s.has(w)) return; s.add(w); const k = Object.keys(RCP).find(k => RCP[k] === w); if (k) k.split('+').forEach(add); };
+  for (const l of L.slice(0, N)) if (l.req) add(l.req.type);
+  return s;
+}
+// a cloud nobody can use right now (only once some house is wishing)
+const idle = c => useful.size > 0 && !useful.has(c.type);
 // the base clouds a weather is made from, all the way down (rainbow → rain + sun → water, warm, warm, warm)
 function basesOf(w) { const k = Object.keys(RCP).find(k => RCP[k] === w); return k ? k.split('+').flatMap(basesOf) : [w]; }
 // base clouds still missing from the sky before this weather can be made (weather already made counts as done)
@@ -274,6 +284,10 @@ function merge(a, b, res) {
   bump('merge'); bump('make', 1, res);
   if (!S.found[res]) { S.found[res] = 1; discover(res, false); }
   if (S.tut === 0) S.tut = 1;
+  if (!bossFight() && !L.slice(0, N).some(l => l.req && l.req.type === res)) {
+    const act = L.slice(0, N).filter(l => l.req).length, free = L.slice(0, N).filter(l => !l.req && !l.shield);
+    if (act < maxActive() && free.length) { const l = free[Math.floor(rand() * free.length)]; l.cool = Math.min(l.cool, 0.5); }
+  }
   mark();
 }
 function release(c) {
@@ -348,9 +362,18 @@ function newReq(i) {
   // now and then a legendary wish: only for one already found, and one house at a time
   const legs = LEG.filter(k => S.found[k] && T[k].lv <= S.lv);
   const leg = legs.length && !L.slice(0, N).some(l => l.req && isLeg(l.req.type)) && rand() < 0.08;
-  const type = leg ? legs[Math.floor(rand() * legs.length)] : wpick(w);
+  const wanted = new Set(L.slice(0, N).filter(l => l.req).map(l => l.req.type));
+  const ready = clouds.filter(c => c.w && !c.dead && !wanted.has(c.type) && c.y < relY - 40
+    && (w[c.type] != null || (legs.includes(c.type) && !L.slice(0, N).some(l => l.req && isLeg(l.req.type))))).sort((a, b) => b.y - a.y);
+  let type;
+  if (ready.length && rand() < 0.8) type = ready[0].type; // the one closest to falling
+  else {
+    for (const k in w) { const m = missingFor(k).length; w[k] *= m === 0 ? 4 : m === 1 ? 1.8 : 1; }
+    type = leg ? legs[Math.floor(rand() * legs.length)] : wpick(w);
+  }
+  const isL = isLeg(type);
   // higher village level: wishes run out faster (down to 55% of the time); a legendary wish waits twice as long
-  const dur = (32 + rand() * 18 + (SLOW_W.includes(type) ? 15 : 0) + (type === 'moonbow' ? 10 : 0)) * Math.max(0.55, 1 - (S.lv - 1) * 0.045) * (leg ? 2 : 1);
+  const dur = (32 + rand() * 18 + (SLOW_W.includes(type) ? 15 : 0) + (type === 'moonbow' ? 10 : 0)) * Math.max(0.55, 1 - (S.lv - 1) * 0.045) * (isL ? 2 : 1);
   L[i].req = { type, t: dur, max: dur, age: 0 };
   helpT = Math.min(helpT, 0.8); // check soon whether the sky has what this wish needs
 }
@@ -772,15 +795,20 @@ function update(dt) {
   if (spawnT <= 0) {
     const rush = rushOn(); // during a cloud rush clouds pour in more than twice as fast, with room for more
     spawnT = Math.max(1.3, 3.4 - S.up.spring * 0.33) * (0.7 + rand() * 0.6) * (rush ? 0.4 : 1);
-    const maxBase = Math.min(5 + S.up.spring, W < 560 ? 6 : 11) + (rush ? 7 : 0);
-    if (clouds.filter(c => !c.w).length < maxBase && clouds.length < (rush ? 20 : 14)) spawnBase(wpick(baseWeights()), null, skyTop + rand() * Math.max(20, relY - 60 - skyTop));
+    const maxBase = Math.min(4 + S.up.spring, W < 560 ? 5 : 9) + (rush ? 7 : 0);
+    if (clouds.filter(c => !c.w).length < maxBase && clouds.length < (rush ? 20 : 12)) spawnBase(wpick(baseWeights()), null, skyTop + rand() * Math.max(20, relY - 60 - skyTop));
   }
   const fall = Math.max(4, (13 - S.up.slow * 2.2) * (mod() === 'calm' ? 0.6 : 1));
+  useful = usefulTypes();
+  const tidy = !rushOn() && !(coachOn && S.tut < 2);
   for (const c of clouds) {
     c.age += dt;
+    const off = tidy && idle(c);
+    c.dim = (c.dim || 0) + ((off ? 1 : 0) - (c.dim || 0)) * Math.min(1, dt * 2.5);
     if (c.frozen > 0) { if ((c.frozen -= dt) <= 0) thaw(c); else { c.vx = c.vy = 0; continue; } } // frozen by the frost giant
     if (!c.w) {
-      c.vx += (c.dr - c.vx) * Math.min(1, 0.9 * dt); c.vy += -c.vy * Math.min(1, 1.1 * dt);
+      const dr = off && c.age > 6 ? Math.sign(c.dr || 1) * 48 : c.dr; // an unused cloud keeps going the way it was, three times as fast, and leaves the sky
+      c.vx += (dr - c.vx) * Math.min(1, 0.9 * dt); c.vy += -c.vy * Math.min(1, 1.1 * dt);
       if (c.y > relY - 50) c.vy -= 70 * dt; if (c.y < skyTop - 10) c.vy += 110 * dt;
     } else {
       c.vx += -c.vx * Math.min(1, 0.7 * dt); c.vy += (fall * (T[c.type].leg ? 0.6 : 1) - c.vy) * Math.min(1, 0.8 * dt); // a legendary cloud sinks slower
@@ -1359,6 +1387,7 @@ function drawCloud(c) {
   if (c.born && c.age < 1.2) { const s = 1 + 0.45 * Math.exp(-c.age * 5) * Math.cos(c.age * 16); g.scale(s, Math.max(0.4, 2 - s)); }
   else { const br = 1 + Math.sin(clock * 2 + c.ph) * 0.02; g.scale(br, 2 - br); }
   if (!c.born && c.age < 0.6) g.globalAlpha = c.age / 0.6;
+  if (c.dim) g.globalAlpha *= 1 - c.dim * 0.45; // nobody can use it right now: fade it back
   g.fillStyle = 'rgba(60,80,100,.08)'; g.beginPath(); g.ellipse(0, c.r * 0.78, c.r * 1.2, c.r * 0.2, 0, 0, 6.283); g.fill();
   if (k.leg) drawLegHalo(c);
   for (const p of c.p) {
@@ -1975,7 +2004,8 @@ function drawAll() {
     g.globalAlpha = 1;
   }
   for (const u of turbs) if (u.t >= 0) drawTurb(u);
-  for (const c of clouds) if (!c.w && !c.dead) drawCloud(c);
+  for (const c of clouds) if (!c.w && !c.dead && c.dim > 0.5) drawCloud(c); // clouds no wish needs sit behind the rest
+  for (const c of clouds) if (!c.w && !c.dead && !(c.dim > 0.5)) drawCloud(c);
   for (const c of clouds) if (c.w && !c.dead && !T[c.type].leg) drawCloud(c);
   if (gloom) drawGloom(gloom);
   if (balloon) drawBalloon(balloon);
