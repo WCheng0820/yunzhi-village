@@ -3097,7 +3097,7 @@ function coachPoint(x, y, r, txt, col, pips, max = 3) {
 }
 function drawCoach() {
   const c = coach;
-  if (!c || paused || held) return;
+  if (!c || frozen()) return;
   g.save(); g.globalAlpha = cFade;
   if (c.k === 'gloom') coachPoint(c.at.x, c.at.y, c.r, t('co.gloom', { n: c.max }), '#ffe08a', c.pips, c.max);
   else if (c.k === 'balloon') coachPoint(c.at.x, c.at.y + Math.sin(clock * 1.6) * 6, c.r, t('co.balloon'), '#fffaf0');
@@ -3852,9 +3852,14 @@ function renderTop() {
 let last = performance.now(), lastPanel = 0, paneDown = false, held = false;
 pane.addEventListener('pointerdown', () => { paneDown = true; });
 window.addEventListener('pointerup', () => { paneDown = false; });
+// any window on screen stops the game: the panels (today, weather book, achievements, workshop, settings),
+// cards and the sign-in dialog, as well as the discovery card, the guide and the game's own pop-ups
+const modalEl = $('#modal'), authEl = $('#auth');
+const frozen = () => paused || held || modalHold || !!openTab || !modalEl.hidden || !(authEl && authEl.hidden);
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (paused || held || modalHold) { // freeze the world, but let the coin flights and sparkles finish
+  if (frozen()) { // freeze the world, but let the coin flights and sparkles finish
+    if (S.gold > Date.now()) S.gold += dt * 1000; // the golden hour runs on the wall clock: hold it too (it is won with the today panel open)
     for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.drag) { p.vx *= 0.94; p.vy *= 0.94; } }
     parts = parts.filter(p => p.t < p.max);
   } else update(dt);
