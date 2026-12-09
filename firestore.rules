@@ -1,15 +1,28 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each player can read and write only their own save.
+    // An admin is a signed-in account whose uid has a document in /admins.
+    // That list is edited only in the Firebase console: no one can write it from a browser.
+    function isAdmin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Each player can read and write only their own save; admins can read every save
+    // (the player records page, admin.html) but never change one.
     match /saves/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow write: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['state', 'name', 'updatedAt'])
         && request.resource.data.state is string
         && request.resource.data.state.size() < 200000
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 64;
+    }
+
+    // An account may check whether it is on the admin list itself, and nothing more.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
     }
   }
 }

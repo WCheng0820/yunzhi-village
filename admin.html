@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- Same policy as the game: scripts only from this site and the Firebase SDK, network only to Firebase. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';
+  script-src 'self' https://www.gstatic.com https://apis.google.com;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com;
+  img-src 'self' data:;
+  connect-src 'self' ws://localhost:* https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com;
+  frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com;
+  object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>云织村 · 玩家记录</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='%236aaee0'%3E%3Ccircle cx='22' cy='36' r='14'/%3E%3Ccircle cx='36' cy='28' r='17'/%3E%3Ccircle cx='48' cy='38' r='12'/%3E%3Crect x='18' y='34' width='34' height='16' rx='8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<!-- sign-in: a Firebase account that is listed in the admins collection (see README) -->
+<main id="login" class="login" hidden>
+  <form id="loginForm" class="lcard" autocomplete="on">
+    <h1>云织村 <small>玩家记录</small></h1>
+    <p class="lsub">仅限管理员。请用管理员账号和密码登录。</p>
+    <p id="cfgNote" class="note" hidden>还没有填写 Firebase 设置（js/firebase-config.js），无法登录。</p>
+    <label>账号<input id="lUser" name="username" autocomplete="username" required placeholder="用户名或电子邮箱"></label>
+    <label>密码<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+    <p id="lErr" class="err" role="alert"></p>
+    <button id="lBtn" class="pri" type="submit">登录</button>
+  </form>
+</main>
+
+<div id="app" class="app" hidden>
+  <header class="top">
+    <h1>云织村 <small>玩家记录</small></h1>
+    <span id="who" class="who"></span>
+    <button id="refresh" type="button">刷新</button>
+    <button id="csv" type="button">导出 CSV</button>
+    <button id="logout" type="button">退出登录</button>
+  </header>
+  <!-- Firebase usage against the free plan, from Cloud Monitoring (js/admin-usage.js) -->
+  <section id="usage" class="usage panel" aria-label="Firebase 用量"></section>
+  <h2 class="sh2">玩家</h2>
+  <section id="sum" class="sum" aria-label="总览"></section>
+  <div class="bar">
+    <input id="q" type="search" placeholder="搜索玩家名称或 ID" aria-label="搜索玩家">
+    <select id="act" aria-label="按活跃程度筛选">
+      <option value="">全部玩家</option><option value="1">24 小时内玩过</option><option value="7">7 天内玩过</option><option value="30">30 天内玩过</option><option value="-30">超过 30 天没玩</option>
+    </select>
+    <span id="count" class="count"></span>
+  </div>
+  <div class="tw"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  <p id="status" class="status"></p>
+  <section id="insights" class="insights panel" aria-label="其他重要资料"></section>
+</div>
+
+<!-- one player's full record -->
+<div id="drawer" class="drawer" hidden>
+  <aside class="dpanel" role="dialog" aria-modal="true" aria-labelledby="dName">
+    <button id="dClose" class="x" type="button" aria-label="关闭">×</button>
+    <div id="dBody"></div>
+  </aside>
+</div>
+
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

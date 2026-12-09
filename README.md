@@ -140,3 +140,49 @@ The game picks one from your browser language. You can switch any time in ⚙️
 - ⚠️ Username accounts can't reset a forgotten password. If you want to be able to recover your account, sign in with Google.
 - 🚪 Signing out saves your village to your account, then clears it from the device so the next person starts fresh.
 - ♿ If your device's "reduce motion" setting is on, lightning won't flash the screen and fewer things fall from the sky.
+
+---
+
+## 📋 Player records (for the game's admins)
+
+`admin.html` is a page for looking through every player's cloud save: level, coins, wishes granted, weathers found, achievements, bosses and when they last played. You can search, filter by how recently people played, sort any column, open one player's full record and export the list as CSV. It only reads; it never changes a save.
+
+Guest villages are saved on the player's own device, so only players who signed in show up here.
+
+The page needs an admin account and its password. To set one up in the [Firebase console](https://console.firebase.google.com):
+
+1. **Authentication → Users → Add user:** make an e-mail and password account for the admin (or use an existing game account).
+2. Copy that user's **User UID**.
+3. **Firestore Database → Data:** start a collection called `admins` and add a document whose ID is that UID (the fields don't matter).
+4. Publish the rules in `firestore.rules` (**Firestore Database → Rules**). They let only accounts in `admins` read other players' saves, and no one can add themselves to `admins` from a browser.
+
+Then open `admin.html` on the game's site and sign in with that e-mail (or game username) and password. The sign-in lasts until the tab is closed. To remove an admin, delete their document from `admins`.
+
+**Firebase usage on the page.** The top panel shows today's Firestore reads, writes and deletes against the free plan's daily limits, a countdown to the reset, the last 7 days as charts, and a warning past 80%. These numbers come from Google Cloud Monitoring, so press **连接 Google 账号查看用量** and choose a Google account that can view the project (the owner can). It asks for read-only access to monitoring; the access lasts about an hour in that tab and is never stored. If it says the Cloud Monitoring API is off, follow its link to switch it on once. Connecting adds that Google account to Authentication's user list (it has no save and no admin rights unless you add it to `admins`).
+
+Below the player list, **其他重要资料** shows the estimated database size against the 1 GB limit, how many reads one refresh of this page costs, whether an announcement is live in `notice.json`, the level spread, and how many players have beaten each boss and found each legendary weather.
+
+---
+
+## 📢 Announcements & cloud trouble
+
+**Announcements** are a small strip at the bottom of the game. Edit `notice.json` and publish the site:
+
+```json
+{
+  "id": "2026-12-20-maintenance",
+  "show": true,
+  "until": "2026-12-21T00:00:00+08:00",
+  "title": { "zh-CN": "维护通知", "en": "Maintenance" },
+  "text": { "zh-CN": "今晚 10 点云端存档维护 30 分钟。", "en": "Cloud saves are down for 30 minutes at 10 pm tonight." }
+}
+```
+
+- `show: false` hides it. `until` (optional) hides it after that time.
+- Give each new announcement a new `id`: a player who closed one won't see it again, but will see the next.
+- Write `text` (and `title`) in as many languages as you like (`zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `ms`); players see their own, or English, or the first one given.
+- The game checks the file when it opens and every 10 minutes. It lives on the game's own site, not in Firebase, so it still works when the Firebase quota is used up.
+
+**When cloud saves stop working** (the free Spark plan's daily quota is used up, the network is down, or Firebase has trouble), the game says so on its own: the strip explains that progress is being saved on this device and will sync later, and the account line in Settings shows the cloud is paused. Signing out is held back until the cloud has the latest save, because signing out clears the village from the device. Once saves go through again the strip goes away and the player is told their village is synced.
+
+On the Spark plan Firestore allows 20,000 writes and 50,000 reads a day; the quota resets at midnight US Pacific time. The game saves a player's village at most every 30 seconds while they play (plus when they leave the page), so 20,000 writes is roughly 160 hours of play a day across all players. Watch usage under **Firestore Database → Usage** in the Firebase console.
