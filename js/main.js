@@ -86,13 +86,13 @@ function offlineOnce(since) { if (offlineDone) return; offlineDone = true; if (s
 
 /* ---------- account UI ---------- */
 const configured = !!firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_');
-let fb = null, user = null, acctState = 'local', saving = false;
+let fb = null, user = null, acctState = 'local';
 const displayName = u => u.displayName || (u.email || '').replace(USER_DOMAIN, '') || 'Player';
 
 function renderAcct() {
   const txt = $('#acctTxt'), btn = $('#acctBtn');
   if (user) {
-    txt.textContent = t(acctState === 'syncing' ? 'acct.syncing' : acctState === 'err' ? 'acct.err' : 'acct.cloud', { name: displayName(user) });
+    txt.textContent = t(acctState === 'syncing' ? 'acct.syncing' : acctState === 'err' ? 'acct.err' : acctState === 'full' ? 'acct.full' : 'acct.cloud', { name: displayName(user) });
     btn.textContent = t('acct.logout');
   } else { txt.textContent = t('acct.local'); btn.textContent = t('acct.login'); }
 }
@@ -106,7 +106,7 @@ dlg.addEventListener('keydown', e => { if (e.key === 'Escape') hideAuth(); });
 
 $('#acctBtn').addEventListener('click', async () => {
   if (!user) { showAuth(); return; }
-  await pushCloud();
+  if (!(await pushCloud(true))) { Game.toast(t('cloudHoldT'), t('cloudHoldD')); return; } // keep the village on this device
   await fb.signOut(fb.auth);
   store.set(SAVE, null); store.set(OWNER, null); store.set(GUEST, '1');
   location.reload();
@@ -162,17 +162,72 @@ $('#uForm').addEventListener('submit', async e => {
   finally { $('#uSubmit').disabled = false; }
 });
 
+/* ---------- notices ---------- */
+// One strip near the bottom of the screen. Cloud trouble comes first; otherwise an announcement.
+// Announcements live in notice.json on the game's own site, not in Firebase, so they still show
+// when the Firebase quota is used up. A closed one stays closed until its id changes.
+const NOTICE_SEEN = 'yunzhi-notice';
+const notices = {};
+function showNotice(k, title, text) { notices[k] = { title, text }; drawNotice(); }
+function hideNotice(k) { delete notices[k]; drawNotice(); }
+function drawNotice() {
+  const n = notices.cloud || notices.news, el = $('#notice');
+  el.hidden = !n;
+  if (n) { $('#noticeT').textContent = n.title; $('#noticeD').textContent = n.text; }
+}
+$('#noticeX').addEventListener('click', () => {
+  if (notices.cloud) delete notices.cloud;
+  else if (notices.news) { store.set(NOTICE_SEEN, notices.news.id); delete notices.news; }
+  drawNotice();
+});
+const pickLang = o => (o && typeof o === 'object' ? o[lang()] ?? o[lang().split('-')[0]] ?? o.en ?? Object.values(o)[0] : o);
+let news = null;
+function showNews() {
+  const n = news, ok = n && n.show && typeof n.id === 'string' && store.get(NOTICE_SEEN) !== n.id && !(n.until && Date.now() > Date.parse(n.until));
+  if (!ok) { hideNotice('news'); return; }
+  const text = String(pickLang(n.text) || '').slice(0, 400);
+  if (!text) { hideNotice('news'); return; }
+  notices.news = { id: n.id, title: String(pickLang(n.title) || t('newsT')).slice(0, 60), text }; drawNotice();
+}
+async function loadNews() {
+  try { const r = await fetch('notice.json?t=' + Date.now(), { cache: 'no-store' }); news = r.ok ? await r.json() : null; } catch (e) { news = null; }
+  showNews();
+}
+loadNews(); setInterval(loadNews, 10 * 60 * 1000);
+onLang(() => { showNews(); if (cloudTrouble) { const k = cloudTrouble; cloudTrouble = ''; trouble(k); } });
+
 /* ---------- cloud save ---------- */
-async function pushCloud() {
-  if (!user || !fb) return;
-  if (saving) { cloudDirty = true; return; }
-  saving = true;
-  try {
-    const s = Game.state(); s.seen = Date.now();
-    await fb.setDoc(fb.doc(fb.db, 'saves', user.uid), { state: JSON.stringify(s), name: displayName(user), updatedAt: fb.serverTimestamp() });
-    if (acctState !== 'cloud') setAcct('cloud');
-  } catch (e) { console.warn('cloud save failed', e); setAcct('err'); cloudDirty = true; }
-  finally { saving = false; }
+// When the cloud can't take a save (the free plan's daily quota is used up, the network is down, Firebase is
+// having trouble) the village keeps saving on this device and the player is told so, once. Firestore keeps
+// a write it couldn't send and retries it by itself, so only one is ever in flight: later changes wait for it.
+const CLOUD_WAIT = 20000; // a save that hasn't gone through in this long counts as stuck
+let inFlight = null, cloudTrouble = '';
+function trouble(kind) {
+  if (cloudTrouble === kind) return;
+  cloudTrouble = kind; setAcct(kind === 'full' ? 'full' : 'err');
+  showNotice('cloud', t('cloudT'), t(kind === 'full' ? 'cloudFullD' : kind === 'offline' ? 'cloudOffD' : 'cloudErrD'));
+}
+function recovered() {
+  if (acctState !== 'cloud') setAcct('cloud');
+  if (!cloudTrouble) return;
+  cloudTrouble = ''; hideNotice('cloud'); Game.toast(t('cloudBack'));
+}
+const why = e => (e && e.code === 'resource-exhausted' ? 'full' : !navigator.onLine ? 'offline' : 'err');
+// resolves true once the cloud has this save, false if it is not there yet (it may still arrive later)
+function pushCloud(now = false) {
+  if (!user || !fb) return Promise.resolve(false);
+  if (inFlight) { cloudDirty = true; return now ? settle(inFlight) : Promise.resolve(false); }
+  const s = Game.state(); s.seen = Date.now();
+  const w = fb.setDoc(fb.doc(fb.db, 'saves', user.uid), { state: JSON.stringify(s), name: displayName(user), updatedAt: fb.serverTimestamp() });
+  inFlight = w;
+  w.then(() => { inFlight = null; recovered(); if (cloudDirty) { cloudDirty = false; pushCloud(); } },
+    e => { inFlight = null; console.warn('cloud save failed', e); trouble(why(e)); cloudDirty = true; });
+  return settle(w);
+}
+function settle(w) {
+  let timer;
+  const late = new Promise(r => { timer = setTimeout(() => { trouble(why()); r(false); }, CLOUD_WAIT); });
+  return Promise.race([w.then(() => true, () => false), late]).finally(() => clearTimeout(timer));
 }
 
 async function pullCloud(u) {
@@ -191,11 +246,11 @@ async function pullCloud(u) {
     }
     store.set(OWNER, u.uid);
     await pushCloud();
-  } catch (e) { console.warn('cloud load failed', e); setAcct('err'); offlineOnce(localSeen); }
+  } catch (e) { console.warn('cloud load failed', e); trouble(why(e)); offlineOnce(localSeen); }
 }
 
-setInterval(() => { if (user && cloudDirty) { cloudDirty = false; pushCloud(); } }, 15000);
-setInterval(() => { if (user) pushCloud(); }, 60000);
+setInterval(() => { if (user && cloudDirty && !inFlight) { cloudDirty = false; pushCloud(); } }, 30000);
+addEventListener('online', () => { if (user && cloudTrouble) pushCloud(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveLocal(); pushCloud(); } });
 
 async function initFirebase() {

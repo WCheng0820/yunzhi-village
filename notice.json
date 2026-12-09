@@ -1,0 +1,11 @@
+{
+  "id": "example-1",
+  "show": false,
+  "until": "",
+  "title": { "zh-CN": "公告", "en": "Notice" },
+  "text": {
+    "zh-CN": "这里写公告内容。",
+    "zh-TW": "這裡寫公告內容。",
+    "en": "Write the announcement here."
+  }
+}
