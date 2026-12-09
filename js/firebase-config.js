@@ -3,8 +3,8 @@
 // Access is protected by Firestore rules (firestore.rules) and Authentication's authorised domains.
 // While apiKey still starts with "YOUR_", the game runs with on-device saves only.
 export const firebaseConfig = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  appId: 'YOUR_APP_ID',
+  apiKey: 'AIzaSyDkCNFkw9gPgqZPwGvKOU5EmTGDwBNfT_w',
+  authDomain: 'yunzhi-village.firebaseapp.com',
+  projectId: 'yunzhi-village',
+  appId: '1:121587173588:web:c133da95d1329752e99341',
 };
