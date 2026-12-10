@@ -100,7 +100,9 @@ function renderAcct() {
     btn.textContent = t('acct.logout');
   } else { txt.textContent = t('acct.local'); btn.textContent = t('acct.login'); }
   const pw = !!user && hasPassword(user);
-  $('#acctMore').hidden = !user; $('#pwBtn').hidden = !pw; $('#mailBtn').hidden = !pw || !isNameOnly(user);
+  // a username account adds an e-mail; an e-mail account (or one that added one) can change it; Google manages its own
+  $('#acctMore').hidden = !user; $('#pwBtn').hidden = !pw; $('#mailBtn').hidden = !pw;
+  $('#mailBtn').textContent = t(user && isNameOnly(user) ? 'acct.mail' : 'acct.mail2');
   $('#delBtn').hidden = !user;
 }
 // a username/e-mail account (not Google) has a password; a username one has no real e-mail to send a reset link to
@@ -133,12 +135,33 @@ async function signOutNow(again) {
   if (quitting) return; quitting = true;
   const btns = [$('#acctBtn'), $('#swBtn')]; for (const b of btns) b.disabled = true;
   const done = () => { quitting = false; leaving = false; for (const b of btns) b.disabled = false; };
-  if (!(await pushCloud(true))) { done(); Game.toast(t('cloudHoldT'), t('cloudHoldD')); return; } // keep the village on this device
+  if (!(await pushCloud(true))) { done(); askQuit(again); return; } // the cloud doesn't have the latest save
   leaving = true;
   try { await fb.signOut(fb.auth); } catch (e) { done(); Game.toast(t('pw.fail')); return; }
   store.set(SAVE, null); store.set(OWNER, null); store.set(GUEST, again ? null : '1'); // not a guest: the sign-in screen shows after the reload
   location.reload();
 }
+// The latest progress isn't in the cloud (quota used up, offline...). Staying is the safe choice; leaving anyway
+// clears this device's village like any sign-out, so what wasn't synced is lost.
+const quitDlg = $('#quitDlg');
+let quitAgain = false;
+function askQuit(again) {
+  quitAgain = again;
+  $('#quitD').textContent = t('quit.sub') + ' ' + (lastSync ? t('quit.last', { t: new Date(lastSync).toLocaleString(lang()) }) : t('quit.never'));
+  $('#quitGo').textContent = t(again ? 'quit.goSw' : 'quit.go');
+  quitDlg.hidden = false; $('#quitStay').focus();
+}
+const closeQuit = () => { quitDlg.hidden = true; };
+$('#quitStay').addEventListener('click', closeQuit);
+quitDlg.addEventListener('keydown', e => { if (e.key === 'Escape') closeQuit(); });
+quitDlg.addEventListener('pointerdown', e => { if (e.target === quitDlg) closeQuit(); });
+$('#quitGo').addEventListener('click', async () => {
+  if (!user || !fb) return closeQuit();
+  $('#quitGo').disabled = true; leaving = true;
+  try { await fb.signOut(fb.auth); } catch (e) { leaving = false; $('#quitGo').disabled = false; closeQuit(); Game.toast(t('pw.fail')); return; }
+  store.set(SAVE, null); store.set(OWNER, null); store.set(GUEST, quitAgain ? null : '1');
+  location.reload();
+});
 $('#acctBtn').addEventListener('click', () => { if (!user) showAuth(); else signOutNow(false); });
 $('#swBtn').addEventListener('click', () => { if (user) signOutNow(true); });
 $('#guest').addEventListener('click', () => { store.set(GUEST, '1'); hideAuth(); offlineOnce(localSeen); });
@@ -232,26 +255,32 @@ let adKind = '';
 function openAcct(kind) {
   if (!user || !fb) return;
   adKind = kind;
-  const del = kind === 'del', g = del && !hasPassword(user); // a Google account has no password to type
-  $('#adT').textContent = t(kind === 'pw' ? 'pw.title' : del ? 'del.title' : 'mail.title');
-  $('#adSub').textContent = kind === 'pw' ? '' : t(del ? 'del.sub' : 'mail.sub'); $('#adSub').hidden = kind === 'pw';
-  $('#adMail').hidden = kind !== 'mail'; $('#adNewW').hidden = kind !== 'pw'; $('#adDelW').hidden = !del; $('#adCurW').hidden = g;
+  const del = kind === 'del', nm = kind === 'name', g = del && !hasPassword(user); // a Google account has no password to type
+  const swap = kind === 'mail' && !isNameOnly(user); // already has an e-mail: change it
+  $('#adT').textContent = t({ pw: 'pw.title', del: 'del.title', name: 'name.title', mail: swap ? 'mail.title2' : 'mail.title' }[kind]);
+  $('#adSub').textContent = kind === 'pw' ? '' : t({ del: 'del.sub', name: 'name.sub', mail: swap ? 'mail.sub2' : 'mail.sub' }[kind]); $('#adSub').hidden = kind === 'pw';
+  $('#adMail').hidden = kind !== 'mail'; $('#adNewW').hidden = kind !== 'pw'; $('#adDelW').hidden = !del; $('#adNameW').hidden = !nm;
+  $('#adCurW').hidden = g || nm; // a new name needs no password
   $('#adSure').checked = false;
-  $('#adGo').textContent = t(kind === 'pw' ? 'pw.save' : del ? (g ? 'del.goG' : 'del.go') : 'mail.send');
+  $('#adGo').textContent = t(kind === 'pw' ? 'pw.save' : del ? (g ? 'del.goG' : 'del.go') : nm ? 'name.save' : 'mail.send');
   $('#adGo').classList.toggle('danger', del); $('#adGo').disabled = false; $('#adGo').hidden = false;
   for (const id of ['adEmail', 'adCur', 'adNew', 'adNew2']) $('#' + id).value = '';
+  $('#adName').value = nm ? displayName(user) : '';
   $('#adErr').textContent = ''; $('#adMsg').textContent = '';
   for (const b of ad.querySelectorAll('.eye')) eye(b, false);
-  ad.hidden = false; $(kind === 'mail' ? '#adEmail' : g ? '#adSure' : '#adCur').focus();
+  ad.hidden = false; $(kind === 'mail' ? '#adEmail' : nm ? '#adName' : g ? '#adSure' : '#adCur').focus();
+  if (nm) $('#adName').select();
 }
 function closeAcct() { ad.hidden = true; for (const id of ['adCur', 'adNew', 'adNew2']) $('#' + id).value = ''; for (const b of ad.querySelectorAll('.eye')) eye(b, false); }
 $('#pwBtn').addEventListener('click', () => openAcct('pw'));
+$('#nameBtn').addEventListener('click', () => openAcct('name'));
 $('#mailBtn').addEventListener('click', () => openAcct('mail'));
 $('#delBtn').addEventListener('click', () => openAcct('del'));
 $('#adX').addEventListener('click', closeAcct);
 ad.addEventListener('keydown', e => { if (e.key === 'Escape') closeAcct(); });
 ad.addEventListener('pointerdown', e => { if (e.target === ad) closeAcct(); });
 const adErr = k => { $('#adMsg').textContent = ''; $('#adErr').textContent = t(k); };
+$('#adForm').addEventListener('input', () => { $('#adErr').textContent = ''; }); // an old complaint goes once the player starts fixing it
 const reauthErr = e => { const c = (e && e.code) || '';
   return ['auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials'].includes(c) ? 'pw.wrong' : c === 'auth/user-mismatch' ? 'del.other'
     : c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? 'auth.e.popup' : c === 'auth/popup-blocked' ? 'del.popup'
@@ -287,12 +316,26 @@ async function deleteAcct() {
   store.set(SAVE, null); store.set(OWNER, null); store.set(GUEST, null); store.set(BYE, '1');
   location.reload();
 }
+// The name shown in the game and on the save. Signing in still uses the username or e-mail.
+async function rename() {
+  const v = $('#adName').value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g, '').trim().replace(/\s+/g, ' ');
+  if (!v || [...v].length > 16) { adErr('name.e'); $('#adName').focus(); return; }
+  if (v === displayName(user)) { adErr('name.same'); $('#adName').focus(); return; }
+  $('#adGo').disabled = true; $('#adErr').textContent = '';
+  try { await within(fb.updateProfile(user, { displayName: v }), CLOUD_WAIT); }
+  catch (err) { adErr(err.code === 'auth/network-request-failed' || err.code === 'timeout' ? 'auth.e.net' : 'pw.fail'); return; }
+  finally { $('#adGo').disabled = false; }
+  closeAcct(); renderAcct(); Game.toast(t('name.done'));
+  pushCloud(); // the save carries the name too
+}
 $('#adForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!user || !fb) return;
   if (adKind === 'del') { await deleteAcct(); return; }
+  if (adKind === 'name') { await rename(); return; }
   const cur = $('#adCur').value, nw = $('#adNew').value, nw2 = $('#adNew2').value, mail = $('#adEmail').value.trim();
   if (adKind === 'mail' && !EMAIL.test(mail)) { adErr('auth.e.email'); $('#adEmail').focus(); return; }
+  if (adKind === 'mail' && mail.toLowerCase() === (user.email || '').toLowerCase()) { adErr('mail.same'); $('#adEmail').focus(); return; }
   if (!cur) { adErr('pw.needCur'); $('#adCur').focus(); return; }
   if (adKind === 'pw') {
     if (nw.length < 8) { adErr('auth.e.pass'); $('#adNew').focus(); return; }
@@ -361,7 +404,7 @@ onLang(() => { showNews(); if (cloudTrouble) { const k = cloudTrouble; cloudTrou
 // having trouble) the village keeps saving on this device and the player is told so, once. Firestore keeps
 // a write it couldn't send and retries it by itself, so only one is ever in flight: later changes wait for it.
 const CLOUD_WAIT = 20000; // a save that hasn't gone through in this long counts as stuck
-let inFlight = null, cloudTrouble = '';
+let inFlight = null, cloudTrouble = '', lastSync = 0;
 function trouble(kind) {
   if (cloudTrouble === kind) return;
   cloudTrouble = kind; setAcct(kind === 'full' ? 'full' : 'err');
@@ -381,7 +424,7 @@ function pushCloud(now = false) {
   cloudDirty = false; // this write carries every change so far
   const w = fb.setDoc(fb.doc(fb.db, 'saves', user.uid), { state: JSON.stringify(s), name: displayName(user), updatedAt: fb.serverTimestamp() });
   inFlight = w;
-  w.then(() => { inFlight = null; recovered(); if (cloudDirty) { cloudDirty = false; pushCloud(); } },
+  w.then(() => { inFlight = null; lastSync = Date.now(); recovered(); if (cloudDirty) { cloudDirty = false; pushCloud(); } },
     e => { inFlight = null; console.warn('cloud save failed', e); trouble(why(e)); cloudDirty = true; });
   return settle(w);
 }

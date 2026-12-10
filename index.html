@@ -100,10 +100,11 @@
       <select id="langSel" class="field"></select>
       <h3 data-i18n="account"></h3>
       <div class="acct"><span id="acctTxt"></span><button id="acctBtn" type="button" class="pri"></button></div>
-      <!-- for a signed-in player: change password and add an e-mail (username/e-mail accounts only), switch account, delete account -->
+      <!-- for a signed-in player: rename; change password and add or change the e-mail (username/e-mail accounts only); switch account; delete account -->
       <div class="acct2" id="acctMore" hidden>
+        <button type="button" id="nameBtn" data-i18n="acct.name"></button>
         <button type="button" id="pwBtn" data-i18n="acct.pw"></button>
-        <button type="button" id="mailBtn" data-i18n="acct.mail"></button>
+        <button type="button" id="mailBtn"></button>
         <button type="button" id="swBtn" data-i18n="acct.switch"></button>
         <button type="button" id="delBtn" class="del" data-i18n="acct.del"></button>
       </div>
@@ -137,6 +138,8 @@
     <h2 id="adT"></h2>
     <p id="adSub"></p>
     <form id="adForm" novalidate>
+      <div id="adNameW" hidden><label for="adName" data-i18n="name.label"></label>
+        <input id="adName" type="text" maxlength="40" autocomplete="nickname" data-i18n-ph="name.ph"></div>
       <div id="adMail" hidden><label for="adEmail" data-i18n="mail.email"></label>
         <input id="adEmail" type="email" autocomplete="email" maxlength="100" spellcheck="false" autocapitalize="off"></div>
       <div id="adCurW"><label for="adCur" data-i18n="pw.cur"></label>
@@ -154,6 +157,16 @@
       <button class="pri wide" id="adGo" type="submit"></button>
     </form>
     <button type="button" class="link" id="adX" data-i18n="dlg.close"></button>
+  </div>
+</div>
+
+<!-- signing out while the cloud can't take the latest save -->
+<div id="quitDlg" class="auth" hidden>
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="quitT" aria-describedby="quitD">
+    <h2 id="quitT" data-i18n="quit.title"></h2>
+    <p id="quitD"></p>
+    <button type="button" class="pri wide" id="quitStay" data-i18n="quit.stay"></button>
+    <button type="button" class="wide danger" id="quitGo"></button>
   </div>
 </div>
 
