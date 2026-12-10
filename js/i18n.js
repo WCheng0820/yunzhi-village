@@ -12,7 +12,7 @@ export const LANGS = [
 ];
 
 const zhCN = {
-  title: '云织村',
+  title: '云织村', tabAway: '💤 云朵在等你回来 · 云织村',
   lvl: '村庄 {n} 级',
   'acct.local': '本机存档', 'acct.login': '登录', 'acct.logout': '退出',
   'acct.cloud': '{name} · 云端存档', 'acct.syncing': '{name} · 同步中…', 'acct.err': '{name} · 暂时连不上云端',
@@ -250,7 +250,7 @@ const zhCN = {
 
 const zhTW = {
   ...zhCN,
-  title: '雲織村', lvl: '村莊 {n} 級',
+  title: '雲織村', tabAway: '💤 雲朵在等你回來 · 雲織村', lvl: '村莊 {n} 級',
   'acct.local': '本機存檔', 'acct.login': '登入', 'acct.logout': '登出',
   'acct.cloud': '{name} · 雲端存檔', 'acct.syncing': '{name} · 同步中…', 'acct.err': '{name} · 暫時連不上雲端',
   'acct.full': '{name} · 雲端暫停，進度先存本機',
@@ -485,7 +485,7 @@ const zhTW = {
 };
 
 const en = {
-  title: 'Cloudweave Village', lvl: 'Village level {n}',
+  title: 'Cloudweave Village', tabAway: '💤 The clouds miss you · Cloudweave Village', lvl: 'Village level {n}',
   'acct.local': 'Saved on this device', 'acct.login': 'Sign in', 'acct.logout': 'Sign out',
   'acct.cloud': '{name} · cloud save', 'acct.syncing': '{name} · syncing…', 'acct.err': '{name} · cloud unreachable',
   'acct.full': '{name} · cloud paused, saving on this device',
@@ -722,7 +722,7 @@ const en = {
 
 const ja = {
   ...en,
-  title: '雲織りの村', lvl: '村レベル {n}',
+  title: '雲織りの村', tabAway: '💤 雲が帰りを待ってるよ · 雲織りの村', lvl: '村レベル {n}',
   'acct.local': 'この端末に保存', 'acct.login': 'ログイン', 'acct.logout': 'ログアウト',
   'acct.cloud': '{name} · クラウド保存', 'acct.syncing': '{name} · 同期中…', 'acct.err': '{name} · クラウドに接続できません',
   'acct.full': '{name} · クラウド休止中、この端末に保存',
@@ -959,7 +959,7 @@ const ja = {
 
 const ko = {
   ...en,
-  title: '구름짜기 마을', lvl: '마을 {n}레벨',
+  title: '구름짜기 마을', tabAway: '💤 구름이 기다리고 있어요 · 구름짜기 마을', lvl: '마을 {n}레벨',
   'acct.local': '이 기기에 저장', 'acct.login': '로그인', 'acct.logout': '로그아웃',
   'acct.cloud': '{name} · 클라우드 저장', 'acct.syncing': '{name} · 동기화 중…', 'acct.err': '{name} · 클라우드 연결 안 됨',
   'acct.full': '{name} · 클라우드 일시 중지, 이 기기에 저장 중',
@@ -1196,7 +1196,7 @@ const ko = {
 
 const ms = {
   ...en,
-  title: 'Desa Tenun Awan', lvl: 'Tahap desa {n}',
+  title: 'Desa Tenun Awan', tabAway: '💤 Awan menunggu anda · Desa Tenun Awan', lvl: 'Tahap desa {n}',
   'acct.local': 'Disimpan di peranti ini', 'acct.login': 'Log masuk', 'acct.logout': 'Log keluar',
   'acct.cloud': '{name} · simpanan awan', 'acct.syncing': '{name} · menyegerak…', 'acct.err': '{name} · awan tidak dapat dicapai',
   'acct.full': '{name} · awan berehat, disimpan pada peranti ini',

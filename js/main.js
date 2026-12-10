@@ -513,6 +513,13 @@ setInterval(() => {
 }, 30000);
 addEventListener('online', () => { if (user && !ready && !pulling) pullCloud(user); else if (user && cloudTrouble) pushCloud(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveLocal(); pushCloud(); } });
+// while the player is in another tab, the cloud on the tab dozes off and the title calls them back
+const favicon = $('#favicon');
+document.addEventListener('visibilitychange', () => {
+  const away = document.visibilityState === 'hidden';
+  favicon.href = away ? 'icons/favicon-sleep.svg' : 'icons/favicon.svg';
+  document.title = t(away ? 'tabAway' : 'title');
+});
 
 async function initFirebase() {
   const [app, auth, fs] = await Promise.all([

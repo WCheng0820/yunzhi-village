@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- shown while the player is in another tab: the cloud dozes under the moon, waiting -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f5c8c"/><stop offset="1" stop-color="#8aa6cf"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#sky)"/>
+  <path d="M50 8a9 9 0 1 0 6 15.5A11 11 0 0 1 50 8z" fill="#ffe9a8"/>
+  <text x="9" y="22" font-family="Arial,sans-serif" font-weight="700" font-size="13" fill="#fff">z</text>
+  <text x="18" y="14" font-family="Arial,sans-serif" font-weight="700" font-size="9" fill="#fff" opacity=".8">z</text>
+  <g fill="#f4f6fb">
+    <circle cx="19" cy="40" r="11"/>
+    <circle cx="32" cy="32" r="14"/>
+    <circle cx="45" cy="41" r="10"/>
+    <rect x="10" y="38" width="44" height="15" rx="7.5"/>
+  </g>
+  <g fill="none" stroke="#3b3228" stroke-width="2.2" stroke-linecap="round">
+    <path d="M23 40q3 2.4 6 0"/>
+    <path d="M35 40q3 2.4 6 0"/>
+    <path d="M30 46.5h4"/>
+  </g>
+  <circle cx="21.5" cy="45" r="3" fill="#f6a3ae" opacity=".7"/>
+  <circle cx="42.5" cy="45" r="3" fill="#f6a3ae" opacity=".7"/>
+</svg>

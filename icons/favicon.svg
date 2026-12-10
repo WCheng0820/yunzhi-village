@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 云织村: a happy cloud in a sunny sky -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fb2e4"/><stop offset="1" stop-color="#bfe0f4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#sky)"/>
+  <circle cx="48" cy="17" r="10" fill="#ffd35c"/>
+  <circle cx="48" cy="17" r="13.5" fill="none" stroke="#ffd35c" stroke-width="2.5" stroke-dasharray="3 4.1" opacity=".8"/>
+  <g fill="#fff">
+    <circle cx="19" cy="38" r="11"/>
+    <circle cx="32" cy="30" r="14"/>
+    <circle cx="45" cy="39" r="10"/>
+    <rect x="10" y="36" width="44" height="15" rx="7.5"/>
+  </g>
+  <g fill="#3b3228">
+    <circle cx="26" cy="38" r="2.6"/>
+    <circle cx="38" cy="38" r="2.6"/>
+  </g>
+  <circle cx="21.5" cy="43" r="3" fill="#f6a3ae" opacity=".85"/>
+  <circle cx="42.5" cy="43" r="3" fill="#f6a3ae" opacity=".85"/>
+  <path d="M28.5 43.5q3.5 3.6 7 0" fill="none" stroke="#3b3228" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
