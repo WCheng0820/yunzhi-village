@@ -135,10 +135,14 @@ The game picks one from your browser language. You can switch any time in ⚙️
 ## 💾 Saving & accounts
 
 - 🏡 **Play as a guest:** progress is saved on this device only.
-- 🔑 **Sign in with Google or a username:** your village follows you to any phone or computer.
-- 👤 Usernames are 3–16 letters, digits or `_`. Passwords need at least 6 characters.
-- ⚠️ Username accounts can't reset a forgotten password. If you want to be able to recover your account, sign in with Google.
-- 🚪 Signing out saves your village to your account, then clears it from the device so the next person starts fresh.
+- 🔑 **Sign in with Google, a username or an e-mail:** your village follows you to any phone or computer.
+- 👤 Usernames are 3–16 letters, digits or `_`. New passwords need at least 8 characters and can't be a common one or contain the username. The 👁 button shows what you typed.
+- 🔁 **Forgot password:** type your e-mail on the sign-in screen and press 忘记密码？ to get a reset link (one a minute). Username accounts have no e-mail, so they can't be reset until one is added (below).
+- ✉️ **Settings → Account:** 修改密码 changes the password (asks for the current one, and the new one twice). 绑定邮箱 adds an e-mail to a username account: open the link in the e-mail, then sign in with that e-mail from now on. Your village stays the same.
+- 🚪 Signing out (or 切换账号) saves your village to your account, then clears it from the device so the next person starts fresh. 切换账号 goes straight back to the sign-in screen.
+- 🏘️ If you played as a guest and then sign in to an account that already has a village, the game asks which one to keep. Nothing is saved to the cloud until you choose.
+- 🔐 If the account is signed out on its own (the password was changed on another device, or an e-mail was added), the sign-in screen says why.
+- 🗑️ **删除账号** (Settings → Account) deletes the account, its cloud village and this device's copy for good. It asks you to tick a box and enter your password (Google accounts confirm in a Google window).
 - ♿ If your device's "reduce motion" setting is on, lightning won't flash the screen and fewer things fall from the sky.
 
 ---
@@ -154,7 +158,7 @@ The page needs an admin account and its password. To set one up in the [Firebase
 1. **Authentication → Users → Add user:** make an e-mail and password account for the admin (or use an existing game account).
 2. Copy that user's **User UID**.
 3. **Firestore Database → Data:** start a collection called `admins` and add a document whose ID is that UID (the fields don't matter).
-4. Publish the rules in `firestore.rules` (**Firestore Database → Rules**). They let only accounts in `admins` read other players' saves, and no one can add themselves to `admins` from a browser.
+4. Publish the rules in `firestore.rules` (**Firestore Database → Rules**). They let only accounts in `admins` read other players' saves, let each player delete only their own save (for 删除账号), and no one can add themselves to `admins` from a browser. Publish them again whenever `firestore.rules` changes.
 
 Then open `admin.html` on the game's site and sign in with that e-mail (or game username) and password. The sign-in lasts until the tab is closed. To remove an admin, delete their document from `admins`.
 

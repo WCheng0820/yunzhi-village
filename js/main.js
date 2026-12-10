@@ -6,7 +6,7 @@ import { showGuide } from './guide.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const $ = s => document.querySelector(s);
-const SAVE = 'yunzhi-save-v1', OWNER = 'yunzhi-owner', GUEST = 'yunzhi-guest';
+const SAVE = 'yunzhi-save-v1', OWNER = 'yunzhi-owner', GUEST = 'yunzhi-guest', BYE = 'yunzhi-deleted';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const USER_DOMAIN = '@players.yunzhi-village.game'; // usernames become synthetic e-mail addresses
 const store = {
@@ -23,7 +23,7 @@ for (const sel of langSels) {
   sel.value = lang();
   sel.addEventListener('change', () => setLang(sel.value));
 }
-onLang(() => { for (const sel of langSels) sel.value = lang(); renderAcct(); setMode(mode); fsLabel(); });
+onLang(() => { for (const sel of langSels) sel.value = lang(); renderAcct(); setMode(mode); fsLabel(); forgotLabel(); for (const b of eyes()) eye(b, b.getAttribute('aria-pressed') === 'true'); if (fb) fb.auth.languageCode = lang(); });
 
 /* ---------- sound ---------- */
 const musicBtn = $('#musicBtn'), sfxBtn = $('#sfxBtn'), volR = $('#volR');
@@ -62,8 +62,11 @@ try { local = JSON.parse(store.get(SAVE)); } catch (e) { local = null; }
 const localSeen = local && local.seen;
 Game.start(local);
 let dirty = false, cloudDirty = false;
+let leaving = false; // signing out or deleting the account: nothing more is saved, here or in the cloud
 Game.onChange(() => { dirty = true; });
-function saveLocal() { const s = Game.state(); s.seen = Date.now(); store.set(SAVE, JSON.stringify(s)); }
+function saveLocal() {
+  if (leaving) return; // the page saves once more as it unloads, which would bring back a village just cleared
+  const s = Game.state(); s.seen = Date.now(); store.set(SAVE, JSON.stringify(s)); }
 setInterval(() => { saveLocal(); if (dirty) { dirty = false; cloudDirty = true; } }, 3000);
 
 /* ---------- beginner's guide ---------- */
@@ -87,7 +90,8 @@ function offlineOnce(since) { if (offlineDone) return; offlineDone = true; if (s
 /* ---------- account UI ---------- */
 const configured = !!firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_');
 let fb = null, user = null, acctState = 'local';
-const displayName = u => u.displayName || (u.email || '').replace(USER_DOMAIN, '') || 'Player';
+// a Google name can be long and an e-mail account's name is set a moment after it is made: never show or save the whole address
+const displayName = u => String(u.displayName || (u.email || '').split('@')[0] || 'Player').slice(0, 32);
 
 function renderAcct() {
   const txt = $('#acctTxt'), btn = $('#acctBtn');
@@ -95,22 +99,48 @@ function renderAcct() {
     txt.textContent = t(acctState === 'syncing' ? 'acct.syncing' : acctState === 'err' ? 'acct.err' : acctState === 'full' ? 'acct.full' : 'acct.cloud', { name: displayName(user) });
     btn.textContent = t('acct.logout');
   } else { txt.textContent = t('acct.local'); btn.textContent = t('acct.login'); }
+  const pw = !!user && hasPassword(user);
+  $('#acctMore').hidden = !user; $('#pwBtn').hidden = !pw; $('#mailBtn').hidden = !pw || !isNameOnly(user);
+  $('#delBtn').hidden = !user;
 }
+// a username/e-mail account (not Google) has a password; a username one has no real e-mail to send a reset link to
+const hasPassword = u => (u.providerData || []).some(p => p.providerId === 'password');
+const isNameOnly = u => (u.email || '').endsWith(USER_DOMAIN);
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const setAcct = s => { acctState = s; renderAcct(); };
 renderAcct();
 
 const dlg = $('#auth');
 function showAuth() { $('#cfgNote').hidden = configured; $('#gBtn').disabled = !configured; $('#uSubmit').disabled = !configured; dlg.hidden = false; $('#gBtn').focus(); }
-function hideAuth() { dlg.hidden = true; $('#uErr').textContent = ''; }
+function hideAuth() { dlg.hidden = true; $('#uErr').textContent = ''; $('#uMsg').textContent = ''; $('#uPass').value = ''; showPass(false); } // never leave a password sitting in the page
+
+// an eye button shows what was typed; it goes back to dots whenever the form is sent or put away
+function eye(b, on) {
+  const inp = $('#' + b.getAttribute('aria-controls')); inp.type = on ? 'text' : 'password';
+  b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', t(on ? 'auth.hide' : 'auth.show')); b.title = t(on ? 'auth.hide' : 'auth.show');
+}
+const eyes = () => document.querySelectorAll('button.eye[aria-controls]');
+const showPass = on => eye($('#uEye'), on);
+for (const b of eyes()) { b.addEventListener('click', () => { const inp = $('#' + b.getAttribute('aria-controls')); eye(b, inp.type === 'password'); inp.focus(); }); eye(b, false); }
+// common passwords that are guessed first: refused when making a new account
+const WEAK = new Set(['12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', '88888888', '66666666', '12341234', '11223344',
+  'password', 'password1', 'passw0rd', 'qwertyui', 'qwerty123', 'abcd1234', 'abc12345', 'a1234567', 'iloveyou', 'asdfghjk', 'zxcvbnm1', '1q2w3e4r', 'qwer1234', 'aa123456']);
+const weakPass = (p, name) => WEAK.has(p.toLowerCase()) || /^(.)\1+$/.test(p) || p.toLowerCase().includes(name.toLowerCase());
 dlg.addEventListener('keydown', e => { if (e.key === 'Escape') hideAuth(); });
 
-$('#acctBtn').addEventListener('click', async () => {
-  if (!user) { showAuth(); return; }
-  if (!(await pushCloud(true))) { Game.toast(t('cloudHoldT'), t('cloudHoldD')); return; } // keep the village on this device
-  await fb.signOut(fb.auth);
-  store.set(SAVE, null); store.set(OWNER, null); store.set(GUEST, '1');
+let quitting = false;
+async function signOutNow(again) {
+  if (quitting) return; quitting = true;
+  const btns = [$('#acctBtn'), $('#swBtn')]; for (const b of btns) b.disabled = true;
+  const done = () => { quitting = false; leaving = false; for (const b of btns) b.disabled = false; };
+  if (!(await pushCloud(true))) { done(); Game.toast(t('cloudHoldT'), t('cloudHoldD')); return; } // keep the village on this device
+  leaving = true;
+  try { await fb.signOut(fb.auth); } catch (e) { done(); Game.toast(t('pw.fail')); return; }
+  store.set(SAVE, null); store.set(OWNER, null); store.set(GUEST, again ? null : '1'); // not a guest: the sign-in screen shows after the reload
   location.reload();
-});
+}
+$('#acctBtn').addEventListener('click', () => { if (!user) showAuth(); else signOutNow(false); });
+$('#swBtn').addEventListener('click', () => { if (user) signOutNow(true); });
 $('#guest').addEventListener('click', () => { store.set(GUEST, '1'); hideAuth(); offlineOnce(localSeen); });
 
 let mode = 'in';
@@ -119,6 +149,7 @@ function setMode(m) {
   for (const b of document.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.m === m);
   $('#uSubmit').textContent = t(m === 'in' ? 'auth.in' : 'auth.up');
   $('#uPass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
+  $('#uPass').placeholder = t(m === 'in' ? 'auth.passPhIn' : 'auth.passPh');
 }
 for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => setMode(b.dataset.m));
 setMode('in');
@@ -126,10 +157,37 @@ setMode('in');
 function authError(e) {
   const c = (e && e.code) || '';
   const map = { 'auth/email-already-in-use': 'auth.e.taken', 'auth/invalid-credential': 'auth.e.wrong', 'auth/wrong-password': 'auth.e.wrong',
-    'auth/user-not-found': 'auth.e.wrong', 'auth/invalid-login-credentials': 'auth.e.wrong', 'auth/weak-password': 'auth.e.pass',
+    'auth/user-not-found': 'auth.e.wrong', 'auth/invalid-login-credentials': 'auth.e.wrong', 'auth/weak-password': 'auth.e.pass', 'auth/password-does-not-meet-requirements': 'auth.e.pass', 'auth/too-many-requests': 'auth.e.many',
     'auth/network-request-failed': 'auth.e.net', 'auth/unauthorized-domain': 'auth.e.domain', 'auth/popup-closed-by-user': 'auth.e.popup',
-    'auth/cancelled-popup-request': 'auth.e.popup' };
+    'auth/cancelled-popup-request': 'auth.e.popup', 'auth/invalid-email': 'auth.e.email' };
+  $('#uMsg').textContent = '';
   $('#uErr').textContent = map[c] ? t(map[c]) : t('auth.e.other', { c: c || String(e) });
+}
+
+// forgot password: Firebase e-mails a reset link. A username account has no real e-mail, unless one was added.
+// The reply is the same whether or not the address has an account, so it can't be used to find out who plays.
+$('#forgot').addEventListener('click', async () => {
+  if (!fb) return;
+  const v = $('#uName').value.trim();
+  $('#uErr').textContent = ''; $('#uMsg').textContent = '';
+  if (!v) { $('#uErr').textContent = t('auth.resetNeed'); $('#uName').focus(); return; }
+  if (!v.includes('@')) { $('#uErr').textContent = t('auth.resetName'); $('#uName').focus(); return; }
+  if (!EMAIL.test(v)) { $('#uErr').textContent = t('auth.e.email'); $('#uName').focus(); return; }
+  $('#forgot').disabled = true;
+  try { await fb.sendPasswordResetEmail(fb.auth, v); sentReset(v); }
+  catch (e) { if (e.code === 'auth/user-not-found') sentReset(v); else authError(e); }
+  finally { forgotLabel(); }
+});
+// one reset e-mail a minute, so a few impatient taps don't fill the inbox
+let forgotUntil = 0, forgotTimer = 0;
+function sentReset(v) {
+  $('#uMsg').textContent = t('auth.resetSent', { e: v });
+  forgotUntil = Date.now() + 60000; clearInterval(forgotTimer); forgotTimer = setInterval(forgotLabel, 1000);
+}
+function forgotLabel() {
+  const s = Math.ceil((forgotUntil - Date.now()) / 1000), b = $('#forgot');
+  if (s > 0) { b.disabled = true; b.textContent = t('auth.forgotWait', { s }); return; }
+  clearInterval(forgotTimer); b.disabled = false; b.textContent = t('auth.forgot');
 }
 
 $('#gBtn').addEventListener('click', async () => {
@@ -147,11 +205,16 @@ $('#gBtn').addEventListener('click', async () => {
 $('#uForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!fb) return;
-  const name = $('#uName').value.trim(), pass = $('#uPass').value;
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { $('#uErr').textContent = t('auth.e.name'); $('#uName').focus(); return; }
-  if (pass.length < 6) { $('#uErr').textContent = t('auth.e.pass'); $('#uPass').focus(); return; }
-  const email = name.toLowerCase() + USER_DOMAIN;
-  $('#uSubmit').disabled = true; $('#uErr').textContent = '';
+  const raw = $('#uName').value.trim(), pass = $('#uPass').value, byMail = raw.includes('@');
+  if (byMail ? !EMAIL.test(raw) : !/^[A-Za-z0-9_]{3,16}$/.test(raw)) { $('#uErr').textContent = t(byMail ? 'auth.e.email' : 'auth.e.name'); $('#uName').focus(); return; }
+  // an e-mail account shows the part before the @ as its name (letters, digits and _ only)
+  const name = byMail ? raw.split('@')[0].replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'Player' : raw;
+  // new accounts need 8 or more characters and nothing easily guessed; older accounts made with 6 still sign in
+  if (!pass || (mode === 'up' && pass.length < 8)) { $('#uErr').textContent = t('auth.e.pass'); $('#uPass').focus(); return; }
+  if (mode === 'up' && weakPass(pass, name)) { $('#uErr').textContent = t('auth.e.weak'); $('#uPass').focus(); return; }
+  showPass(false);
+  const email = byMail ? raw : name.toLowerCase() + USER_DOMAIN;
+  $('#uSubmit').disabled = true; $('#uErr').textContent = ''; $('#uMsg').textContent = '';
   try {
     if (mode === 'up') {
       const cred = await fb.createUserWithEmailAndPassword(fb.auth, email, pass);
@@ -162,6 +225,103 @@ $('#uForm').addEventListener('submit', async e => {
   finally { $('#uSubmit').disabled = false; }
 });
 
+/* ---------- account dialog: change password, add an e-mail, delete the account ---------- */
+// All ask for the current password first (a Google account signs in to Google again): Firebase wants a fresh sign-in.
+const ad = $('#acctDlg');
+let adKind = '';
+function openAcct(kind) {
+  if (!user || !fb) return;
+  adKind = kind;
+  const del = kind === 'del', g = del && !hasPassword(user); // a Google account has no password to type
+  $('#adT').textContent = t(kind === 'pw' ? 'pw.title' : del ? 'del.title' : 'mail.title');
+  $('#adSub').textContent = kind === 'pw' ? '' : t(del ? 'del.sub' : 'mail.sub'); $('#adSub').hidden = kind === 'pw';
+  $('#adMail').hidden = kind !== 'mail'; $('#adNewW').hidden = kind !== 'pw'; $('#adDelW').hidden = !del; $('#adCurW').hidden = g;
+  $('#adSure').checked = false;
+  $('#adGo').textContent = t(kind === 'pw' ? 'pw.save' : del ? (g ? 'del.goG' : 'del.go') : 'mail.send');
+  $('#adGo').classList.toggle('danger', del); $('#adGo').disabled = false; $('#adGo').hidden = false;
+  for (const id of ['adEmail', 'adCur', 'adNew', 'adNew2']) $('#' + id).value = '';
+  $('#adErr').textContent = ''; $('#adMsg').textContent = '';
+  for (const b of ad.querySelectorAll('.eye')) eye(b, false);
+  ad.hidden = false; $(kind === 'mail' ? '#adEmail' : g ? '#adSure' : '#adCur').focus();
+}
+function closeAcct() { ad.hidden = true; for (const id of ['adCur', 'adNew', 'adNew2']) $('#' + id).value = ''; for (const b of ad.querySelectorAll('.eye')) eye(b, false); }
+$('#pwBtn').addEventListener('click', () => openAcct('pw'));
+$('#mailBtn').addEventListener('click', () => openAcct('mail'));
+$('#delBtn').addEventListener('click', () => openAcct('del'));
+$('#adX').addEventListener('click', closeAcct);
+ad.addEventListener('keydown', e => { if (e.key === 'Escape') closeAcct(); });
+ad.addEventListener('pointerdown', e => { if (e.target === ad) closeAcct(); });
+const adErr = k => { $('#adMsg').textContent = ''; $('#adErr').textContent = t(k); };
+const reauthErr = e => { const c = (e && e.code) || '';
+  return ['auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials'].includes(c) ? 'pw.wrong' : c === 'auth/user-mismatch' ? 'del.other'
+    : c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? 'auth.e.popup' : c === 'auth/popup-blocked' ? 'del.popup'
+    : c === 'auth/too-many-requests' ? 'auth.e.many' : c === 'auth/network-request-failed' ? 'auth.e.net' : 'pw.fail'; };
+// gives up on a cloud call that hasn't answered in this long
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('timeout'), { code: 'timeout' })), ms))]);
+
+// Delete the account: its cloud save first (the rules let only its owner do that), then the account itself,
+// then this device's copy. Nothing can bring it back.
+async function deleteAcct() {
+  const g = !hasPassword(user), cur = $('#adCur').value;
+  if (!$('#adSure').checked) { adErr('del.needSure'); $('#adSure').focus(); return; }
+  if (!g && !cur) { adErr('pw.needCur'); $('#adCur').focus(); return; }
+  for (const b of ad.querySelectorAll('.eye')) eye(b, false);
+  $('#adGo').disabled = true; $('#adErr').textContent = ''; $('#adMsg').textContent = '';
+  try {
+    if (g) await fb.reauthenticateWithPopup(user, new fb.GoogleAuthProvider());
+    else await fb.reauthenticateWithCredential(user, fb.EmailAuthProvider.credential(user.email, cur));
+  } catch (err) {
+    $('#adGo').disabled = false; adErr(reauthErr(err));
+    if (!g) { $('#adCur').value = ''; $('#adCur').focus(); } return;
+  }
+  leaving = true; // stop saving: a late save would bring the cloud copy back
+  try {
+    if (inFlight) await settle(inFlight);
+    await within(fb.deleteDoc(fb.doc(fb.db, 'saves', user.uid)), CLOUD_WAIT);
+    await within(fb.deleteUser(user), CLOUD_WAIT);
+  } catch (err) {
+    console.warn('delete account failed', err);
+    leaving = false; $('#adGo').disabled = false;
+    adErr(err.code === 'auth/network-request-failed' ? 'auth.e.net' : err.code === 'auth/requires-recent-login' ? 'pw.fail' : 'del.cloud'); return;
+  }
+  store.set(SAVE, null); store.set(OWNER, null); store.set(GUEST, null); store.set(BYE, '1');
+  location.reload();
+}
+$('#adForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!user || !fb) return;
+  if (adKind === 'del') { await deleteAcct(); return; }
+  const cur = $('#adCur').value, nw = $('#adNew').value, nw2 = $('#adNew2').value, mail = $('#adEmail').value.trim();
+  if (adKind === 'mail' && !EMAIL.test(mail)) { adErr('auth.e.email'); $('#adEmail').focus(); return; }
+  if (!cur) { adErr('pw.needCur'); $('#adCur').focus(); return; }
+  if (adKind === 'pw') {
+    if (nw.length < 8) { adErr('auth.e.pass'); $('#adNew').focus(); return; }
+    if (weakPass(nw, displayName(user))) { adErr('auth.e.weak'); $('#adNew').focus(); return; }
+    if (nw === cur) { adErr('pw.same'); $('#adNew').focus(); return; }
+    if (nw2 !== nw) { adErr(nw2 ? 'pw.mismatch' : 'pw.needAgain'); $('#adNew2').value = ''; $('#adNew2').focus(); return; } // typed twice, so a typo can't lock the player out
+  }
+  for (const b of ad.querySelectorAll('.eye')) eye(b, false);
+  $('#adGo').disabled = true; $('#adErr').textContent = ''; $('#adMsg').textContent = '';
+  try {
+    await fb.reauthenticateWithCredential(user, fb.EmailAuthProvider.credential(user.email, cur));
+  } catch (err) {
+    $('#adGo').disabled = false; adErr(reauthErr(err));
+    $('#adCur').value = ''; $('#adCur').focus(); return;
+  }
+  try {
+    if (adKind === 'pw') {
+      await fb.updatePassword(user, nw);
+      closeAcct(); Game.toast(t('pw.done'));
+    } else {
+      // the address only changes once its owner clicks the link in the e-mail
+      await fb.verifyBeforeUpdateEmail(user, mail);
+      $('#adCur').value = ''; $('#adMsg').textContent = t('mail.sent', { e: mail }); $('#adGo').hidden = true;
+    }
+  } catch (err) {
+    adErr(err.code === 'auth/email-already-in-use' ? 'mail.inUse' : err.code === 'auth/invalid-email' || err.code === 'auth/invalid-new-email' ? 'auth.e.email'
+      : err.code === 'auth/weak-password' || err.code === 'auth/password-does-not-meet-requirements' ? 'auth.e.pass' : err.code === 'auth/network-request-failed' ? 'auth.e.net' : 'pw.fail');
+  } finally { $('#adGo').disabled = false; }
+});
 /* ---------- notices ---------- */
 // One strip near the bottom of the screen. Cloud trouble comes first; otherwise an announcement.
 // Announcements live in notice.json on the game's own site, not in Firebase, so they still show
@@ -215,9 +375,10 @@ function recovered() {
 const why = e => (e && e.code === 'resource-exhausted' ? 'full' : !navigator.onLine ? 'offline' : 'err');
 // resolves true once the cloud has this save, false if it is not there yet (it may still arrive later)
 function pushCloud(now = false) {
-  if (!user || !fb) return Promise.resolve(false);
+  if (!user || !fb || !ready || leaving) return Promise.resolve(false);
   if (inFlight) { cloudDirty = true; return now ? settle(inFlight) : Promise.resolve(false); }
   const s = Game.state(); s.seen = Date.now();
+  cloudDirty = false; // this write carries every change so far
   const w = fb.setDoc(fb.doc(fb.db, 'saves', user.uid), { state: JSON.stringify(s), name: displayName(user), updatedAt: fb.serverTimestamp() });
   inFlight = w;
   w.then(() => { inFlight = null; recovered(); if (cloudDirty) { cloudDirty = false; pushCloud(); } },
@@ -230,27 +391,48 @@ function settle(w) {
   return Promise.race([w.then(() => true, () => false), late]).finally(() => clearTimeout(timer));
 }
 
+// Until the account's cloud village has been read (and, if need be, the player has chosen which village to
+// keep) nothing is saved to the cloud, so this device can't overwrite a newer village by accident.
+let ready = false, pulling = false;
+const played = s => (s.total || 0) > 0 || (s.lv || 1) > 1;
 async function pullCloud(u) {
+  if (pulling) return; pulling = true; ready = false;
   setAcct('syncing');
   const owner = store.get(OWNER);
   try {
     const snap = await fb.getDoc(fb.doc(fb.db, 'saves', u.uid));
+    if (u !== user) return; // signed out meanwhile
     if (snap.exists()) {
       const cs = JSON.parse(snap.data().state);
-      // keep this device's save only if it already belongs to this account and is newer
+      // keep this device's save if it already belongs to this account and is newer
       if (owner === u.uid && localSeen && localSeen > (cs.seen || 0)) offlineOnce(localSeen);
+      // a guest's village and the account's village: the player picks one, the other is replaced
+      else if (!owner && played(Game.state()) && (await pickVillage(Game.state(), cs)) === 'local') offlineOnce(localSeen); // saved to the cloud just below
       else { Game.adopt(cs); offlineOnce(cs.seen); Game.toast(t('loaded')); }
     } else {
       if (owner && owner !== u.uid) Game.adopt(null); // another account's progress stays with that account
       offlineOnce(localSeen);
     }
-    store.set(OWNER, u.uid);
+    store.set(OWNER, u.uid); ready = true;
     await pushCloud();
   } catch (e) { console.warn('cloud load failed', e); trouble(why(e)); offlineOnce(localSeen); }
+  finally { pulling = false; }
+}
+function pickVillage(mine, cs) {
+  const box = $('#pickDlg'), info = s => t('pick.info', { lv: s.lv || 1, coins: s.coins ?? 0 });
+  $('#pickLocalI').textContent = info(mine); $('#pickCloudI').textContent = info(cs);
+  box.hidden = false; $('#pickCloud').focus();
+  return new Promise(res => {
+    const go = k => { box.hidden = true; res(k); };
+    $('#pickLocal').onclick = () => go('local'); $('#pickCloud').onclick = () => go('cloud');
+  });
 }
 
-setInterval(() => { if (user && cloudDirty && !inFlight) { cloudDirty = false; pushCloud(); } }, 30000);
-addEventListener('online', () => { if (user && cloudTrouble) pushCloud(); });
+setInterval(() => {
+  if (user && !ready && !pulling) pullCloud(user); // the first read failed: try again
+  else if (user && cloudDirty && !inFlight) { cloudDirty = false; pushCloud(); }
+}, 30000);
+addEventListener('online', () => { if (user && !ready && !pulling) pullCloud(user); else if (user && cloudTrouble) pushCloud(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveLocal(); pushCloud(); } });
 
 async function initFirebase() {
@@ -261,11 +443,19 @@ async function initFirebase() {
   fb = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
   fb.auth.languageCode = lang();
   fb.getRedirectResult(fb.auth).catch(authError);
-  fb.onAuthStateChanged(fb.auth, u => {
-    user = u;
-    if (u) { hideAuth(); pullCloud(u); }
-    else { renderAcct(); if (store.get(GUEST) !== '1') showAuth(); else offlineOnce(localSeen); }
-  });
+  fb.onAuthStateChanged(fb.auth, authChanged);
+}
+function authChanged(u) {
+  const was = user;
+  user = u; ready = false;
+  if (u) { store.set(GUEST, null); hideAuth(); pullCloud(u); }
+  // signed out without asking: the password was changed elsewhere or an e-mail was added
+  else if (was && !leaving) { renderAcct(); showAuth(); $('#uMsg').textContent = t('auth.kicked'); }
+  else {
+    renderAcct();
+    if (store.get(GUEST) !== '1') showAuth(); else offlineOnce(localSeen);
+    if (store.get(BYE)) { store.set(BYE, null); showAuth(); $('#uMsg').textContent = t('auth.bye'); } // the account was just deleted
+  }
 }
 
 if (configured) initFirebase().catch(e => { console.warn('Firebase failed to load', e); offlineOnce(localSeen); });

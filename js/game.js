@@ -3854,8 +3854,8 @@ pane.addEventListener('pointerdown', () => { paneDown = true; });
 window.addEventListener('pointerup', () => { paneDown = false; });
 // any window on screen stops the game: the panels (today, weather book, achievements, workshop, settings),
 // cards and the sign-in dialog, as well as the discovery card, the guide and the game's own pop-ups
-const modalEl = $('#modal'), authEl = $('#auth');
-const frozen = () => paused || held || modalHold || !!openTab || !modalEl.hidden || !(authEl && authEl.hidden);
+const modalEl = $('#modal');
+const frozen = () => paused || held || modalHold || !!openTab || !modalEl.hidden || !!document.querySelector('.auth:not([hidden])'); // sign-in or account dialog
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (frozen()) { // freeze the world, but let the coin flights and sparkles finish

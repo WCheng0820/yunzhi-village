@@ -100,6 +100,13 @@
       <select id="langSel" class="field"></select>
       <h3 data-i18n="account"></h3>
       <div class="acct"><span id="acctTxt"></span><button id="acctBtn" type="button" class="pri"></button></div>
+      <!-- for a signed-in player: change password and add an e-mail (username/e-mail accounts only), switch account, delete account -->
+      <div class="acct2" id="acctMore" hidden>
+        <button type="button" id="pwBtn" data-i18n="acct.pw"></button>
+        <button type="button" id="mailBtn" data-i18n="acct.mail"></button>
+        <button type="button" id="swBtn" data-i18n="acct.switch"></button>
+        <button type="button" id="delBtn" class="del" data-i18n="acct.del"></button>
+      </div>
       <h3 data-i18n="sound"></h3>
       <div class="tgl"><span id="musicL" data-i18n="music"></span>
         <button type="button" class="sw" id="musicBtn" role="switch" aria-labelledby="musicL"><i></i></button></div>
@@ -125,6 +132,41 @@
 <!-- cloud-save trouble and announcements (notice.json) -->
 <div id="notice" class="notice" role="status" hidden><p><b id="noticeT"></b><span id="noticeD"></span></p><button type="button" id="noticeX" data-i18n-aria="noticeX" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
+<div id="acctDlg" class="auth" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adT">
+    <h2 id="adT"></h2>
+    <p id="adSub"></p>
+    <form id="adForm" novalidate>
+      <div id="adMail" hidden><label for="adEmail" data-i18n="mail.email"></label>
+        <input id="adEmail" type="email" autocomplete="email" maxlength="100" spellcheck="false" autocapitalize="off"></div>
+      <div id="adCurW"><label for="adCur" data-i18n="pw.cur"></label>
+      <div class="pw"><input id="adCur" type="password" autocomplete="current-password" maxlength="128">
+        <button type="button" class="eye" data-for="adCur" aria-pressed="false" aria-controls="adCur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div></div>
+      <div id="adNewW" hidden><label for="adNew" data-i18n="pw.new"></label>
+        <div class="pw"><input id="adNew" type="password" autocomplete="new-password" maxlength="128" data-i18n-ph="auth.passPh">
+          <button type="button" class="eye" data-for="adNew" aria-pressed="false" aria-controls="adNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div>
+        <label for="adNew2" data-i18n="pw.new2"></label>
+        <div class="pw"><input id="adNew2" type="password" autocomplete="new-password" maxlength="128" data-i18n-ph="pw.new2Ph">
+          <button type="button" class="eye" data-for="adNew2" aria-pressed="false" aria-controls="adNew2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div></div>
+      <label id="adDelW" class="sure" hidden><input type="checkbox" id="adSure"><span data-i18n="del.sure"></span></label>
+      <p id="adErr" class="err" role="alert"></p>
+      <p id="adMsg" class="okmsg" role="status"></p>
+      <button class="pri wide" id="adGo" type="submit"></button>
+    </form>
+    <button type="button" class="link" id="adX" data-i18n="dlg.close"></button>
+  </div>
+</div>
+
+<!-- after signing in: this device has guest progress and the account has a village in the cloud -->
+<div id="pickDlg" class="auth" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickT">
+    <h2 id="pickT" data-i18n="pick.title"></h2>
+    <p data-i18n="pick.sub"></p>
+    <button type="button" class="pick" id="pickCloud"><b data-i18n="pick.cloud"></b><span id="pickCloudI"></span></button>
+    <button type="button" class="pick" id="pickLocal"><b data-i18n="pick.local"></b><span id="pickLocalI"></span></button>
+  </div>
+</div>
+
 <div id="auth" class="auth" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="authT">
     <!-- pick a language before anything else; kept in step with the one in Settings -->
@@ -141,11 +183,14 @@
       <button type="button" data-m="up" data-i18n="auth.up"></button>
     </div>
     <form id="uForm" novalidate>
-      <label for="uName" data-i18n="auth.name"></label>
-      <input id="uName" autocomplete="username" maxlength="16" spellcheck="false" data-i18n-ph="auth.namePh">
+      <label for="uName" data-i18n="auth.name2"></label>
+      <input id="uName" autocomplete="username" maxlength="100" spellcheck="false" autocapitalize="off" data-i18n-ph="auth.namePh2">
       <label for="uPass" data-i18n="auth.pass"></label>
-      <input id="uPass" type="password" autocomplete="current-password" data-i18n-ph="auth.passPh">
+      <div class="pw"><input id="uPass" type="password" autocomplete="current-password" maxlength="128">
+        <button type="button" class="eye" id="uEye" aria-pressed="false" aria-controls="uPass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div>
+      <button type="button" class="link forgot" id="forgot" data-i18n="auth.forgot"></button>
       <p id="uErr" class="err" role="alert"></p>
+      <p id="uMsg" class="okmsg" role="status"></p>
       <button class="pri wide" id="uSubmit" type="submit"></button>
     </form>
     <button id="guest" class="link" type="button" data-i18n="auth.guest"></button>
