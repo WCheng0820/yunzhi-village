@@ -90,6 +90,7 @@ function offlineOnce(since) { if (offlineDone) return; offlineDone = true; if (s
 /* ---------- account UI ---------- */
 const configured = !!firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_');
 let fb = null, user = null, acctState = 'local';
+let verifyUntil = 0, verifyTimer = 0; // resend-confirmation wait (renderAcct reads it from the start)
 // a Google name can be long and an e-mail account's name is set a moment after it is made: never show or save the whole address
 const displayName = u => String(u.displayName || (u.email || '').split('@')[0] || 'Player').slice(0, 32);
 
@@ -104,10 +105,15 @@ function renderAcct() {
   $('#acctMore').hidden = !user; $('#pwBtn').hidden = !pw; $('#mailBtn').hidden = !pw;
   $('#mailBtn').textContent = t(user && isNameOnly(user) ? 'acct.mail' : 'acct.mail2');
   $('#delBtn').hidden = !user;
+  const unv = unverified(user);
+  $('#verifyNote').hidden = !unv; if (unv) $('#verifyT').textContent = t('verify.note', { e: user.email });
+  verifyLabel();
 }
 // a username/e-mail account (not Google) has a password; a username one has no real e-mail to send a reset link to
 const hasPassword = u => (u.providerData || []).some(p => p.providerId === 'password');
 const isNameOnly = u => (u.email || '').endsWith(USER_DOMAIN);
+// an e-mail account whose owner hasn't clicked the confirmation link yet (added and changed addresses are confirmed already)
+const unverified = u => !!u && hasPassword(u) && !isNameOnly(u) && !u.emailVerified;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const setAcct = s => { acctState = s; renderAcct(); };
 renderAcct();
@@ -242,11 +248,41 @@ $('#uForm').addEventListener('submit', async e => {
     if (mode === 'up') {
       const cred = await fb.createUserWithEmailAndPassword(fb.auth, email, pass);
       await fb.updateProfile(cred.user, { displayName: name });
+      if (byMail) sendVerify(cred.user); // the player can play now; the address is confirmed when they click the link
       renderAcct();
     } else await fb.signInWithEmailAndPassword(fb.auth, email, pass);
   } catch (err) { authError(err); }
   finally { $('#uSubmit').disabled = false; }
 });
+
+/* ---------- confirming an e-mail account's address ---------- */
+// Until then anyone could have typed someone else's address, and a reset e-mail may not reach the player.
+// Play is never blocked: Settings shows a note with a resend button (one a minute).
+async function sendVerify(u) {
+  try {
+    await fb.sendEmailVerification(u);
+    Game.toast(t('verify.sentT'), t('verify.sent', { e: u.email }));
+    verifyUntil = Date.now() + 60000; clearInterval(verifyTimer); verifyTimer = setInterval(verifyLabel, 1000);
+  } catch (e) { Game.toast(t(e.code === 'auth/too-many-requests' ? 'auth.e.many' : e.code === 'auth/network-request-failed' ? 'auth.e.net' : 'pw.fail')); }
+  verifyLabel();
+}
+function verifyLabel() {
+  const s = Math.ceil((verifyUntil - Date.now()) / 1000), b = $('#verifyBtn');
+  if (s > 0) { b.disabled = true; b.textContent = t('auth.forgotWait', { s }); return; }
+  clearInterval(verifyTimer); b.disabled = false; b.textContent = t('verify.send');
+}
+$('#verifyBtn').addEventListener('click', () => { if (user && fb) { $('#verifyBtn').disabled = true; sendVerify(user); } });
+// The link is clicked in the mail app, so look again when the player comes back or opens Settings.
+let checking = false;
+async function checkVerified() {
+  if (!fb || !unverified(user) || checking) return;
+  checking = true;
+  try { await fb.reload(user); if (user && user.emailVerified) { renderAcct(); Game.toast(t('verify.done')); } }
+  catch (e) { /* offline: try again next time */ }
+  finally { checking = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVerified(); });
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-open="settings"]')) checkVerified(); });
 
 /* ---------- account dialog: change password, add an e-mail, delete the account ---------- */
 // All ask for the current password first (a Google account signs in to Google again): Firebase wants a fresh sign-in.

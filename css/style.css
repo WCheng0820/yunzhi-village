@@ -725,6 +725,9 @@ button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #acctDlg .pri[hidden]{display:none}
 #acctDlg .link{display:block;margin:10px auto 0}
 .acct2 .del{color:#b03a2e}
+.vnote{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff6e0;border:1.5px solid #e6c98a;font-size:13px;line-height:1.45;color:var(--ink)}
+.vnote[hidden]{display:none}
+.vnote button{display:block;margin-top:6px;min-height:34px;font-size:13px;padding:0 12px;border-radius:999px}
 #acctDlg label.sure{display:flex;gap:10px;align-items:center;margin:12px 0 0;font-weight:700;color:#b03a2e}
 #acctDlg label.sure[hidden]{display:none}
 #acctDlg input[type=checkbox]{flex:none;width:22px;height:22px;min-height:0;padding:0;margin:0;accent-color:#b03a2e}

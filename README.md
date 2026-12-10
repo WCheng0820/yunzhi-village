@@ -137,6 +137,7 @@ The game picks one from your browser language. You can switch any time in ⚙️
 - 🏡 **Play as a guest:** progress is saved on this device only.
 - 🔑 **Sign in with Google, a username or an e-mail:** your village follows you to any phone or computer.
 - 👤 Usernames are 3–16 letters, digits or `_`. New passwords need at least 8 characters and can't be a common one or contain the username. The 👁 button shows what you typed.
+- 📧 Signing up with an e-mail sends a confirmation link. You can play straight away; until the link is opened, Settings shows a reminder with a resend button (one a minute), and it goes away by itself once the address is confirmed.
 - 🔁 **Forgot password:** type your e-mail on the sign-in screen and press 忘记密码？ to get a reset link (one a minute). Username accounts have no e-mail, so they can't be reset until one is added (below).
 - ✉️ **Settings → Account:** 修改密码 changes the password (asks for the current one, and the new one twice). 绑定邮箱 adds an e-mail to a username account: open the link in the e-mail, then sign in with that e-mail from now on. Your village stays the same. Accounts that already have an e-mail see 更换邮箱 instead, which works the same way (the old address gets a notice).
 - 🏷️ **改名字** changes the name shown in the game (1–16 characters). You still sign in with the same username or e-mail.
