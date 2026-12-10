@@ -28,8 +28,12 @@
     <p class="lsub">仅限管理员。请用管理员账号和密码登录。</p>
     <p id="cfgNote" class="note" hidden>还没有填写 Firebase 设置（js/firebase-config.js），无法登录。</p>
     <label>账号<input id="lUser" name="username" autocomplete="username" required placeholder="用户名或电子邮箱"></label>
-    <label>密码<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+    <label for="lPass">密码</label>
+    <div class="pw"><input id="lPass" name="password" type="password" autocomplete="current-password" required maxlength="128">
+      <button type="button" class="eye" id="lEye" aria-pressed="false" aria-controls="lPass" aria-label="显示密码" title="显示密码"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div>
+    <button type="button" id="lForgot" class="link">忘记密码？</button>
     <p id="lErr" class="err" role="alert"></p>
+    <p id="lMsg" class="okmsg" role="status"></p>
     <button id="lBtn" class="pri" type="submit">登录</button>
   </form>
 </main>

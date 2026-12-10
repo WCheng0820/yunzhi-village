@@ -140,3 +140,15 @@ pre{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10
 .ntext{background:var(--paper);border-radius:10px;padding:6px 10px}
 .nmeta{font-size:12px !important;color:var(--soft)}
 .tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fffaf0;font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap}
+
+/* password field with a show / hide button */
+.pw{position:relative;display:flex}
+.pw input{flex:1;min-width:0;padding-right:48px !important}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:0;padding:0;border:0;background:none;border-radius:10px;display:grid;place-items:center;color:var(--soft)}
+.eye:hover{color:var(--ink);background:rgba(59,50,40,.06)}
+.eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eye[aria-pressed="true"] .slash{display:none}
+.lcard label[for]{font-weight:700;font-size:13px;margin-bottom:-8px}
+.link{border:0;background:none;padding:0;min-height:0;color:#3f6fa8;text-decoration:underline;font-size:13px;align-self:flex-end}
+.okmsg{margin:0;font-size:13px;color:#3d7a2a;font-weight:700}
+.okmsg:empty,.err:empty{display:none}

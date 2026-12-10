@@ -196,14 +196,30 @@ async function start() {
   });
 }
 
+// the eye button shows what was typed; back to dots once the form is sent
+function showPass(on) {
+  const b = $('#lEye'), l = on ? '隐藏密码' : '显示密码';
+  $('#lPass').type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', l); b.title = l;
+}
+$('#lEye').addEventListener('click', () => { showPass($('#lPass').type === 'password'); $('#lPass').focus(); });
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!fb) return;
+  showPass(false);
   const name = $('#lUser').value.trim(), pass = $('#lPass').value;
   const email = name.includes('@') ? name : name.toLowerCase() + USER_DOMAIN; // a game username works too
   $('#lErr').textContent = ''; $('#lBtn').disabled = true;
   try { await fb.signInWithEmailAndPassword(fb.auth, email, pass); } catch (err) { $('#lErr').textContent = authMsg(err); }
   $('#lBtn').disabled = false;
+});
+// a reset link goes to the admin's e-mail; the reply is the same whether or not the address has an account
+$('#lForgot').addEventListener('click', async () => {
+  if (!fb) return;
+  const v = $('#lUser').value.trim();
+  $('#lErr').textContent = ''; $('#lMsg').textContent = '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { $('#lErr').textContent = '请先在「账号」里填写管理员的电子邮箱'; $('#lUser').focus(); return; }
+  try { fb.auth.languageCode = 'zh-CN'; await fb.sendPasswordResetEmail(fb.auth, v); } catch (e) { if (e.code !== 'auth/user-not-found') { $('#lErr').textContent = authMsg(e); return; } }
+  $('#lMsg').textContent = '如果这个邮箱有账号，重设密码的邮件已经寄出，请查看收件箱（也看看垃圾邮件）。';
 });
 $('#logout').addEventListener('click', () => fb && fb.signOut(fb.auth));
 $('#refresh').addEventListener('click', load);
